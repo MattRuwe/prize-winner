@@ -8,9 +8,9 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.1.0 |
+| Version | 1.4.0 |
 | Last Updated | 2026-12-21 |
-| Status | In Progress: discovery complete; CAP-03 to CAP-06 registered, none specified yet |
+| Status | In Progress: CAP-03 specified; CAP-04 to CAP-06 not started |
 
 ---
 
@@ -21,7 +21,7 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 | **Product Name** | Pick-a-Name |
 | **Purpose Statement** | Lets someone running an in-person event hold a live prize drawing: attendees enter by scanning a QR code and typing their name, and the host draws winners on a shared screen. It replaces paper tickets and hand-drawn names. |
 | **System Boundaries** | **In scope:** creating a live raffle session, entering it from a phone, drawing winners on a shared screen, and the host's control of entrants. **Out of scope:** user accounts and sign-in, anything kept after a session ends, payments, scheduled or online-only (non-live) drawings. |
-| **Key Assumptions** | Entrants are physically present and join from their own phone. The host runs the session from one browser, usually shown on a projector or large display. Sessions are small enough that every name can appear on the drawing screen. [NOT YET SPECIFIED: largest session size to support] |
+| **Key Assumptions** | Entrants are physically present and join from their own phone. The host runs the session from one browser, usually shown on a projector or large display. A session holds at most 500 entrants (CAP-03-DEC-06), so every name can appear on the drawing screen. A restart or redeploy of the service ends every live session (CAP-03-DEC-09). |
 | **Known Constraints** | **No user accounts:** the host is identified only as the browser that created the session. **No persistent data.** Everything the system holds lives only as long as a live session; nothing is kept after it ends (stakeholder decision, 2026-12-21). **Running cost must stay minimal:** no paid data store. |
 
 ---
@@ -73,7 +73,7 @@ CAP-01 and CAP-02 referred to.
 |----|-----------|----------|--------|--------------|------|
 | CAP-01 | User Identity & Authentication | — | ⊘ Shelved | None | [spec](01-cap-user-identity-authentication.md) — template foundation; no accounts in this product. Its code is still present and is removed by the first plan |
 | CAP-02 | Permission-Based Authorization | — | ⊘ Shelved | CAP-01 | [spec](02-cap-permission-based-authorization.md) — as CAP-01 |
-| CAP-03 | Host a Raffle Session | Must Have | ○ Not Started | None | Create a session (optional name; "keep disconnected entrants" chosen at creation, on by default); show the host screen with QR code and join link; the creating browser stays host across refresh/reconnect; the session expires after a period with no host [NOT YET SPECIFIED: how long] |
+| CAP-03 | Host a Raffle Session | Must Have | ✓ Specified | None | [spec](03-cap-host-raffle-session.md) |
 | CAP-04 | Enter a Raffle | Must Have | ○ Not Started | CAP-03 | Join by QR/link with a name unique in the session; one entry per device, reclaimed on reconnect; disconnected entrants stay or drop per the session's setting; entrant sees their name and whether they won |
 | CAP-05 | Draw Winners | Must Have | ○ Not Started | CAP-03, CAP-04 | One winner per draw, previous winners skipped until everyone has won, then the pool resets; starfield-of-names reveal with trophy overlay; winner's phone says they won |
 | CAP-06 | Manage Entrants | Could Have | ○ Not Started | CAP-03, CAP-04, CAP-05 | Candidates, none chosen yet: remove an entrant, entrant list with connection/winner status, lock entries, void last winner and redraw [NOT YET SPECIFIED: which are wanted] |
@@ -117,6 +117,9 @@ Win belongs-to Entrant
 
 | Flow ID | From | To | Trigger | Data Passed |
 |---------|------|----|---------|-------------|
+| CAP-03-IF-01 | CAP-03 | CAP-04 | Session created | RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink) |
+| CAP-03-IF-02 | CAP-03 | CAP-04, CAP-05, CAP-06 | Session ended (host, replaced, expired, restart) | RaffleSession (sessionId, endReason) |
+| CAP-03-IF-03 | CAP-04, CAP-05 | CAP-03 | Entrant joins/leaves/reconnects; winner drawn | Entrant, Win |
 
 ---
 
@@ -135,11 +138,13 @@ Win belongs-to Entrant
 | Term | Definition |
 |------|------------|
 | Capability | One coherent thing the system does for its users, specified in one file |
-| Session | One live raffle, created by a host; ends when it expires with no host |
+| Session | One live raffle, created by a host; ends when the host ends it, when the same browser replaces it with a new one, after 30 minutes with no host tab connected, or when the service restarts |
 | Host screen | The creating browser's view: QR code, join link, draw button and the name starfield |
 | Entrant | A person entered in a session under a name, from one device |
 | Draw | One press of the host's draw button, picking one winner from the eligible entrants |
 | Pool round | The entrants still eligible to win; previous winners leave it until everyone has won, then it resets |
+| Host browser | The browser that created a session; any of its tabs shows the host screen at the session's join link, and its home page shows CAP-03-WARN-03 instead |
+| Host absence | The time since the last host tab disconnected; at 30 minutes the session ends |
 | Disconnected entrant | An entrant whose device is not currently connected; kept or dropped per the session's setting |
 | Permission | The right to reach one function; granted to roles, never to a person directly |
 | Role | A named set of permissions; a user holds one or more |
@@ -150,9 +155,7 @@ Win belongs-to Entrant
 
 | ID | Question | Raised | Blocks |
 |----|----------|--------|--------|
-| CAP-03-OQ-01 | How long does a session live with no host connected before it ends? | 2026-12-21, discovery | CAP-03 spec |
 | CAP-06-OQ-01 | Which host entrant controls are wanted (remove, list, lock, void/redraw)? | 2026-12-21, discovery | CAP-06 spec |
-| OQ-01 | Largest session size (entrants) to support? | 2026-12-21, discovery | CAP-04, CAP-05 specs |
 
 ---
 
@@ -160,5 +163,8 @@ Win belongs-to Entrant
 
 | Version | Date | Summary |
 |---------|------|---------|
-| 1.0.0 | 2026-11-09 | Foundation capabilities from the project template |
+| 1.4.0 | 2026-12-21 | CAP-03 review round 2: CAP-03-UC-01 5.alt.1 (Create while already hosting) with AC-03-26; names counted in user-perceived characters with AC-03-27; AC-03-24 reworded for replace; hostAbsentSince set at creation; reconnect-gave-up Reload with CAP-03-WARN-05; IF-02 trigger cites UC-01 2.alt.1.3; glossary "Session" lists every way a session ends |
+| 1.3.0 | 2026-12-21 | CAP-03 plan and review round 1: stakeholder answers CAP-03-DEC-10 (no abuse protection on Create Session, NF-SEC-11 exception), DEC-11 (home shows CAP-03-WARN-03 to a hosting browser), DEC-12 (replace ends the old session only at Create), DEC-13 (no third-party analytics), DEC-14 (activity events success-only, NF-ACT-04/05/08 overrides); AC-03-25 added; cross-cutting rows that assume accounts or stored records removed; CAP-01 and CAP-02 spec files marked Shelved |
+| 1.2.0 | 2026-12-21 | CAP-03 Host a Raffle Session specified; session size settled at 500 entrants; restarts end live sessions |
 | 1.1.0 | 2026-12-21 | Discovery: product context, personas P-01 Host and P-02 Entrant, CAP-03 to CAP-06; CAP-01 and CAP-02 shelved (no accounts, no persistent data) |
+| 1.0.0 | 2026-11-09 | Foundation capabilities from the project template |

@@ -2,11 +2,15 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Implemented |
+| Status | ⊘ Shelved — 2026-12-21 |
 | Last Updated | 2026-11-09 |
 | Implementation Plan | [Foundation](../plans/foundation-implementation.md), Phase 2 |
 
 [← Back to Overview](00-specification-overview.md)
+
+> **Shelved 2026-12-21.** Pick-a-Name has no accounts and keeps no persistent data (overview, Known
+> Constraints and Scope Exclusions). This capability's code is removed by Phase 1 of the
+> [CAP-03 plan](../plans/host-raffle-session-implementation.md). The text below is kept for reference only.
 
 ## Description
 
