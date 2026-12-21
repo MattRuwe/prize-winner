@@ -1,0 +1,73 @@
+@page "/authentication/login"
+@attribute [AllowAnonymous]
+@rendermode InteractiveServer
+@layout TemplateApp.UI.Components.Layout.GuestLayout
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject Microsoft.AspNetCore.Components.Forms.AntiforgeryStateProvider Antiforgery
+
+@*
+    CAP-01-UC-01. The fields are interactive MudBlazor inputs, but the sign-in itself is a plain
+    form POST to /api/account/login: a cookie can only be set on an HTTP response, and this
+    component runs over the circuit's WebSocket. Never call SignInAsync from a component.
+*@
+
+<PageTitle>Sign in - Template App</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex justify-center align-center" Style="min-height: 100vh;">
+    <MudPaper Class="pa-8" Elevation="3" Style="width: 100%; max-width: 440px;">
+        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-6">Template App</MudText>
+
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4" data-testid="login-error">@_error</MudAlert>
+        }
+
+        <EditForm Model="_model" OnValidSubmit="SignInAsync">
+            <MudTextField @bind-Value="_model.Email" Label="Email" InputType="InputType.Email"
+                          Variant="Variant.Outlined" Immediate="true" Class="mb-4"
+                          UserAttributes="@(new Dictionary<string, object?> { ["data-testid"] = "login-email", ["autocomplete"] = "username" })" />
+            <MudTextField @bind-Value="_model.Password" Label="Password" InputType="InputType.Password"
+                          Variant="Variant.Outlined" Immediate="true" Class="mb-4"
+                          UserAttributes="@(new Dictionary<string, object?> { ["data-testid"] = "login-password", ["autocomplete"] = "current-password" })" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Size="Size.Large" data-testid="login-submit"
+                       Disabled="@(_submitting || string.IsNullOrWhiteSpace(_model.Email) || string.IsNullOrWhiteSpace(_model.Password))">
+                Sign in
+            </MudButton>
+        </EditForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private readonly LoginModel _model = new();
+    private string? _error;
+    private string? _returnUrl;
+    private bool _submitting;
+
+    protected override void OnInitialized()
+    {
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query);
+        _error = query["error"];
+        _returnUrl = query["returnUrl"];
+    }
+
+    private async Task SignInAsync()
+    {
+        _submitting = true;
+        var token = Antiforgery.GetAntiforgeryToken();
+        await JS.InvokeVoidAsync("templateApp.submitForm", "/api/account/login", new Dictionary<string, string?>
+        {
+            ["email"] = _model.Email,
+            ["password"] = _model.Password,
+            ["returnUrl"] = _returnUrl,
+            [token?.FormFieldName ?? "__RequestVerificationToken"] = token?.Value,
+        });
+    }
+
+    private sealed class LoginModel
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}

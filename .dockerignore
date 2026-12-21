@@ -1,0 +1,32 @@
+# The image build context is the repository root. Send it only what a build needs.
+
+# Build outputs. A host obj/ copied into the image carries the host's restore results, and the
+# container's publish then fails with NETSDK1064 "package was not found".
+**/bin
+**/obj
+**/out
+# A Windows-side C# extension building against this WSL tree creates directories literally named
+# "bin\Debug", which break MSBuild globbing inside a Linux container (MSB3552, CS2001).
+**/bin\\Debug
+**/obj\\Debug
+
+# Not part of any image
+.git
+.github
+.claude
+.playwright-mcp
+docs
+infra
+tests
+tools
+*.md
+**/Dockerfile*
+.dockerignore
+.aspire-instance.json
+TestResults
+
+# Editors
+.vs
+.vscode
+.idea
+*.user

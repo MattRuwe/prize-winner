@@ -1,0 +1,41 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/tools/flow.sh\" hook 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(tools/flow.sh:*)",
+      "Bash(./tools/flow.sh:*)",
+      "Bash(tools/plan-view.py:*)",
+      "Bash(./tools/plan-view.py:*)",
+      "Bash(./tools/worktree.sh list:*)",
+      "Bash(./tools/worktree.sh new:*)",
+      "Bash(./tools/worktree.sh up:*)",
+      "Bash(./tools/worktree.sh down:*)",
+      "Bash(./tools/worktree.sh verify:*)",
+      "Bash(./tools/run-dev.sh:*)",
+      "Bash(dotnet build:*)",
+      "Bash(dotnet test:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git worktree list:*)"
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/statusline.sh\"",
+    "refreshInterval": 10
+  }
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Constants and contracts shared by the server and every client. No package references, on
+    purpose: the mobile app and the Functions worker reference this project, and anything added
+    here is carried into their builds too.
+  -->
+
+</Project>

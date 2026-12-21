@@ -1,0 +1,18 @@
+/* Application styles. MudBlazor's theme does most of the work; keep this file small. */
+.app-main {
+    padding-top: 48px; /* the dense app bar */
+}
+
+/* Non-production environments only (EnvironmentBanner.razor). Fixed above the app bar. */
+.environment-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1400;
+    padding: 2px 12px;
+    background: #b45309;
+    color: #fff;
+    font-size: 0.8rem;
+    text-align: center;
+}

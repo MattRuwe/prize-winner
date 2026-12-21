@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- Settings every project shares. A project only states what is different about it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <!-- Warnings an agent would otherwise leave behind: a nullable warning is a null reference
+         waiting to happen, and the build is the only reviewer that never skims. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- CS1591: missing XML doc on public members. Comments here explain why, not what. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+</Project>

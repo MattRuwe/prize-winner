@@ -1,0 +1,420 @@
+name: Deploy to Production
+
+# A push to main IS a production deploy. That is why `./tools/worktree.sh land` never pushes and
+# `./tools/worktree.sh ship` is its own deliberate step (see the header of tools/worktree.sh).
+#
+# Names (resource group, app names) come from tools/project.conf, loaded in each job, so there is
+# one place to change them. The Azure ids come from the `production` environment's variables, which
+# tools/azure-bootstrap.sh sets; no Azure secret is stored in GitHub.
+
+on:
+  push:
+    branches:
+      - main
+    # Anything that changes what ships, OR that CI must validate.
+    #
+    # tests/** and the root build files are here deliberately. Without them a commit touching only
+    # those paths ran no workflow at all, so a broken test suite, or a project silently dropped from
+    # the CI solution filter, went unreported until the next unrelated src/** push. The cost is that a
+    # test-only change runs a deploy it doesn't strictly need; that was judged the cheaper mistake.
+    #
+    # tools/require-current-commit.sh and `worktree.sh ship` both READ this list, so it is the only
+    # copy. Keep every entry on its own `      - '...'` line.
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'Directory.Build.props'
+      - 'Directory.Build.targets'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - 'TemplateApp.slnx'
+      - 'TemplateApp.CI.slnf'
+      - '.dockerignore'
+      - '.github/workflows/deploy-prod.yml'
+      # The deploy job's guards. A fix to one has to deploy, so older runs count as stale.
+      - 'tools/require-current-commit.sh'
+      - 'tools/verify-revision.sh'
+      - 'tools/project.conf'
+  # Redeploys main's tip; the deploy job refuses anything else (tools/require-current-commit.sh).
+  workflow_dispatch:
+
+# Every job names what it needs. The repo default is `read`; nothing here gets more by accident.
+permissions:
+  contents: read
+
+jobs:
+  # ──────────────────────────────────────────────────────────────────
+  # Job 1: Build & Test
+  # ──────────────────────────────────────────────────────────────────
+  build-and-test:
+    runs-on: ubuntu-latest
+    name: "Build & Test"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # TemplateApp.CI.slnf is the solution minus the projects CI can't or shouldn't build: the
+      # E2E suite (it needs a running stack, built separately below) and the mobile app, if the
+      # project has one (it needs the maui-android workload GitHub's runners don't carry, NETSDK1147).
+      # Add any NEW server-side project to the filter as well as the solution, or CI silently stops
+      # covering it.
+      - name: Restore dependencies
+        run: dotnet restore TemplateApp.CI.slnf
+
+      # Queries the live advisory database, so a commit that passed yesterday can fail today with no
+      # code change (Microsoft's .NET advisories land on Patch Tuesday). The filter includes the
+      # AppHost and tests, which never ship: an advisory there blocks the deploy too. Fix by pinning
+      # the patched version (`dotnet nuget why <project> <package>` finds the chain).
+      - name: Security scan - vulnerable packages
+        run: |
+          dotnet list TemplateApp.CI.slnf package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.txt
+          if grep -qiE '(High|Critical)' vulnerability-report.txt; then
+            echo "::error::High or Critical severity vulnerabilities detected. See the report above; pin the patched versions."
+            exit 1
+          fi
+          echo "No high/critical vulnerabilities found."
+
+      - name: Build
+        run: dotnet build TemplateApp.CI.slnf --no-restore --configuration Release
+
+      # Integration tests start SQL Server containers and run by name before a change lands; they are
+      # not part of CI. Everything else in the filter runs here.
+      - name: Unit tests
+        run: dotnet test TemplateApp.CI.slnf --no-build --configuration Release --verbosity normal --filter "TestCategory!=Integration&FullyQualifiedName!~E2ETests"
+
+      # E2E needs a running stack, so CI doesn't run it, but it must still compile: a suite that no
+      # longer builds is found here, not the next time someone needs it.
+      - name: Build E2E tests (compile only)
+        run: |
+          if [ -d tests/TemplateApp.E2ETests ]; then
+            dotnet build tests/TemplateApp.E2ETests --configuration Release
+          fi
+
+      # The deploy job's guards. A broken guard either refuses every deploy or lets an old one
+      # through, so it's tested before anything deploys.
+      - name: Test the deploy guard
+        run: tools/test-require-current-commit.sh
+
+  # ──────────────────────────────────────────────────────────────────
+  # Job 2: Build Container Images (cache only)
+  # ──────────────────────────────────────────────────────────────────
+  #
+  # One leg per image, run concurrently, off the critical path of Build & Test. The deploy job
+  # rebuilds from this cache and pushes. Keep cache-from/cache-to EXACTLY as the deploy job spells
+  # them, per image: the web image deliberately has no `scope=` (bare `type=gha` means scope
+  # `buildkit`), and naming it here while the deploy job leaves it bare is a silent cache miss.
+  build-image:
+    runs-on: ubuntu-latest
+    name: "Build Image (${{ matrix.name }})"
+    strategy:
+      # Report every image. The deploy gate requires the whole matrix either way, so failing fast
+      # would only cost us the other answer.
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            dockerfile: src/TemplateApp.UI/Dockerfile
+            cache-from: type=gha
+            cache-to: type=gha,mode=max
+          # [opt:functions]
+          - name: functions
+            dockerfile: src/TemplateApp.Functions/Dockerfile
+            cache-from: type=gha,scope=functions
+            cache-to: type=gha,mode=max,scope=functions
+          # [/opt:functions]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build container image (cache only, no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          build-args: |
+            SOURCE_COMMIT=${{ github.sha }}
+          cache-from: ${{ matrix.cache-from }}
+          cache-to: ${{ matrix.cache-to }}
+
+  deploy-not-configured:
+    runs-on: ubuntu-latest
+    name: "Deploy (not configured)"
+    needs: [build-and-test, build-image]
+    if: github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID == ''
+    steps:
+      - name: Say why nothing deployed
+        run: echo "::notice::Azure isn't set up for this repository yet (no AZURE_CLIENT_ID variable), so nothing was deployed. Run tools/azure-bootstrap.sh (infra/SETUP.md)."
+
+  # ──────────────────────────────────────────────────────────────────
+  # Job 3: Deploy
+  # ──────────────────────────────────────────────────────────────────
+  deploy:
+    runs-on: ubuntu-latest
+    name: "Deploy"
+    needs: [build-and-test, build-image]
+    # Production's OIDC trust lives in this environment, and only main can use it (bootstrap sets
+    # the branch policy). The ref check is a second fence. Until tools/azure-bootstrap.sh has set
+    # AZURE_CLIENT_ID, there is nowhere to deploy: the job skips (see deploy-not-configured) so a
+    # new project, and the template repository itself, get a green build-and-test run instead of a
+    # red sign-in failure on every push. This reads the repository-level AZURE_CLIENT_ID: a job-level
+    # if can't see the production environment's variables, so bootstrap sets it in both places.
+    if: github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    environment: production
+    # One production deploy at a time, never cancelled: an older run that passed its guard and then
+    # stalled can't update production after a newer one.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      fqdn: ${{ steps.update.outputs.fqdn }}
+
+    steps:
+      # Full history: the guard below reads main's commits after this one.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Load project settings
+        run: |
+          . tools/project.conf
+          {
+            echo "RESOURCE_GROUP=$AZURE_RESOURCE_GROUP"
+            echo "WEB_APP=$AZURE_WEB_APP"
+            echo "WEB_IMAGE_NAME=$AZURE_NAME_PREFIX-web"
+            # [opt:functions]
+            echo "FUNCTIONS_APP=$AZURE_FUNCTIONS_APP"
+            echo "FUNCTIONS_IMAGE_NAME=$AZURE_NAME_PREFIX-func"
+            # [/opt:functions]
+          } >> "$GITHUB_ENV"
+
+      # Before any login: refuse a stale or backward deploy. A re-run of an old run keeps its old
+      # commit and would roll production back onto a newer schema; see the script for the rest.
+      - name: Refuse a stale or backward deploy
+        run: tools/require-current-commit.sh .github/workflows/deploy-prod.yml
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          # OIDC: the federated credential trusts only jobs in the `production` environment. The three
+          # ids are variables on that environment, not secrets.
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Find and log in to the registry
+        run: |
+          ACR_NAME="$(az acr list -g "$RESOURCE_GROUP" --query '[0].name' -o tsv)"
+          [ -n "$ACR_NAME" ] || { echo "::error::No container registry in $RESOURCE_GROUP. Has tools/azure-bootstrap.sh run?"; exit 1; }
+          echo "ACR_NAME=$ACR_NAME" >> "$GITHUB_ENV"
+          echo "REGISTRY=$(az acr show -n "$ACR_NAME" --query loginServer -o tsv)" >> "$GITHUB_ENV"
+          az acr login --name "$ACR_NAME"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Push web image (rebuild from cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/TemplateApp.UI/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.WEB_IMAGE_NAME }}:${{ github.sha }}
+          # Baked into the image as a file and served by /health/version; the smoke test asserts it,
+          # which is what proves the new build is the one answering rather than merely the one
+          # deployed. Never an environment variable: Container Apps sets those per revision, so an
+          # env-var SHA reports the new commit while the old image is still running.
+          build-args: |
+            SOURCE_COMMIT=${{ github.sha }}
+          cache-from: type=gha
+
+      - name: Update web container app
+        id: update
+        run: |
+          az containerapp update \
+            --name "$WEB_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$REGISTRY/$WEB_IMAGE_NAME:${{ github.sha }}"
+
+          FQDN=$(az containerapp show \
+            --name "$WEB_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "properties.configuration.ingress.fqdn" -o tsv)
+          echo "fqdn=$FQDN" >> "$GITHUB_OUTPUT"
+          echo "App FQDN: https://$FQDN"
+
+      # [opt:functions]
+      # Pushing to the registry is independent of the revision rolling out, so it runs here: the push
+      # overlaps the web app's new revision starting instead of queueing behind it. Only the DEPLOY of
+      # the Functions app has to wait; see the step at the end of this job.
+      - name: Push Functions image (rebuild from cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/TemplateApp.Functions/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.FUNCTIONS_IMAGE_NAME }}:${{ github.sha }}
+          build-args: |
+            SOURCE_COMMIT=${{ github.sha }}
+          cache-from: type=gha,scope=functions
+      # [/opt:functions]
+
+      # Confirms the new code is actually SERVING, not merely that Azure accepted the update: the
+      # newest revision by creation time is Running with a replica, zero restarts, this commit's image
+      # tag, and 100% of traffic. See tools/verify-revision.sh for what each failure means.
+      - name: Verify web revision is live and serving this build
+        run: tools/verify-revision.sh "$WEB_APP" "$RESOURCE_GROUP" "${{ github.sha }}" --require-traffic
+
+      # [opt:functions]
+      # The Functions app deploys AFTER the web app is Running: web app startup applies EF
+      # migrations, so a background job never runs against a schema it's ahead of.
+      - name: Update Functions container app
+        run: |
+          az containerapp update \
+            --name "$FUNCTIONS_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$REGISTRY/$FUNCTIONS_IMAGE_NAME:${{ github.sha }}"
+
+      # A background host that fails to start is silent by nature: no user hits it, no health probe
+      # covers it, and the first symptom is work that quietly stops happening. No --require-traffic:
+      # the Functions app has no ingress to weight.
+      - name: Verify Functions revision is live and serving this build
+        run: tools/verify-revision.sh "$FUNCTIONS_APP" "$RESOURCE_GROUP" "${{ github.sha }}"
+      # [/opt:functions]
+
+  # ──────────────────────────────────────────────────────────────────
+  # Job 4: Smoke Test
+  # ──────────────────────────────────────────────────────────────────
+  smoke-test:
+    runs-on: ubuntu-latest
+    name: "Smoke Test"
+    needs: [deploy]
+    if: always() && needs.deploy.result == 'success' && github.ref == 'refs/heads/main'
+    # Its failure path logs in to read the container logs, so it needs the environment too.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load project settings
+        run: |
+          . tools/project.conf
+          {
+            echo "RESOURCE_GROUP=$AZURE_RESOURCE_GROUP"
+            echo "WEB_APP=$AZURE_WEB_APP"
+          } >> "$GITHUB_ENV"
+
+      - name: Health check
+        run: |
+          FQDN="${{ needs.deploy.outputs.fqdn }}"
+          # Through the address people use when there is one (PRODUCTION_URL in tools/project.conf).
+          # When production only admits a proxy such as Cloudflare (webAllowedIpRanges in
+          # infra/main.bicep), a check against the app's own address from this runner is refused,
+          # and it would miss everything in front of the app anyway.
+          . tools/project.conf
+          BASE="${PRODUCTION_URL:-https://$FQDN}"
+          BASE="${BASE%/}"
+          echo "Running smoke tests against $BASE"
+
+          # /health/ready includes the database check, so this is also the end-to-end proof that the
+          # schema the new code expects is the schema it actually got. Reaching it over public ingress
+          # also covers the layers Azure's own revision view cannot see.
+          READY_CODE=""
+          for i in $(seq 1 6); do
+            READY_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$BASE/health/ready" || echo "000")"
+            if [ "$READY_CODE" = "200" ]; then
+              echo "Readiness passed on attempt $i."
+              break
+            fi
+            echo "  Attempt $i/6: /health/ready returned $READY_CODE"
+            [ "$i" -eq 6 ] || sleep 10
+          done
+
+          if [ "$READY_CODE" != "200" ]; then
+            # Say what came back: a 503 from a failed database check and a DNS failure need different
+            # responses.
+            echo "::error::Readiness check failed: /health/ready returned $READY_CODE after 6 attempts."
+            exit 1
+          fi
+
+          LIVE_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$BASE/health/live" || echo "000")"
+          if [ "$LIVE_CODE" != "200" ]; then
+            echo "::error::Liveness check failed: /health/live returned $LIVE_CODE."
+            exit 1
+          fi
+
+          # The last thing Azure's own view cannot tell us. A revision can be active, healthy and
+          # tagged correctly while something in front of it (a stale ingress, a half-finished traffic
+          # switch, a cached layer that never rebuilt) serves the previous build. This asks the running
+          # process what it is, over the same public URL a customer uses.
+          SERVED_SHA="$(curl -s --max-time 20 "$BASE/health/version" | jq -r '.sha // "unreadable"')"
+          if [ "$SERVED_SHA" != "${{ github.sha }}" ]; then
+            echo "::error::The deployed site is serving build '$SERVED_SHA', not '${{ github.sha }}'. The revision reported healthy, but the old code is what users are getting."
+            exit 1
+          fi
+
+          echo "Smoke tests passed (ready=$READY_CODE live=$LIVE_CODE build=$SERVED_SHA)."
+
+      # If the app answered the revision gate but fails its health probes, the cause is in the
+      # container's own output: most often a startup exception thrown after the port opened.
+      - name: Azure Login
+        if: failure()
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Dump container logs on failure
+        if: failure()
+        continue-on-error: true
+        run: az containerapp logs show --name "$WEB_APP" --resource-group "$RESOURCE_GROUP" --type console --tail 200
+
+  # ──────────────────────────────────────────────────────────────────
+  # Job 5: Cleanup Old Images
+  # ──────────────────────────────────────────────────────────────────
+  cleanup-images:
+    runs-on: ubuntu-latest
+    name: "Cleanup Images"
+    needs: [smoke-test]
+    if: always() && needs.smoke-test.result == 'success' && github.ref == 'refs/heads/main'
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Keeps the last five images of each kind (and anything younger than 14 days), which is what a
+      # rollback to a previous revision needs (infra/RUNBOOK-ROLLBACK.md).
+      - name: Purge old container images
+        continue-on-error: true
+        run: |
+          . tools/project.conf
+          ACR_NAME="$(az acr list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)"
+          az acr run \
+            --cmd "acr purge --filter '$AZURE_NAME_PREFIX-web:.*' --filter '$AZURE_NAME_PREFIX-func:.*' --ago 14d --keep 5 --untagged" \
+            --registry "$ACR_NAME" \
+            /dev/null

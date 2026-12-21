@@ -1,0 +1,15 @@
+# Normalize text files to LF in the repository
+* text=auto
+
+# Shell scripts must keep LF, or bash in WSL fails on the carriage return
+*.sh text eol=lf
+*.py text eol=lf
+
+*.cs     diff=csharp
+*.slnx   merge=union
+*.csproj merge=union
+
+*.png binary
+*.jpg binary
+*.gz  binary
+*.woff2 binary

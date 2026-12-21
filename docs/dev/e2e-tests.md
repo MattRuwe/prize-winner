@@ -1,0 +1,212 @@
+# E2E Tests: Running, Writing and Debugging
+
+> Read this before writing, changing or running a test in `tests/TemplateApp.E2ETests/`. The rules
+> are PR-TEST-09 to PR-TEST-11 and PR-TEST-14 in
+> [`../principles/testing.md`](../principles/testing.md).
+
+The E2E suite drives the real app with Playwright (MSTest) against a full Aspire stack: the web app,
+SQL Server and Azurite. Every test resets the database first.
+
+## What E2E Is For
+
+A feature with a user-facing surface ships with E2E tests that cover what unit tests structurally
+can't see:
+
+1. **The screen reaches the service.** Forty green unit tests look like a working feature until
+   someone opens the page.
+2. **It persists.** Save, reload, and assert the value came back, not that the control re-rendered.
+3. **The empty and refused states render.** These are the states seed data is least likely to
+   produce, and where the wrong branch shows the wrong message.
+
+The rules themselves belong in unit tests, which are cheaper and sharper. Write the E2E tests in the
+same change as the feature: a test class under `Tests/`, a page object under `PageObjects/`.
+
+Reasons not to, that count: the change has no surface (a background job, a migration, a calculation
+already unit-tested); the surface is the mobile app; or the stakeholder says to skip it. "The unit
+tests pass" isn't one.
+
+## Running
+
+**E2E runs last.** Write the tests while building, but run them in the final run, after the build
+and every unit test pass (PR-TEST-15). When one fails there, fix it and rerun only that class with
+`verify --no-unit --e2e "ClassName~..."` (or `--unit` with the tests for code the fix touched).
+
+**Always from a feature worktree, against that worktree's stack.** The suite finds its target by
+walking up from the test binary to the `.aspire-instance.json` that `run-dev.sh` writes. Never aim it
+at the primary checkout's stack: the first `TestInitialize` wipes the developer's database.
+
+```bash
+./tools/worktree.sh verify --e2e "ClassName~WidgetTests"     # the gate, then E2E; restarts a stale stack
+./tools/worktree.sh verify --no-unit --e2e "ClassName~WidgetTests"   # rerun after a fix: E2E only
+cd tests/TemplateApp.E2ETests
+dotnet test --filter "ClassName~WidgetTests" --logger "console;verbosity=normal"
+```
+
+**Always pass the per-test logger.** Without it, `dotnet test` prints nothing for a passing test, so
+the output looks exactly like a hang. Don't use `--output Detailed`: on VSTest, `--output` is the
+build output folder, and it builds a stray copy of the solution at the repo root.
+
+**The full suite runs sharded and detached:**
+
+```bash
+setsid nohup ./tools/e2e-shard.py -n 6 > <scratchpad>/e2e-run.log 2>&1 < /dev/null & disown
+```
+
+The agent's shell kills commands at ten minutes, background ones included, which takes every shard's
+stack down with it. Watch the log for the summary line, not the process. Each shard gets its own
+worktree and stack; budget about 3 GB of memory per shard. A shard that dies with no results fails the
+run.
+
+**Before you run, the stack must be healthy.** Check with the Aspire MCP (`select_apphost` first if
+more than one is up, then `list_resources`): SQL Server, storage and the web app all `Running`. Then
+check the reset itself:
+
+```bash
+curl -s -X POST "$(jq -r .uiUrl .aspire-instance.json)/api/test/reset-database" -w "\nHTTP=%{http_code}\n"
+```
+
+A `500` there means every test will fail, whatever else is right.
+
+**Nothing else may touch the stack while the suite runs.** Another E2E run against the same stack,
+browsing the app yourself, a `rebuild` of the `ui` resource, or a `dotnet build` of the E2E project
+will each corrupt the run. The symptom isn't a clean failure: a seed error, then a different foreign
+key error on the next reset.
+
+**A running stack serves the build it started with.** After changing a `.razor` or `.cs` file, the
+stack still serves the old build until it restarts. `verify --e2e` restarts a stale stack;
+`dotnet test` by hand doesn't.
+
+## Flakiness Is a Missing Wait
+
+A test that fails in the full suite and passes alone lost a race it was always running. Every state
+change in Blazor Server is a round trip over one WebSocket: click, server handler, render diff, DOM
+patch. Nothing in Playwright observes that cycle.
+
+- **`NetworkIdle` can't see this app.** It counts HTTP requests; SignalR messages on an open socket
+  are invisible to it, so it goes quiet while the circuit is still working.
+- **Playwright waits on actions and on `Expect` assertions, never on reads.** `TextContentAsync`,
+  `IsVisibleAsync`, `InputValueAsync`, `CountAsync` and `Page.Url` sample whatever is there right
+  now, which after an action is usually the previous render.
+- **The URL changes before the page does.** Blazor updates the address bar, then renders the new
+  page a beat later. After a URL wait, also wait for content only the destination renders.
+
+In the app this template came from, a sharded run failed 12 tests and ten passed alone; fixing them
+uncovered about 280 more of the same shape. None of them was bad luck.
+
+**Before calling anything flaky, re-run the failing test alone.** A pass means a missing wait; find
+it. A failure means a real defect.
+
+## Writing a Test That Won't Race
+
+**1. Never assert on a read taken right after an action.**
+
+```csharp
+// Races: samples the old status under load
+await _page.ClickCompleteAsync();
+var status = await _page.GetStatusAsync();
+Assert.AreEqual("Completed", status);
+
+// Retries until true, or fails with the real state
+await _page.ClickCompleteAsync();
+await _page.ExpectStatusAsync("Completed");     // Assertions.Expect(locator).ToHaveTextAsync(...)
+```
+
+Use `Assertions.Expect(locator)` (`ToHaveTextAsync`, `ToBeVisibleAsync`, `ToHaveCountAsync`,
+`ToHaveValueAsync`, `ToBeEnabledAsync`, `Not…`) or a page-object `Expect*Async` built on it. When you
+add a `Get*Async` to a page object, add the matching `Expect*Async` beside it. A `Get*Async` is for a
+value that has already settled.
+
+**2. A page-object action confirms its own effect before it returns.** Wrap it so it captures an
+observed element, runs the action, and returns only once that element changed. That repairs every
+caller at once. **No action ends in `Task.Delay`.** Keep the "expecting a refusal" variant of an
+action separate from the happy path, because an action that waits for a change correctly times out
+when the change is refused.
+
+**3. Locators must survive the interactive re-render.** Blazor prerenders static HTML, then the
+circuit attaches and re-renders. `input[value='…']` matches the HTML attribute, which only the
+prerendered markup carries; after the swap it stops matching at any timeout. Locate by role, label or
+`data-testid`, and assert values with `ToHaveValueAsync`. Give anything a test drives a
+`data-testid`.
+
+**4. A generic locator can match the page you just left.** `.mud-table-row`, `.mud-dialog` and
+`.mud-popover-open` match whatever is on screen. Wait for something only the destination renders
+before addressing a shared class.
+
+**5. Budgets are for the work, and the default is 15 seconds.** The base test class sets
+`Assertions.SetDefaultExpectTimeout(15000)`, because Playwright's 5 seconds is sized for a page that
+re-renders in the browser. Raise it per call only where the work is genuinely longer, with a comment
+saying what the work is. **If a budget has been raised twice and the test still times out, it isn't a
+budget problem**; reproduce on one idle stack.
+
+**6. Never swallow a timeout.** `try { await WaitFor…(); } catch (TimeoutException) { }` moves a
+failure; the test dies later somewhere unrelated.
+
+**7. Seed your own precondition.** Never scan for suitable data and call `Assert.Inconclusive`: that
+reports green on exactly the runs where it checked nothing. Add a `POST /api/test/seed-<thing>`
+endpoint to `Endpoints/TestEndpoints.cs` (Development only) and call it.
+
+**8. Prove it under load.** A test passing alone proves it works on an idle box, which the sharded run
+never provides. Run its class beside the classes it will share a shard with.
+
+## Shared Components Break Label-Based Locators
+
+`GetByLabel("…")` fails with `strict mode violation: … resolved to 2 elements` as soon as a component
+added to a page reuses a label already on it. The failure names the locator, not the component, and
+the test that breaks is usually one nobody touched. When adding a shared component to a form, check
+the host page for every label it introduces; if any collide, give the host's fields a `data-testid`
+and use it. Don't rename what people read to suit a test.
+
+## A Click That Reaches Nothing
+
+You click and nothing happens, with no server trace. First, establish whether the circuit is dead:
+
+1. The browser console shows `WebSocket connected to ws://…/_blazor?id=…` and no disconnect.
+2. The element carries a `_bl_<guid>` attribute, Blazor's event marker.
+3. Another control on the same page responds.
+
+If all three hold, the click never became one. Two known causes:
+
+- **The click landed before the circuit attached.** Prerendered markup is visible and clickable while
+  the page is still inert, and a click in that window is swallowed with no error. `DOMContentLoaded`
+  fires during prerender. Wait for the circuit before the first interaction, and for a click whose
+  only job is to open something, click again if it didn't open, a bounded number of times.
+- **Playwright's synthesized click didn't reach a MudButton.** Seen through the Playwright MCP: the
+  button wasn't disabled, `elementFromPoint` resolved inside it, it had its `_bl_` marker, and the
+  click produced no request. A native `element.click()` through `browser_evaluate` worked at once.
+  Watch for the POST to tell "the click never fired" from "the request failed", and confirm outcomes
+  in the database rather than the DOM.
+
+## A Failure Only Playwright Sees May Be Anti-Abuse Throttling
+
+An automated browser repeating a flow at machine speed trips bot checks, captchas and fraud scoring
+that a real person never hits: 401s from the challenge platform, a widget that never produces a token,
+a placeholder with no iframe. Before shipping a fix based only on a Playwright failure against one of
+these, have a person try it in a real browser (PR-AI-17). A later success proves nothing.
+
+## The Reset Must Know About Every Table
+
+`POST /api/test/reset-database` runs `TestDataReset.ResetAsync` (Core), which deletes from
+`TestDataReset.TablesInDeleteOrder` (children before parents) and leaves `KeptTables` alone, then
+re-seeds through `Seeder.SeedAsync`. **It's a hand-kept list, not generated from the model.**
+
+When an entity is added, add its table to one of the two lists. `E2EResetCoverageTests` fails the
+build on a table in neither. Without that guard, the failure is dormant until the table holds a row,
+then every test fails in `TestInitialize` in about a second, naming an innocent foreign key:
+
+```
+Database reset failed: The DELETE statement conflicted with the REFERENCE constraint "FK_…"
+```
+
+That looks like a login or environment problem. It's the list.
+
+**If a project ever keeps seeded accounts across resets** (to save an Identity round trip per test),
+every delete must be scoped so it can't remove those accounts' child rows (roles, memberships). A
+seeded account that loses one breaks every test that signs in as it, in a way that looks like a UI
+bug, and an idempotent seed never puts it back. When a broad area of E2E fails with no related change,
+read the reset's own log warnings first (`list_structured_logs`, resource `ui`, level Warning).
+
+## Checking a UI Change by Hand
+
+After a UI change, use the Playwright MCP against your worktree's stack: navigate, interact, take a
+screenshot, and `browser_resize` to 375 and 768 wide. Sign in as the development accounts in
+`Seeder.DevAccounts`. Don't browse a stack while its suite is running.

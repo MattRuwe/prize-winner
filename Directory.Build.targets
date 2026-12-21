@@ -1,0 +1,42 @@
+<Project>
+
+  <!--
+    Stop the build output globbing itself.
+
+    Symptom: src/TemplateApp.UI/bin/Debug/net10.0/bin/Debug/net10.0/bin/... one level deeper per
+    build, forever. It reached ~300 levels and 2.9 GB here before a path exceeded the OS limit and
+    the whole solution failed to build with MSB3021 "path is too long", from a project nobody had
+    touched. Anything with a ProjectReference to the web app copies the nested tree too, which is
+    how the test project acquired it without globbing anything itself.
+
+    Cause: the StaticWebAssets SDK declares
+
+        <Content Include="**\*.json" ... Exclude="$(DefaultItemExcludes);..." />
+
+    (Sdk.StaticWebAssets.StaticAssets.ProjectSystem.props). That glob is evaluated BEFORE
+    DefaultItemExcludes has gained its bin/obj entries, so at match time the exclusion does not yet
+    mention the output directory and the glob happily picks up the PREVIOUS build's
+    appsettings*.json, deps.json, runtimeconfig.json and staticwebassets*.json out of
+    bin/Debug/net10.0/ — then copies them back into the output one directory deeper.
+
+    Why this is a Remove and not an Exclude: an Exclude only works if the property is populated
+    when the glob runs, and here it is not. Setting DefaultItemExcludes in Directory.Build.props
+    was tried and verified NOT to work — the property came out correct
+    (`dotnet msbuild -getProperty:DefaultItemExcludes` showed bin/**) and three consecutive builds
+    still nested, because the glob had already been evaluated. Directory.Build.targets is imported
+    at the end of every project, after all item globs, so a Remove here is unconditional and
+    order-proof. Only the accidental copies live under bin, so nothing legitimate is lost.
+
+    Applies to every project rather than just the web app so a future web or worker project cannot
+    reintroduce it by omission — the Worker SDK carries the identical glob.
+
+    Verify: build twice, then `test ! -d src/TemplateApp.UI/bin/Debug/net10.0/bin`.
+  -->
+  <ItemGroup>
+    <Content Remove="bin/**" />
+    <Content Remove="obj/**" />
+    <None Remove="bin/**" />
+    <None Remove="obj/**" />
+  </ItemGroup>
+
+</Project>

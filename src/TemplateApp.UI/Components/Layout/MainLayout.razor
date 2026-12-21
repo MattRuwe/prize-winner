@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+@*
+    NEVER add @rendermode to a layout: its Body is a RenderFragment, which cannot be serialized
+    across the render-mode boundary. Interactive pieces of the chrome (TopBar) opt in themselves,
+    and MudBlazor's providers live there, not here and not on each page.
+*@
+
+<EnvironmentBanner />
+<TopBar />
+
+<main class="app-main">
+    <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+        @Body
+    </MudContainer>
+</main>

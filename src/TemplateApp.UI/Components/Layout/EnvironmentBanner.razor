@@ -1,0 +1,15 @@
+@inject IConfiguration Configuration
+
+@* A non-production environment says so on every page, so nobody mistakes it for the real thing.
+   Set EnvironmentBanner__Text (an ephemeral environment sets its name and expiry); unset shows
+   nothing, which is what production does. *@
+@if (!string.IsNullOrWhiteSpace(_text))
+{
+    <div class="environment-banner" role="status" data-testid="environment-banner">@_text</div>
+}
+
+@code {
+    private string? _text;
+
+    protected override void OnInitialized() => _text = Configuration["EnvironmentBanner:Text"];
+}
