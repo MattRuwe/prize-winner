@@ -168,7 +168,7 @@ states render. Rules belong in unit tests; E2E isn't a full matrix.
 the app this template came from, a capability shipped with 22 green unit tests and two screen bugs
 that only appeared against real data: 144 of 148 records said "Assign a crew" when they had one.
 
-**Applied here.** A test class under `tests/TemplateApp.E2ETests/Tests/`, a page object under
+**Applied here.** A test class under `tests/PickAName.E2ETests/Tests/`, a page object under
 `PageObjects/`, and `./tools/worktree.sh verify --e2e "ClassName~YourTests"` in the final run
 (PR-TEST-15).
 Reasons that count for skipping: the change has no surface (a job, a migration, a calculation already
@@ -229,7 +229,7 @@ stale entries).
 passes. In the app this template came from, two guards were blind for a long time: one matched only
 single-line method signatures, and one couldn't see the context factory in controllers.
 
-**Applied here.** `tests/TemplateApp.Tests/Architecture/`. Each guard points its failure message at
+**Applied here.** `tests/PickAName.Tests/Architecture/`. Each guard points its failure message at
 the principle ID and the guide section that explains it.
 
 **Discharges.** None.
@@ -244,7 +244,7 @@ that fails the build.
 **Why.** Prose rules are good, and an agent under time pressure still misses one. A guard can't be
 missed.
 
-**Applied here.** The template ships with these, in `tests/TemplateApp.Tests/Architecture/`:
+**Applied here.** The template ships with these, in `tests/PickAName.Tests/Architecture/`:
 
 - `DbContextPerOperationTests` (PR-DATA-01, PR-DATA-02)
 - `DecimalPrecisionTests` (PR-DATA-06)
@@ -252,15 +252,12 @@ missed.
 - `HtmlEscapingGuardTests` (PR-SEC-08)
 - `E2EResetCoverageTests` (PR-TEST-14)
 - `ProjectReferenceTests` (PR-ARCH-01, PR-ARCH-09)
-<!-- [opt:multitenancy] -->
-- `TenantEntityRegistrationTests` (PR-DATA-15), in `Multitenancy/`
-<!-- [/opt:multitenancy] -->
 
 Add these as the codebase grows, each the first time its rule has something to check:
 
 - `AuthorizationNamesPermissionsTests` (PR-SEC-01): no role-named gate
 - `InterfaceLayeringTests` (PR-ARCH-02): no data access in components
-- A CI filter coverage test (PR-DEL-10): every project is in `TemplateApp.CI.slnf`
+- A CI filter coverage test (PR-DEL-10): every project is in `PickAName.CI.slnf`
 - A scrub coverage test (PR-SEC-13): every credential column is blanked in a production copy
 
 Add one whenever a review finds the same mistake twice.

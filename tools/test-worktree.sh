@@ -3,8 +3,8 @@
 # shellcheck disable=SC2034,SC2329
 #
 # Tests for tools/worktree.sh. Self-contained: it builds a throwaway repo with two worktrees in a
-# temp directory and points the slot locks at a temp lock directory (TEMPLATEAPP_SLOT_LOCK_DIR), so
-# it never touches a real stack, a real container or the real /tmp/templateapp-slot-N.lock files.
+# temp directory and points the slot locks at a temp lock directory (PICKANAME_SLOT_LOCK_DIR), so
+# it never touches a real stack, a real container or the real /tmp/pickaname-slot-N.lock files.
 # Nothing here starts dotnet or Docker, so it is safe to run while other stacks are up.
 #
 # Usage:
@@ -23,9 +23,9 @@ SCRIPT="$(readlink -f "${1:-$(dirname "${BASH_SOURCE[0]}")/worktree.sh}")"
 [ -f "$SCRIPT" ] || { echo "no such script: $SCRIPT" >&2; exit 2; }
 TOOLS="$(dirname "$SCRIPT")"
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/templateapp-wt-test-XXXXXX")"
-export TEMPLATEAPP_SLOT_LOCK_DIR="$TMP/locks"
-mkdir -p "$TEMPLATEAPP_SLOT_LOCK_DIR"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/pickaname-wt-test-XXXXXX")"
+export PICKANAME_SLOT_LOCK_DIR="$TMP/locks"
+mkdir -p "$PICKANAME_SLOT_LOCK_DIR"
 
 HOLDERS=()
 cleanup() {
@@ -74,9 +74,9 @@ for wt in "$PRIMARY_DIR" "$A" "$B"; do
     mkdir -p "$wt/tools"
     cat > "$wt/tools/run-dev.sh" <<'EOF'
 #!/usr/bin/env bash
-exec {fd}>"$TEMPLATEAPP_SLOT_LOCK_DIR/templateapp-slot-$1.lock"
+exec {fd}>"$PICKANAME_SLOT_LOCK_DIR/pickaname-slot-$1.lock"
 flock -n "$fd" || exit 1
-touch "$TEMPLATEAPP_SLOT_LOCK_DIR/held-$1"
+touch "$PICKANAME_SLOT_LOCK_DIR/held-$1"
 trap 'kill $! 2>/dev/null; exit 0' TERM
 sleep 600 {fd}>&- &
 wait
@@ -95,12 +95,12 @@ record_slot() {   # record_slot <worktree> <slot>
 # so the long-lived process cannot hold a pipe open (docs/dev/local-dev.md).
 HOLDER=""
 start_holder() {   # start_holder <cwd> <script> <slot>
-    rm -f "$TEMPLATEAPP_SLOT_LOCK_DIR/held-$3"
+    rm -f "$PICKANAME_SLOT_LOCK_DIR/held-$3"
     ( cd "$1" && exec "$2" "$3" ) >/dev/null 2>&1 </dev/null &
     HOLDER=$!
     HOLDERS+=("$HOLDER")
     for _ in $(seq 1 50); do
-        [ -e "$TEMPLATEAPP_SLOT_LOCK_DIR/held-$3" ] && return 0
+        [ -e "$PICKANAME_SLOT_LOCK_DIR/held-$3" ] && return 0
         sleep 0.1
     done
     echo "holder for slot $3 never took the lock" >&2; exit 2
@@ -270,11 +270,11 @@ fetch_origin "$PRIMARY_DIR"
 check "shipped main: the range is origin/main..main"     "origin/main..main" "$(ship_range)"
 commit_in_primary docs/notes.md "docs only"
 push_deploys "$(ship_range)"; check "a docs-only push deploys nothing (paths from the workflow)" 1 "$?"
-commit_in_primary src/TemplateApp.UI/Page.razor "ui change"
+commit_in_primary src/PickAName.UI/Page.razor "ui change"
 push_deploys "$(ship_range)"; check "a push touching src/** deploys"            0 "$?"
 assert_migrations_verified false >/dev/null 2>&1; check "no migration: ship isn't refused" 0 "$?"
-commit_in_primary src/TemplateApp.Core/Migrations/20260101000000_AddThing.cs "migration"
-commit_in_primary src/TemplateApp.Core/Migrations/AppDbContextModelSnapshot.cs "snapshot"
+commit_in_primary src/PickAName.Core/Migrations/20260101000000_AddThing.cs "migration"
+commit_in_primary src/PickAName.Core/Migrations/AppDbContextModelSnapshot.cs "snapshot"
 assert_migrations_verified false >/dev/null 2>&1; check "a new migration is refused without --migration-verified" 1 "$?"
 check "the refusal names the migration file" 1 "$(assert_migrations_verified false 2>&1 | grep -c '20260101000000_AddThing.cs')"
 assert_migrations_verified true >/dev/null 2>&1;  check "and allowed with it" 0 "$?"

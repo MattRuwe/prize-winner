@@ -48,10 +48,6 @@ here.
 | NF-SEC-10 | Text that a person typed MUST be displayed as text, never interpreted as markup or script, on every screen including administrators' | Must Have | All | GIVEN a stored value containing markup or script, WHEN any screen displays it, THEN the characters appear literally and nothing executes |
 | NF-SEC-11 | Every public (unauthenticated) submission MUST pass a human-verification check and MUST be rate-limited per source; a failed check or exceeded limit MUST create no record | Must Have | Public-facing capabilities | GIVEN a public submission with no valid verification or over the rate limit, WHEN it arrives, THEN the system rejects it and creates no record |
 | NF-SEC-12 | If the system takes payments, payment card data MUST be handled only by the external payment processor; the system MUST store only the processor's reference | Must Have | Payment capabilities | GIVEN a person paying by card, WHEN the payment is submitted, THEN the card number never reaches the system and only a processor reference is stored |
-<!-- [opt:multitenancy] -->
-| NF-SEC-13 | Every record MUST belong to exactly one tenant, and no person or process acting for one tenant MUST be able to read or change another tenant's records | Must Have | All | GIVEN two tenants with records of the same kind, WHEN a person in tenant A lists, searches, opens or changes records of that kind by any route, THEN only tenant A's records are reachable |
-| NF-SEC-14 | A login MUST belong to exactly one tenant, and every link the system sends a person MUST lead to that person's own tenant | Must Have | All | GIVEN a person who belongs to tenant A, WHEN they follow any link in a message the system sent them, THEN it opens tenant A's sign-in or page, never another tenant's |
-<!-- [/opt:multitenancy] -->
 
 ---
 

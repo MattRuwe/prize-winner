@@ -145,7 +145,7 @@ types is converted to UTC on write. Tests cover the DST days (America/Chicago 20
 
 ### PR-DATA-08: Migrations live in Core and apply at startup; seeding is idempotent and guards on the real index
 
-**Principle.** Migrations are in `TemplateApp.Core` and apply on startup in every environment,
+**Principle.** Migrations are in `PickAName.Core` and apply on startup in every environment,
 followed by `Seeder.SeedAsync`. The seeder can run any number of times, and each seeded row is
 skipped by checking the column the unique index is actually on.
 
@@ -154,7 +154,7 @@ app on startup (exit 134, `Msg 2601`) the first time it runs over a restored pro
 schema is already migrated when it dies, so it looks like a startup hang, not a seed bug.
 
 **Applied here.**
-`dotnet ef migrations add Name --project src/TemplateApp.Core --startup-project src/TemplateApp.UI`.
+`dotnet ef migrations add Name --project src/PickAName.Core --startup-project src/PickAName.UI`.
 `Seeder.SeedAsync(isDevelopment)` creates the built-in roles always, the first administrator once in
 production from configuration, and the `Seeder.DevAccounts` only in Development. Development seed
 data is skipped over a production restore (`run-dev.sh --skip-seed`). The development password is
@@ -267,28 +267,3 @@ exception.
 
 **Discharges.** NF-DATA-01.
 
-<!-- [opt:multitenancy] -->
----
-
-### PR-DATA-15: Every tenant-owned entity is filtered by tenant, automatically
-
-**Principle.** Every entity that belongs to a tenant implements `ITenantScoped`, carries `TenantId`,
-and is covered by a global query filter on the current tenant. The context stamps `TenantId` on
-insert. No query of an `ITenantScoped` entity adds the tenant filter by hand, and `IgnoreQueryFilters()` appears only in code
-whose job is to work across tenants, with a comment saying why.
-
-**Why.** A hand-written tenant filter is forgotten exactly once, and that once leaks another
-company's data. A filter in one place can't be forgotten.
-
-**Applied here.** `AppDbContext` applies the filter to every `ITenantScoped` entity by convention and
-stamps `TenantId` on insert, refusing a write that names another tenant; a context acting for no
-tenant sees nothing and can insert nothing. `TenantDbContextFactory` sets the context's tenant from
-`ITenantContext`. `TenantEntityRegistrationTests` (`tests/TemplateApp.Tests/Multitenancy/`) fails on an entity with a `TenantId`
-that doesn't implement `ITenantScoped`. `AppUser` isn't query-filtered, so user lookups filter by
-tenant by hand. Background work creates one DI scope per tenant and sets `ITenantContext` before
-resolving services. A seed helper that calls synchronous `SaveChanges` must set the tenant first, or
-the row lands in tenant 0 and the filter hides it. Identity role names are global, so anything that
-resolves a tenant's custom role matches on tenant as well as name.
-
-**Discharges.** NF-SEC-13.
-<!-- [/opt:multitenancy] -->

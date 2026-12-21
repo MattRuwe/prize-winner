@@ -12,9 +12,6 @@ Read these before you start, the parts that apply:
 
 - `docs/dev/production-logs.md`: which telemetry table answers which question.
 - `docs/dev/deploy-and-migrations.md`: how to read revision state.
-<!-- [opt:ephemeral] -->
-- `docs/dev/ephemeral-environments.md`: "What Claude can run".
-<!-- [/opt:ephemeral] -->
 - `docs/dev/agent-orchestration.md`: "Production and Non-Production".
 
 ## Production
@@ -35,10 +32,6 @@ and the state before and after.
 
 ## Non-Production
 
-<!-- [opt:ephemeral] -->
-- `tools/env.sh` `list`, `status` and `logs` are fine any time.
-- `up`, `deploy`, `extend` and `down` only when the brief names that command and that environment.
-<!-- [/opt:ephemeral] -->
 - A production copy reads production, so make one only when the brief says the stakeholder asked
   for that copy.
 - A local stack's database belongs to its worktree. Touch only the one the brief names, and never

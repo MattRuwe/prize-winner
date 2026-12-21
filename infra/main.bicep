@@ -1,4 +1,4 @@
-// Production infrastructure for Template App, in one resource group.
+// Production infrastructure for Pick-a-Name, in one resource group.
 //
 //   monitoring          Log Analytics + Application Insights
 //   identities          one user-assigned managed identity per app, so their roles exist before the
@@ -75,16 +75,6 @@ param blobContainers array = ['data-protection-keys']
 @description('Queues the apps use.')
 param queues array = []
 
-// [opt:functions]
-@description('The Functions app\'s name (AZURE_FUNCTIONS_APP).')
-param functionsAppName string = '${namePrefix}-func'
-
-@description('The Functions image to run; same rule as webImage.')
-param functionsImage string = ''
-
-@description('The queue-trigger connection names the Functions code binds to (QueueTrigger Connection = "..."); each is made identity-based. Add a queue\'s name to `queues` too.')
-param functionsQueueConnections array = ['WorkItemsStorage']
-// [/opt:functions]
 
 var compactPrefix = replace(namePrefix, '-', '')
 var suffix = uniqueString(resourceGroup().id)
@@ -108,18 +98,9 @@ resource webIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
   location: location
 }
 
-// [opt:functions]
-resource funcIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
-  name: '${namePrefix}-func-id'
-  location: location
-}
-// [/opt:functions]
 
 var appPrincipalIds = [
   webIdentity.properties.principalId
-  // [opt:functions]
-  funcIdentity.properties.principalId
-  // [/opt:functions]
 ]
 
 // ── Registry, SQL, storage, vault ─────────────────────────────────────────────────────────────────
@@ -153,17 +134,10 @@ module storage 'modules/storage.bicep' = {
     name: '${take(compactPrefix, 11)}${suffix}'
     location: location
     containers: concat(blobContainers, [
-      // [opt:functions]
-      'azure-webjobs-hosts'
-      'azure-webjobs-secrets'
-      // [/opt:functions]
     ])
     queues: queues
     dataContributorPrincipalIds: [webIdentity.properties.principalId]
     dataOwnerPrincipalIds: [
-      // [opt:functions]
-      funcIdentity.properties.principalId
-      // [/opt:functions]
     ]
   }
 }
@@ -246,29 +220,6 @@ module web 'modules/web-app.bicep' = if (deployApps) {
   }
 }
 
-// [opt:functions]
-module functions 'modules/functions-app.bicep' = if (deployApps) {
-  name: 'functions-app'
-  // After the web app: its startup applies the migrations the jobs query against.
-  dependsOn: [web]
-  params: {
-    name: functionsAppName
-    location: location
-    environmentId: containerAppsEnvironment.outputs.id
-    identityId: funcIdentity.id
-    identityClientId: funcIdentity.properties.clientId
-    registryServer: registry.outputs.loginServer
-    image: functionsImage
-    storageAccountName: storage.outputs.name
-    queueServiceUri: storage.outputs.queueEndpoint
-    queueConnections: functionsQueueConnections
-    hostEnvironment: environmentKind == 'production' ? 'Production' : 'Staging'
-    env: concat(sharedSettings, [
-      { name: 'ConnectionStrings__DefaultConnection', value: sqlConnection(sql.outputs.serverFqdn, sql.outputs.databaseName, funcIdentity.properties.clientId) }
-    ])
-  }
-}
-// [/opt:functions]
 
 // ── For the bootstrap and the workflow ────────────────────────────────────────────────────────────
 
@@ -283,6 +234,3 @@ output workspaceName string = monitoring.outputs.workspaceName
 output webIdentityPrincipalId string = webIdentity.properties.principalId
 output webFqdn string = deployApps ? web!.outputs.fqdn : ''
 output keyVaultUri string = keyVault.outputs.uri
-// [opt:functions]
-output funcIdentityPrincipalId string = funcIdentity.properties.principalId
-// [/opt:functions]

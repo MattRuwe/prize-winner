@@ -27,8 +27,8 @@ on:
       - 'Directory.Build.targets'
       - 'Directory.Packages.props'
       - 'global.json'
-      - 'TemplateApp.slnx'
-      - 'TemplateApp.CI.slnf'
+      - 'PickAName.slnx'
+      - 'PickAName.CI.slnf'
       - '.dockerignore'
       - '.github/workflows/deploy-prod.yml'
       # The deploy job's guards. A fix to one has to deploy, so older runs count as stale.
@@ -58,13 +58,13 @@ jobs:
         with:
           global-json-file: global.json
 
-      # TemplateApp.CI.slnf is the solution minus the projects CI can't or shouldn't build: the
+      # PickAName.CI.slnf is the solution minus the projects CI can't or shouldn't build: the
       # E2E suite (it needs a running stack, built separately below) and the mobile app, if the
       # project has one (it needs the maui-android workload GitHub's runners don't carry, NETSDK1147).
       # Add any NEW server-side project to the filter as well as the solution, or CI silently stops
       # covering it.
       - name: Restore dependencies
-        run: dotnet restore TemplateApp.CI.slnf
+        run: dotnet restore PickAName.CI.slnf
 
       # Queries the live advisory database, so a commit that passed yesterday can fail today with no
       # code change (Microsoft's .NET advisories land on Patch Tuesday). The filter includes the
@@ -72,7 +72,7 @@ jobs:
       # the patched version (`dotnet nuget why <project> <package>` finds the chain).
       - name: Security scan - vulnerable packages
         run: |
-          dotnet list TemplateApp.CI.slnf package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.txt
+          dotnet list PickAName.CI.slnf package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.txt
           if grep -qiE '(High|Critical)' vulnerability-report.txt; then
             echo "::error::High or Critical severity vulnerabilities detected. See the report above; pin the patched versions."
             exit 1
@@ -80,19 +80,19 @@ jobs:
           echo "No high/critical vulnerabilities found."
 
       - name: Build
-        run: dotnet build TemplateApp.CI.slnf --no-restore --configuration Release
+        run: dotnet build PickAName.CI.slnf --no-restore --configuration Release
 
       # Integration tests start SQL Server containers and run by name before a change lands; they are
       # not part of CI. Everything else in the filter runs here.
       - name: Unit tests
-        run: dotnet test TemplateApp.CI.slnf --no-build --configuration Release --verbosity normal --filter "TestCategory!=Integration&FullyQualifiedName!~E2ETests"
+        run: dotnet test PickAName.CI.slnf --no-build --configuration Release --verbosity normal --filter "TestCategory!=Integration&FullyQualifiedName!~E2ETests"
 
       # E2E needs a running stack, so CI doesn't run it, but it must still compile: a suite that no
       # longer builds is found here, not the next time someone needs it.
       - name: Build E2E tests (compile only)
         run: |
-          if [ -d tests/TemplateApp.E2ETests ]; then
-            dotnet build tests/TemplateApp.E2ETests --configuration Release
+          if [ -d tests/PickAName.E2ETests ]; then
+            dotnet build tests/PickAName.E2ETests --configuration Release
           fi
 
       # The deploy job's guards. A broken guard either refuses every deploy or lets an old one
@@ -118,15 +118,9 @@ jobs:
       matrix:
         include:
           - name: web
-            dockerfile: src/TemplateApp.UI/Dockerfile
+            dockerfile: src/PickAName.UI/Dockerfile
             cache-from: type=gha
             cache-to: type=gha,mode=max
-          # [opt:functions]
-          - name: functions
-            dockerfile: src/TemplateApp.Functions/Dockerfile
-            cache-from: type=gha,scope=functions
-            cache-to: type=gha,mode=max,scope=functions
-          # [/opt:functions]
 
     steps:
       - uses: actions/checkout@v4
@@ -193,10 +187,6 @@ jobs:
             echo "RESOURCE_GROUP=$AZURE_RESOURCE_GROUP"
             echo "WEB_APP=$AZURE_WEB_APP"
             echo "WEB_IMAGE_NAME=$AZURE_NAME_PREFIX-web"
-            # [opt:functions]
-            echo "FUNCTIONS_APP=$AZURE_FUNCTIONS_APP"
-            echo "FUNCTIONS_IMAGE_NAME=$AZURE_NAME_PREFIX-func"
-            # [/opt:functions]
           } >> "$GITHUB_ENV"
 
       # Before any login: refuse a stale or backward deploy. A re-run of an old run keeps its old
@@ -228,7 +218,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: src/TemplateApp.UI/Dockerfile
+          file: src/PickAName.UI/Dockerfile
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.WEB_IMAGE_NAME }}:${{ github.sha }}
           # Baked into the image as a file and served by /health/version; the smoke test asserts it,
@@ -254,21 +244,6 @@ jobs:
           echo "fqdn=$FQDN" >> "$GITHUB_OUTPUT"
           echo "App FQDN: https://$FQDN"
 
-      # [opt:functions]
-      # Pushing to the registry is independent of the revision rolling out, so it runs here: the push
-      # overlaps the web app's new revision starting instead of queueing behind it. Only the DEPLOY of
-      # the Functions app has to wait; see the step at the end of this job.
-      - name: Push Functions image (rebuild from cache)
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: src/TemplateApp.Functions/Dockerfile
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ env.FUNCTIONS_IMAGE_NAME }}:${{ github.sha }}
-          build-args: |
-            SOURCE_COMMIT=${{ github.sha }}
-          cache-from: type=gha,scope=functions
-      # [/opt:functions]
 
       # Confirms the new code is actually SERVING, not merely that Azure accepted the update: the
       # newest revision by creation time is Running with a replica, zero restarts, this commit's image
@@ -276,22 +251,6 @@ jobs:
       - name: Verify web revision is live and serving this build
         run: tools/verify-revision.sh "$WEB_APP" "$RESOURCE_GROUP" "${{ github.sha }}" --require-traffic
 
-      # [opt:functions]
-      # The Functions app deploys AFTER the web app is Running: web app startup applies EF
-      # migrations, so a background job never runs against a schema it's ahead of.
-      - name: Update Functions container app
-        run: |
-          az containerapp update \
-            --name "$FUNCTIONS_APP" \
-            --resource-group "$RESOURCE_GROUP" \
-            --image "$REGISTRY/$FUNCTIONS_IMAGE_NAME:${{ github.sha }}"
-
-      # A background host that fails to start is silent by nature: no user hits it, no health probe
-      # covers it, and the first symptom is work that quietly stops happening. No --require-traffic:
-      # the Functions app has no ingress to weight.
-      - name: Verify Functions revision is live and serving this build
-        run: tools/verify-revision.sh "$FUNCTIONS_APP" "$RESOURCE_GROUP" "${{ github.sha }}"
-      # [/opt:functions]
 
   # ──────────────────────────────────────────────────────────────────
   # Job 4: Smoke Test

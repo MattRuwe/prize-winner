@@ -52,7 +52,3 @@ __pycache__/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 
-# [opt:mobile]
-# Local Android signing configuration: holds the upload keystore password
-mobile-signing.props
-# [/opt:mobile]

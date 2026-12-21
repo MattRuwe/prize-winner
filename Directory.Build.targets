@@ -3,7 +3,7 @@
   <!--
     Stop the build output globbing itself.
 
-    Symptom: src/TemplateApp.UI/bin/Debug/net10.0/bin/Debug/net10.0/bin/... one level deeper per
+    Symptom: src/PickAName.UI/bin/Debug/net10.0/bin/Debug/net10.0/bin/... one level deeper per
     build, forever. It reached ~300 levels and 2.9 GB here before a path exceeded the OS limit and
     the whole solution failed to build with MSB3021 "path is too long", from a project nobody had
     touched. Anything with a ProjectReference to the web app copies the nested tree too, which is
@@ -30,7 +30,7 @@
     Applies to every project rather than just the web app so a future web or worker project cannot
     reintroduce it by omission — the Worker SDK carries the identical glob.
 
-    Verify: build twice, then `test ! -d src/TemplateApp.UI/bin/Debug/net10.0/bin`.
+    Verify: build twice, then `test ! -d src/PickAName.UI/bin/Debug/net10.0/bin`.
   -->
   <ItemGroup>
     <Content Remove="bin/**" />

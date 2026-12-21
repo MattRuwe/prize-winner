@@ -90,7 +90,7 @@ Guides: [data-access](data-access.md), [authorization](authorization.md),
 | A `while pgrep -f <name>` loop never ends | The loop matched itself | local-dev: Watching a Process |
 | `pgrep testhost` returns nothing while tests run | Every .NET process is named `dotnet` | local-dev: Watching a Process |
 | A stopped worktree has a stack again, or restarts on different ports | The supervisor outlived the stop, or the slot lock leaked into a child | local-dev: Bugs Only Many Agents Find |
-| A `templateapp-*-sql` or `-storage` container survives its worktree | The worktree was deleted before its stack was stopped | delivery principle PR-DEL-15 |
+| A `pickaname-*-sql` or `-storage` container survives its worktree | The worktree was deleted before its stack was stopped | delivery principle PR-DEL-15 |
 | Hand-entered local data is gone after a restart | `down` and `--stop` remove the SQL container, which has no volume | local-dev |
 | `verify --e2e` sits on "An instance for this worktree is already running or starting; waiting on it" after restarting a stale stack, with nothing running | The stale stack's stop returned while its processes still held the slot lock (fixed: `ensure_stack` waits up to `STOP_TIMEOUT` for the old stack to let go, then says so). If it still says the old stack holds the slot: `./tools/worktree.sh down`, then run again | `tools/test-worktree.sh` |
 | A long command or the E2E suite dies at ten minutes with no summary | The agent's shell timeout | AI principle PR-AI-15: run it detached |
@@ -117,29 +117,4 @@ Guides: [data-access](data-access.md), [authorization](authorization.md),
 | A webhook from a provider at night never arrived, and nothing was logged | The app was scaled to zero and its cold start outlasted the webhook timeout | integration principle PR-INT-07 |
 | A script calling a vendor API gets Cloudflare error 1010 | It sent no `User-Agent` | integration principle PR-INT-09 |
 
-<!-- [opt:functions] -->
-## Functions
 
-| What you see | Cause | Read |
-|--------------|-------|------|
-| A Key Vault setting has no effect in the Functions app; a timer never fires, a trigger binds wrong | The Functions host reads settings before the worker starts | `src/TemplateApp.Functions/CLAUDE.md`; PR-OPS-13 |
-| One function fails indexing with `Storage account connection string 'AzureWebJobs…' does not exist` while the rest load | A new trigger connection setting is missing | `src/TemplateApp.Functions/CLAUDE.md` |
-| A queue trigger never runs, there's no application log, and a `-poison` queue grows | The sender wrote raw JSON, not Base64 | PR-INT-10 |
-| A queue trigger never fires locally | It's bound to `AzureWebJobsStorage`, the blob connection | PR-INT-10 |
-| Money prints as `¤12.00` from a background job | The Functions host runs on the invariant culture | PR-OPS-13 |
-<!-- [/opt:functions] -->
-
-<!-- [opt:mobile] -->
-## Mobile
-
-| What you see | Cause | Read |
-|--------------|-------|------|
-| `ProbeKVM: This user doesn't have permissions to use KVM` | You're not in the `kvm` group (then `wsl --shutdown`) | `src/TemplateApp.Mobile/CLAUDE.md` |
-| The emulator vanishes from `adb devices` after connecting a phone | `ADB_SERVER_SOCKET` exported globally | `src/TemplateApp.Mobile/CLAUDE.md` |
-| `adb connect` or wireless debugging can't find a device from WSL | mDNS doesn't cross WSL2's NAT | `src/TemplateApp.Mobile/CLAUDE.md` |
-| `INSTALL_FAILED_NO_MATCHING_ABIS` on a phone | Debug builds default to `x86_64` | `src/TemplateApp.Mobile/CLAUDE.md` |
-| The app dies at startup: `No assemblies found in '…/.__override__/arm64-v8a'` | Fast Deployment shipped assemblies outside the APK | `src/TemplateApp.Mobile/CLAUDE.md` |
-| A Release APK comes out debug-signed | The local signing properties file is missing | `src/TemplateApp.Mobile/CLAUDE.md` |
-| The app can't reach the local API from the emulator | The host is `10.0.2.2`, and cleartext needs a network security config | `src/TemplateApp.Mobile/CLAUDE.md` |
-| The build can't find an iOS target on Linux | iOS needs macOS | `src/TemplateApp.Mobile/CLAUDE.md` |
-<!-- [/opt:mobile] -->

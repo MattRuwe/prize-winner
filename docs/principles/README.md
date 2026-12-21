@@ -65,7 +65,7 @@ wish (delete it).
   approves, recorded in the plan as "(decided)" with the principle ID.
 - **A principle is enforced as hard as it needs to be.** The cheapest enforcement is the text here. A
   rule an agent might skip under pressure also becomes a guard test that fails the build
-  (`tests/TemplateApp.Tests/Architecture/`), or a script that refuses (`tools/worktree.sh`). Each
+  (`tests/PickAName.Tests/Architecture/`), or a script that refuses (`tools/worktree.sh`). Each
   principle's Applied here names its enforcement.
 
 ## Adding or Changing a Principle

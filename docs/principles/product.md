@@ -197,23 +197,6 @@ only when the boundary is genuinely unclear.
 
 **Discharges.** None.
 
-<!-- [opt:multitenancy] -->
----
-
-### PR-PROD-12: The first customer is an ordinary tenant
-
-**Principle.** Platform decisions treat the founding customer as one tenant among many. Nothing the
-platform owns (its accounts with outside services, its legal pages, its billing) is assumed to be
-that customer's.
-
-**Why.** A shortcut that works only for the founding tenant breaks for every other company, usually
-in front of the second customer.
-
-**Applied here.** Seeded tenants are named generically, and every feature is tested with a second
-tenant present.
-
-**Discharges.** NF-SEC-13.
-<!-- [/opt:multitenancy] -->
 
 ---
 

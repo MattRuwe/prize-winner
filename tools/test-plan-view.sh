@@ -10,7 +10,7 @@
 set -uo pipefail
 
 TOOLS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/templateapp-plan-view-test-XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/pickaname-plan-view-test-XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 PASS=0; FAIL=0

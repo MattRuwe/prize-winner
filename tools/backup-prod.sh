@@ -49,7 +49,7 @@ SCRUB_SQL="$SCRIPT_DIR/sql/scrub-credentials.sql"
 
 # Outside /tmp on purpose: `wsl --shutdown` can wipe /tmp, and a lost bacpac is a full re-export.
 # Readable only by you: until the import scrubs it, it holds every credential production stores.
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/templateapp"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/pickaname"
 LOCAL_BACPAC="$CACHE_DIR/prod.bacpac"
 
 DO_EXPORT=true
@@ -69,7 +69,7 @@ red()    { echo -e "\e[31m$1\e[0m"; }
 yellow() { echo -e "\e[33m$1\e[0m"; }
 green()  { echo -e "\e[32m$1\e[0m"; }
 
-echo "=== Template App - production database copy ==="
+echo "=== Pick-a-Name - production database copy ==="
 echo ""
 
 # ============================================================

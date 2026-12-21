@@ -93,14 +93,14 @@ PROJECT_CONF="$PRIMARY/tools/project.conf"
 # shellcheck source=tools/project.conf
 [ -f "$PROJECT_CONF" ] && . "$PROJECT_CONF"
 
-MAX_WORKTREES="${TEMPLATEAPP_MAX_WORKTREES:-${MAX_WORKTREES:-6}}"   # each stack is ~3 GB of RAM
+MAX_WORKTREES="${PICKANAME_MAX_WORKTREES:-${MAX_WORKTREES:-6}}"   # each stack is ~3 GB of RAM
 STACK_SOFT_LIMIT=4                                                 # warn past this many *running* stacks
 START_TIMEOUT=2100                                                 # a fresh worktree builds everything first
 STOP_TIMEOUT=120                                                   # an old stack stopped for a restart has this long to let go
 
-CI_SOLUTION="TemplateApp.CI.slnf"
-UNIT_TESTS="tests/TemplateApp.Tests/TemplateApp.Tests.csproj"
-E2E_TESTS="tests/TemplateApp.E2ETests/TemplateApp.E2ETests.csproj"
+CI_SOLUTION="PickAName.CI.slnf"
+UNIT_TESTS="tests/PickAName.Tests/PickAName.Tests.csproj"
+E2E_TESTS="tests/PickAName.E2ETests/PickAName.E2ETests.csproj"
 DEPLOY_WORKFLOW=".github/workflows/deploy-prod.yml"
 
 # --------------------------------------------------------------- small helpers
@@ -112,8 +112,8 @@ recorded_slot() { sed -n 's/.*"slot"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\
 
 # Where run-dev.sh keeps its port-slot lock files. Overridable only so the tooling test can use a
 # temp directory instead of the real locks; run-dev.sh reads the same variable.
-SLOT_LOCK_DIR="${TEMPLATEAPP_SLOT_LOCK_DIR:-/tmp}"
-slot_lock_file() { echo "$SLOT_LOCK_DIR/templateapp-slot-$1.lock"; }
+SLOT_LOCK_DIR="${PICKANAME_SLOT_LOCK_DIR:-/tmp}"
+slot_lock_file() { echo "$SLOT_LOCK_DIR/pickaname-slot-$1.lock"; }
 
 # The PIDs that hold the flock on a lock file, one per line.
 #
@@ -210,7 +210,7 @@ stack_starting_or_running() {
 
     # Ask what each process is running, not what its command line mentions. Matching words in the
     # command line counted any shell that happened to be sitting in the worktree and naming a project
-    # (`cd <wt> && docker build -f src/TemplateApp.UI/Dockerfile`) as a live stack, and `up` then
+    # (`cd <wt> && docker build -f src/PickAName.UI/Dockerfile`) as a live stack, and `up` then
     # waited half an hour on nothing. The trailing slash keeps a sibling worktree whose name starts
     # with this one's from matching, the same way run-dev.sh scopes its own cleanup.
     while read -r pid; do
@@ -555,7 +555,7 @@ cmd_list() {
 # The gate's stamp: the tree that last passed build + every unit test in this worktree, as git would
 # commit it (untracked files in, ignored files out). land skips its post-rebase rerun when the rebased
 # commit is that same tree: the final run already tested exactly this code.
-verified_stamp() { git -C "$HERE" rev-parse --path-format=absolute --git-path templateapp-verified-tree; }
+verified_stamp() { git -C "$HERE" rev-parse --path-format=absolute --git-path pickaname-verified-tree; }
 worktree_tree() {
     local dir rc
     dir="$(mktemp -d)" || return 1
@@ -878,12 +878,12 @@ CMD="${1:-}"; [ $# -gt 0 ] && shift
 # script is never the file being removed.
 case "$CMD" in
     land|abandon)
-        if [ "${TEMPLATEAPP_WT_REEXEC:-}" != "1" ]; then
-            TMP="$(mktemp /tmp/templateapp-worktree-XXXXXX.sh)" || die "could not stage a temp copy."
+        if [ "${PICKANAME_WT_REEXEC:-}" != "1" ]; then
+            TMP="$(mktemp /tmp/pickaname-worktree-XXXXXX.sh)" || die "could not stage a temp copy."
             { cp "${BASH_SOURCE[0]}" "$TMP" && chmod +x "$TMP"; } || die "could not stage a temp copy."
-            TEMPLATEAPP_WT_REEXEC=1 TEMPLATEAPP_WT_TMP="$TMP" exec "$TMP" "$CMD" "$@"
+            PICKANAME_WT_REEXEC=1 PICKANAME_WT_TMP="$TMP" exec "$TMP" "$CMD" "$@"
         fi
-        trap '[ -n "${TEMPLATEAPP_WT_TMP:-}" ] && rm -f "$TEMPLATEAPP_WT_TMP"' EXIT
+        trap '[ -n "${PICKANAME_WT_TMP:-}" ] && rm -f "$PICKANAME_WT_TMP"' EXIT
         ;;
 esac
 

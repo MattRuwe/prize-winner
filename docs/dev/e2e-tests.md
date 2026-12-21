@@ -1,6 +1,6 @@
 # E2E Tests: Running, Writing and Debugging
 
-> Read this before writing, changing or running a test in `tests/TemplateApp.E2ETests/`. The rules
+> Read this before writing, changing or running a test in `tests/PickAName.E2ETests/`. The rules
 > are PR-TEST-09 to PR-TEST-11 and PR-TEST-14 in
 > [`../principles/testing.md`](../principles/testing.md).
 
@@ -38,7 +38,7 @@ at the primary checkout's stack: the first `TestInitialize` wipes the developer'
 ```bash
 ./tools/worktree.sh verify --e2e "ClassName~WidgetTests"     # the gate, then E2E; restarts a stale stack
 ./tools/worktree.sh verify --no-unit --e2e "ClassName~WidgetTests"   # rerun after a fix: E2E only
-cd tests/TemplateApp.E2ETests
+cd tests/PickAName.E2ETests
 dotnet test --filter "ClassName~WidgetTests" --logger "console;verbosity=normal"
 ```
 

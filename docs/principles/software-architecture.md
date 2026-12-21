@@ -9,27 +9,21 @@ The solution:
 
 ```
 src/
-  TemplateApp.AppHost/          Aspire orchestrator for local development
-  TemplateApp.ServiceDefaults/  OpenTelemetry, resilience, health checks
-  TemplateApp.Shared/           DTOs, models, enums, constants: plain net10.0, no packages
-  TemplateApp.Core/              EF Core, migrations, entities, and most services
-  TemplateApp.UI/               Blazor Server app: components, HTTP endpoints, web-bound services
-<!-- [opt:functions] -->
-  TemplateApp.Functions/        background jobs: timers and queues
-<!-- [/opt:functions] -->
-<!-- [opt:mobile] -->
-  TemplateApp.Mobile/           MAUI Blazor Hybrid client
-<!-- [/opt:mobile] -->
+  PickAName.AppHost/          Aspire orchestrator for local development
+  PickAName.ServiceDefaults/  OpenTelemetry, resilience, health checks
+  PickAName.Shared/           DTOs, models, enums, constants: plain net10.0, no packages
+  PickAName.Core/              EF Core, migrations, entities, and most services
+  PickAName.UI/               Blazor Server app: components, HTTP endpoints, web-bound services
 tests/
-  TemplateApp.Tests/            unit, integration (tagged) and architecture tests
-  TemplateApp.E2ETests/         Playwright end-to-end tests
+  PickAName.Tests/            unit, integration (tagged) and architecture tests
+  PickAName.E2ETests/         Playwright end-to-end tests
 ```
 
 ---
 
 ### PR-ARCH-01: Put a service in Core unless it needs the web
 
-**Principle.** A service lives in `TemplateApp.Core` by default. It goes in `TemplateApp.UI` only when
+**Principle.** A service lives in `PickAName.Core` by default. It goes in `PickAName.UI` only when
 it takes `IHttpContextAccessor`, `ClaimsPrincipal`, `IJSRuntime`, a MudBlazor type, another ASP.NET
 type, or a package only the web app references.
 
@@ -60,7 +54,7 @@ business logic and found seventeen, because the first sweep searched only for th
 missed nine using `[Inject]` properties. One of them held a property-ownership authorization check,
 copied byte for byte into six pages.
 
-**Applied here.** Add `InterfaceLayeringTests` to `tests/TemplateApp.Tests/Architecture/` with the first
+**Applied here.** Add `InterfaceLayeringTests` to `tests/PickAName.Tests/Architecture/` with the first
 real feature (it isn't in the template yet; PR-TEST-13). It scans every
 `.razor` and `.razor.cs` under `Components/` and fails on a context, a factory, a save or a query
 operator. It has no exemption list. The count is zero and stays zero.
@@ -81,7 +75,7 @@ two halves to disagree. Blazor Server already runs the component on the server, 
 **Applied here.** HTTP endpoints exist only where HTTP is the point: setting cookies (see PR-SEC-09),
 issuing bearer tokens, receiving webhooks, health and version endpoints, test-only endpoints in
 Development, and the optional mobile API and MCP endpoint. They're minimal-API groups in
-`TemplateApp.UI/Endpoints/`, each thin, calling a Core service.
+`PickAName.UI/Endpoints/`, each thin, calling a Core service.
 
 **Discharges.** None.
 
@@ -229,44 +223,4 @@ sets Development explicitly for every host it starts. See PR-INT-01 for the rest
 
 **Discharges.** NF-INT-05.
 
-<!-- [opt:functions] -->
----
 
-### PR-ARCH-12: Scheduled and heavy work runs in Functions, never in the web app
-
-**Principle.** Work the server schedules for itself (timers, sweeps, retention, reminders) and
-heavy processing (image renditions, document extraction, bulk recalculation) runs in
-`TemplateApp.Functions`. The web app registers no `AddHostedService` and contains no
-`BackgroundService`.
-
-**Why.** A hosted service in the web app runs once per replica, so scaling out doubles it, and it
-competes with people's requests for the same CPU. Heavy work on a circuit blocks the person who
-started it. The web app's container is also allowed to sleep, and a sleeping host runs no timers.
-
-**Applied here.** The interfaces for heavy work (an image rendition generator, a document extractor)
-are registered only in the Functions host, so the web app's dependency graph can't resolve them even
-by accident. The web app enqueues; a queue trigger does the work. Work that merely runs in the
-browser session, like a timer component on a person's circuit, stays in the web app. Shared services
-(notifications, time zone, branding) live in Core so both hosts run one implementation. Rules for
-the Functions project are in `src/TemplateApp.Functions/CLAUDE.md`.
-
-**Discharges.** NF-PERF-02.
-<!-- [/opt:functions] -->
-
-<!-- [opt:mobile] -->
----
-
-### PR-ARCH-13: The mobile app has its own small API and shares only DTOs
-
-**Principle.** The mobile client calls a small, versioned API under `/api/mobile`, served by thin
-controllers over Core services. It shares `TemplateApp.Shared` DTOs with the server and nothing else.
-
-**Why.** The web UI has no API (PR-ARCH-03), and a phone can't hold a circuit open. Old app versions
-stay installed for months, so the mobile API is a contract the server keeps.
-
-**Applied here.** Endpoints live in `Endpoints/MobileEndpoints.cs` in the UI project, take a bearer
-token rather than the cookie, and name their permissions like any page (PR-SEC-17). A breaking change gets a new route; the old one stays until no supported
-build calls it. The mobile project is left out of the CI solution filter (PR-DEL-10).
-
-**Discharges.** NF-SEC-04.
-<!-- [/opt:mobile] -->

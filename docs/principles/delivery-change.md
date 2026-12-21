@@ -179,7 +179,7 @@ no separate reviewers, split commits are overhead.
 
 ### PR-DEL-10: Every project is in the solution and the CI filter
 
-**Principle.** A new project is added to `TemplateApp.slnx` and to `TemplateApp.CI.slnf`, unless it's
+**Principle.** A new project is added to `PickAName.slnx` and to `PickAName.CI.slnf`, unless it's
 mobile-only.
 
 **Why.** CI builds the filter. A project missing from it still builds locally and is silently dropped
@@ -202,7 +202,7 @@ projects that never ship. The fix is to pin the patched version as a direct refe
 no change, often on the second Tuesday of the month. A push that looks merged then never reaches
 production; check this step first when a deploy didn't happen.
 
-**Applied here.** `dotnet list TemplateApp.CI.slnf package --vulnerable --include-transitive`; find
+**Applied here.** `dotnet list PickAName.CI.slnf package --vulnerable --include-transitive`; find
 the chain with `dotnet nuget why <project> <package>`.
 
 **Discharges.** None.
@@ -265,7 +265,7 @@ worktree's stack before removing the worktree.
 names and holds the port slot. Remove the folder first and the containers, the AppHost and the slot
 are orphaned.
 
-**Applied here.** Recovery: `docker rm -f templateapp-<name>-sql templateapp-<name>-storage` plus a
+**Applied here.** Recovery: `docker rm -f pickaname-<name>-sql pickaname-<name>-storage` plus a
 targeted kill of that worktree's processes.
 
 **Discharges.** None.

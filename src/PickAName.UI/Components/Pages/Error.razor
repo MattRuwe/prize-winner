@@ -1,0 +1,27 @@
+@page "/Error"
+@attribute [AllowAnonymous]
+@using System.Diagnostics
+
+<PageTitle>Error - Pick-a-Name</PageTitle>
+
+<MudPaper Class="pa-6 mt-6" Elevation="1">
+    <MudText Typo="Typo.h4" Color="Color.Error" GutterBottom="true">Something went wrong</MudText>
+    <MudText Typo="Typo.body1" Class="mb-4">An unexpected error stopped this request. Try again, or go back to the previous page.</MudText>
+    @if (!string.IsNullOrEmpty(_referenceId))
+    {
+        <MudText Typo="Typo.body2">If you report this, include this reference:</MudText>
+        <MudText Typo="Typo.body1" Style="font-family: monospace; word-break: break-all;" data-testid="error-reference">@_referenceId</MudText>
+    }
+    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4">Go home</MudButton>
+</MudPaper>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private string? _referenceId;
+
+    // The reference is the request's trace ID, so whoever investigates can search the logs for
+    // exactly this request: the Aspire dashboard locally, AppTraces by operation_Id in production.
+    protected override void OnInitialized() =>
+        _referenceId = Activity.Current?.TraceId.ToString() ?? HttpContext?.TraceIdentifier;
+}

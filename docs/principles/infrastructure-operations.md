@@ -30,7 +30,7 @@ building from `/mnt/c` is about ten times slower.
 ### PR-OPS-02: Every stack is isolated: its own ports, containers, database, and processes
 
 **Principle.** Each worktree's stack claims a port slot, names its containers
-`templateapp-<instance>-sql`, `-storage` (and `-functions`), records its URLs in
+`pickaname-<instance>-sql`, `-storage` (and `-functions`), records its URLs in
 `.aspire-instance.json`, and stops only its own processes. No code hardcodes a port, and nothing runs
 `pkill dotnet`.
 
@@ -44,7 +44,7 @@ database in whichever SQL container Docker listed first.
 **Applied here.** The slot lock is a `flock` the kernel frees if the holder dies, and its file
 descriptor is closed for every child (`{fd}>&-`). Processes are matched by `/proc/PID/exe` and the
 worktree path followed by `/`. Cleanup never kills itself or an ancestor. The AppHost reads
-`TEMPLATEAPP_INSTANCE` and `TEMPLATEAPP_UI_PORT`; anything else that needs an address reads
+`PICKANAME_INSTANCE` and `PICKANAME_UI_PORT`; anything else that needs an address reads
 `.aspire-instance.json`. `--stop` keeps that file on purpose: without it, E2E falls back to slot 0
 and wipes the developer's data. Each stack costs about 3 GB of memory, so `worktree.sh new` refuses a
 seventh worktree.
@@ -98,10 +98,6 @@ the portal.
 
 **Applied here.** When a credential fails on one host, first ask which host logged it:
 `ContainerAppConsoleLogs_CL | where Log_s has '<error>' | summarize by ContainerAppName_s`.
-<!-- [opt:functions] -->
-The exception is configuration the Functions host itself reads before the worker starts (see
-PR-OPS-13).
-<!-- [/opt:functions] -->
 
 **Discharges.** NF-SEC-05.
 
@@ -220,52 +216,7 @@ database context the whole time (PR-DATA-01).
 
 **Applied here.** Reuse distances, durations, geocodes and similar results already computed rather
 than calling again for derived data. A job that runs per record runs in batches with a cap.
-<!-- [opt:functions] -->
-Long work goes to a queue and the Functions host (PR-ARCH-12).
-<!-- [/opt:functions] -->
 
 **Discharges.** NF-PERF-01, NF-PERF-02, NF-PERF-03, NF-PERF-04.
 
-<!-- [opt:functions] -->
----
 
-### PR-OPS-13: Know what the Functions host reads before the worker starts
-
-**Principle.** `AzureWebJobsStorage`, every trigger `Connection` name, and every `%…%` binding
-placeholder are app settings on the Functions container, permanently. Everything the worker reads
-through `builder.Configuration` can come from the vault.
-
-**Why.** The Functions host builds its own configuration from environment variables before the
-isolated worker starts, so nothing the worker registers is visible to it. Move a schedule into the
-vault and the placeholder resolves to nothing: the timer never fires, and no log says why.
-
-**Applied here.** Defaults for schedules and queue names are `ENV` lines in the Functions Dockerfile.
-Timer schedules read NCRONTAB from configuration, never hardcoded, and timer work is idempotent so
-catch-up runs are safe. A new queue or Functions setting is declared in Bicep and listed in the
-plan's rollout. The Functions host pins its culture to en-US like the web app, or `{x:C}` prints `¤`.
-See `src/TemplateApp.Functions/CLAUDE.md`.
-
-**Discharges.** None.
-<!-- [/opt:functions] -->
-
-<!-- [opt:ephemeral] -->
----
-
-### PR-OPS-14: Nothing leaves an ephemeral environment
-
-**Principle.** An ephemeral environment runs every provider in its Development mode, holds no
-provider credential in its vault, refuses to start if it finds a real provider mode, a provider
-credential or a production address, and expires on a date.
-
-**Why.** A provider mode flipped by mistake must fail on a missing credential, not send. And
-strangers find a new environment within minutes, because every managed certificate is published in
-the certificate-transparency logs: in the app this template came from, the first outside visitor
-arrived about five minutes after a certificate was issued.
-
-**Applied here.** `tools/env.sh` and `docs/dev/ephemeral-environments.md`. Each environment is its own
-resource group in the non-production subscription; `down` checks the subscription and tag before
-deleting. A production copy is scrubbed of credentials and contact details before any app starts
-(PR-SEC-13).
-
-**Discharges.** NF-INT-05.
-<!-- [/opt:ephemeral] -->

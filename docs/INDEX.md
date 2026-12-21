@@ -1,4 +1,4 @@
-# Template App: Project Documentation
+# Pick-a-Name: Project Documentation
 
 Status lives in one place, the Capabilities Overview table in
 [`specs/00-specification-overview.md`](specs/00-specification-overview.md). This file holds the work

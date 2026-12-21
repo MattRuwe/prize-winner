@@ -1,0 +1,19 @@
+@* CAP-02-BR-07/08: a signed-out visitor to a gated page goes to sign-in and comes back; a signed-in
+   person without the permission sees the access-denied page, with the address unchanged. *@
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <PickAName.UI.Components.Pages.AccessDeniedContent />
+                }
+                else
+                {
+                    <RedirectToLogin />
+                }
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

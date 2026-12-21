@@ -1,0 +1,24 @@
+@inject ILogger<AccessDeniedContent> Logger
+
+@* CAP-02-BR-08: shown in place of a page the person may not open. It says so plainly and offers a
+   way on; it never shows any of the gated page's content. *@
+<MudPaper Class="pa-6 mt-6" Elevation="1" data-testid="access-denied">
+    <MudText Typo="Typo.h4" Color="Color.Warning" GutterBottom="true">You don't have access to this page</MudText>
+    <MudText Typo="Typo.body1" Class="mb-4">
+        Your account doesn't include permission for this. If you need it, ask an administrator.
+    </MudText>
+    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary">Go home</MudButton>
+</MudPaper>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is not null)
+        {
+            var user = (await AuthenticationState).User;
+            PickAName.Core.Telemetry.UserActivity.Record(Logger, PickAName.Core.Telemetry.UserActivity.AccessDenied, PickAName.UI.Security.Actor.From(user));
+        }
+    }
+}

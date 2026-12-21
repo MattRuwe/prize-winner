@@ -8,7 +8,7 @@
 - **Authentication** is ASP.NET Core Identity. Browsers get a cookie from
   `Endpoints/AccountEndpoints.cs`; other clients get a bearer token from `/api/auth/token`
   (`Endpoints/TokenEndpoints.cs`). Both use the same lockout and produce the same principal.
-- **Permissions** are string constants in `TemplateApp.Shared/Constants/Permissions.cs`. A permission
+- **Permissions** are string constants in `PickAName.Shared/Constants/Permissions.cs`. A permission
   names one thing a person may do, described as a feature, not as code.
 - **Roles** are in `Roles.cs`. `Permissions.BuiltInRoles` says what each role grants. A person holds
   roles; what they may do is the union of their roles' permissions (`Permissions.GrantedBy`).
@@ -83,7 +83,7 @@ Missing any of these is silent:
   asserts each routed page still admits exactly the roles the snapshot records. It understands an
   attribute that names a permission, so it survives changes to which roles grant what. Regenerate
   deliberately: `UPDATE_SNAPSHOTS=1 dotnet test --filter RouteAuthorizationSnapshotTests`, read the
-  diff of `tests/TemplateApp.Tests/Fixtures/route-authorization.json`, and put it in the commit
+  diff of `tests/PickAName.Tests/Fixtures/route-authorization.json`, and put it in the commit
   message.
 - **A signed-in check per role** (E2E, or an integration test against the running stack) requests
   the changed routes as each kind of user. A policy declared but never registered passes the
@@ -113,24 +113,4 @@ These come from the app this template came from.
 - **Never put a password in a URL.** Telemetry keeps the query string, and so do browser history and
   request logs. Send it in a POST body (PR-SEC-06).
 
-<!-- [opt:multitenancy] -->
-## With Tenancy
 
-- **A login belongs to one tenant**, carried as the `AppClaims.TenantId` claim and set into
-  `ITenantContext` by `Tenancy/TenantContextMiddleware.cs`. The tenant never comes from a URL or form
-  value the person can change.
-- **Identity role names are global.** If tenants ever define their own roles, resolve a custom role
-  by tenant and name together, and create its Identity role when the custom role is created.
-  Otherwise two tenants with a role of the same name share each other's permissions, and a revoked
-  custom role keeps granting what it granted.
-- **Test every authorization change with a second tenant present.** The development seed has one
-  (`Seeder.DevAccounts.SecondTenant`).
-<!-- [/opt:multitenancy] -->
-
-<!-- [opt:mcp] -->
-## Agents (MCP)
-
-`/mcp` (`Mcp/AppMcp.cs`) requires a bearer token and the `AgentAccess` permission. An agent acts as
-the person whose token it holds, so every tool also checks the permission its screen would. Revoking
-`AgentAccess` from a role disconnects every agent that person's role allowed.
-<!-- [/opt:mcp] -->

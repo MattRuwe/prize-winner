@@ -143,42 +143,4 @@ named itself.
 
 **Discharges.** None.
 
-<!-- [opt:functions] -->
----
 
-### PR-INT-10: Queues: their own connection, Base64 on both ends, and matching retry budgets
-
-**Principle.** A queue trigger binds to its own named connection, not `AzureWebJobsStorage`. Every
-sender writes Base64-encoded messages. The host's `maxDequeueCount` matches the handler's own attempt
-budget.
-
-**Why.** Aspire's storage emulator hands out one connection string per service, so a queue trigger
-bound to the blob connection resolves the queue against the wrong host and silently never fires. A
-raw-JSON message can't be decoded by the trigger, so the worker never runs and there's no
-application log at all, only a growing `-poison` queue. If the host gives up before the handler, a
-record is abandoned still marked in progress.
-
-**Applied here.** In the AppHost, `.WithEnvironment("<Name>Storage", queues)` and
-`Connection = "<Name>Storage"` on the trigger. Senders use
-`new QueueClientOptions { MessageEncoding = QueueMessageEncoding.Base64 }`.
-
-**Discharges.** NF-ERR-01.
-<!-- [/opt:functions] -->
-
-<!-- [opt:mcp] -->
----
-
-### PR-INT-11: MCP tools are a contract: small, permissioned, and honest about what they return
-
-**Principle.** Each MCP tool does one thing, checks the permission its screen would, returns ids and
-counts with only the fields the question needs, and says when a result is capped. Tools that change
-data are separate from tools that read.
-
-**Why.** An agent trusts what a tool returns. A tool that silently caps a list at 50 produces a
-confident wrong total, and one that returns whole records puts customer data in a chat transcript.
-
-**Applied here.** Tools live in the web app's MCP folder and call Core services. Each tool's query has
-a Testcontainers test (PR-DATA-05).
-
-**Discharges.** NF-SEC-02, NF-PERF-03.
-<!-- [/opt:mcp] -->

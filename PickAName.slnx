@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PickAName.AppHost/PickAName.AppHost.csproj" />
+    <Project Path="src/PickAName.ServiceDefaults/PickAName.ServiceDefaults.csproj" />
+    <Project Path="src/PickAName.Shared/PickAName.Shared.csproj" />
+    <Project Path="src/PickAName.Core/PickAName.Core.csproj" />
+    <Project Path="src/PickAName.UI/PickAName.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PickAName.Tests/PickAName.Tests.csproj" />
+    <Project Path="tests/PickAName.E2ETests/PickAName.E2ETests.csproj" />
+  </Folder>
+</Solution>

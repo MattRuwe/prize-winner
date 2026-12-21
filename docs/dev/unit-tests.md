@@ -1,6 +1,6 @@
 # Writing Unit Tests That Can Fail
 
-> Read this before writing or changing a test in `tests/TemplateApp.Tests/`. The rules are PR-TEST-01
+> Read this before writing or changing a test in `tests/PickAName.Tests/`. The rules are PR-TEST-01
 > to PR-TEST-08 and PR-TEST-12 in [`../principles/testing.md`](../principles/testing.md).
 
 A green test only tells you something if it would have gone red when the code was wrong. Most weak
@@ -17,7 +17,7 @@ happens once, in the final run, ahead of integration and E2E (PR-TEST-15).
 
 ```bash
 ./tools/worktree.sh verify --unit "ClassName~WidgetServiceTests"    # while building: build + these only
-dotnet test tests/TemplateApp.Tests --no-build --filter "ClassName~WidgetServiceTests"   # the same, already built
+dotnet test tests/PickAName.Tests --no-build --filter "ClassName~WidgetServiceTests"   # the same, already built
 ./tools/worktree.sh verify --integration "ClassName~WidgetSqlIntegrationTests"           # the gate + this class
 ./tools/worktree.sh verify                                          # build + every unit test: the gate
 ```
@@ -114,9 +114,6 @@ Check these before you write the assertion.
 | A name that collides with MSTest (`DelayBackoffType` and others) | Ambiguous reference | Fully qualify it |
 | `Uri.ToString()` | Unescapes `%20` | Compare `AbsoluteUri` |
 | `{x:C}` in an expected string | Depends on the machine's culture | Assert the digits, or pin the culture |
-<!-- [opt:multitenancy] -->
-| A seed helper that calls synchronous `SaveChanges` with no tenant set | The context refuses the insert, or the row lands where the filter hides it | Create the context for the tenant before seeding |
-<!-- [/opt:multitenancy] -->
 
 The in-memory provider also ignores indexes, unique constraints, foreign keys, collation and
 transactions. Don't write a unit test that depends on any of them. Case sensitivity is the usual
@@ -155,7 +152,7 @@ already pulled the image. Keep a fast in-memory test for the pure logic beside i
 
 ## Guard Tests Can Pass on Nothing
 
-Architecture tests in `tests/TemplateApp.Tests/Architecture/` scan source files or reflect over
+Architecture tests in `tests/PickAName.Tests/Architecture/` scan source files or reflect over
 assemblies. A wrong path, a renamed folder or a moved namespace makes the scan find nothing, and "no
 violations in zero files" passes. Every guard needs:
 
@@ -186,7 +183,7 @@ For a new test that guards a fix, put the old code back and run it. It must go r
 
 ```bash
 git stash push -- src/path/To/TheFix.cs
-dotnet test tests/TemplateApp.Tests --filter "FullyQualifiedName~TheTests"   # expect a failure
+dotnet test tests/PickAName.Tests --filter "FullyQualifiedName~TheTests"   # expect a failure
 git stash pop && touch src/path/To/TheFix.cs
 ```
 

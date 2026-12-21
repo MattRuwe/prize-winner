@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "PickAName.slnx",
+    "projects": [
+      "src/PickAName.AppHost/PickAName.AppHost.csproj",
+      "src/PickAName.ServiceDefaults/PickAName.ServiceDefaults.csproj",
+      "src/PickAName.Shared/PickAName.Shared.csproj",
+      "src/PickAName.Core/PickAName.Core.csproj",
+      "src/PickAName.UI/PickAName.UI.csproj",
+      "tests/PickAName.Tests/PickAName.Tests.csproj",
+      "tests/PickAName.E2ETests/PickAName.E2ETests.csproj"
+    ]
+  }
+}

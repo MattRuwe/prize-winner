@@ -120,9 +120,6 @@ has which role.
 | `dashboard` | General | The signed-in home page | Administrator, Member |
 | `users.view` | People | Seeing who has an account, and their roles | Administrator |
 | `users.manage` | People | Changing accounts and the roles they hold | Administrator |
-<!-- [opt:mcp] -->
-| `agents` | Agents | Connecting an AI agent that acts as this person | Administrator |
-<!-- [/opt:mcp] -->
 
 ## Business Rules
 
@@ -138,9 +135,6 @@ has which role.
 | CAP-02-BR-08 | IF a signed-in person opens a page they may not THEN the system MUST show the access-denied view and MUST NOT show any of the page's content. | Authorization | CAP-02-UC-01 3.exc.1 |
 | CAP-02-BR-09 | A program acting for a person MUST hold that person's permissions and no more. | Authorization | Every program request |
 | CAP-02-BR-10 | IF a program's request is not authorized THEN the system MUST answer with a status, never a page or a redirect. | Validation | CAP-02-UC-01 2.exc.2 |
-<!-- [opt:mcp] -->
-| CAP-02-BR-11 | Connecting an AI agent MUST also require the `agents` permission. | Authorization | Every agent request |
-<!-- [/opt:mcp] -->
 
 ## Configuration Points
 
@@ -160,9 +154,6 @@ None. The built-in roles and their permissions are fixed by CAP-02-BR-03; a proj
 | AC-02-08 | GIVEN any change to who can open which page, WHEN the system is built, THEN the change shows in the reviewed list of page access |
 | AC-02-09 | GIVEN a program with no token, WHEN it calls an interface, THEN it gets "not authorized" and no redirect |
 | AC-02-10 | GIVEN a visitor who is not signed in, WHEN they open Users, THEN they are sent to sign in with Users as the return page |
-<!-- [opt:mcp] -->
-| AC-02-11 | GIVEN a Member's token, WHEN an AI agent connects with it, THEN it is refused; with an Administrator's token it connects |
-<!-- [/opt:mcp] -->
 
 ## Traceability
 
@@ -180,9 +171,6 @@ None. The built-in roles and their permissions are fixed by CAP-02-BR-03; a proj
 | CAP-02-BR-08 | AC-02-06 |
 | CAP-02-BR-09 | AC-02-06 (the same check decides for programs and tools) |
 | CAP-02-BR-10 | AC-02-09 |
-<!-- [opt:mcp] -->
-| CAP-02-BR-11 | AC-02-11 |
-<!-- [/opt:mcp] -->
 
 **Use Case Flow → Acceptance Criteria:**
 

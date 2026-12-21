@@ -1,4 +1,4 @@
-# Claude Instructions — Template App
+# Claude Instructions — Pick-a-Name
 
 This file holds the rules that apply to every change. Everything else is read on demand: the
 principles in `docs/principles/`, the topic guides in `docs/dev/`, the skills in `.claude/skills/`,
@@ -137,9 +137,6 @@ orchestrate. **Never use the Agent tool's `isolation: "worktree"` here.**
 | [`docs/dev/production-logs.md`](docs/dev/production-logs.md) | Which telemetry table answers which question |
 | [`docs/dev/agent-orchestration.md`](docs/dev/agent-orchestration.md) | Sub-agents, briefs, checking their work |
 | [`docs/dev/plan-view.md`](docs/dev/plan-view.md) | Publishing and updating the plan view, the stakeholder's live copy of a plan |
-<!-- [opt:ephemeral] -->
-| [`docs/dev/ephemeral-environments.md`](docs/dev/ephemeral-environments.md) | Short-lived non-production environments |
-<!-- [/opt:ephemeral] -->
 
 Where a lesson goes when something goes wrong is the `record-lesson` skill. A fix isn't done until
 the lesson is written where the next session will see it.
@@ -155,18 +152,6 @@ All .NET 10.
 | UI | Blazor Server with MudBlazor; pages call services directly over the circuit, no separate API layer |
 | Data | EF Core on SQL Server (Azure SQL in production), one `DbContext` per operation through `IDbContextFactory` |
 | Identity | ASP.NET Core Identity, permission-based authorization |
-<!-- [opt:multitenancy] -->
-| Tenancy | Every tenant-owned entity is `ITenantScoped` and filtered by the EF query filter; every log event carries the tenant |
-<!-- [/opt:multitenancy] -->
-<!-- [opt:functions] -->
-| Background jobs | Azure Functions isolated worker (timers and queues), run locally as its container |
-<!-- [/opt:functions] -->
-<!-- [opt:mobile] -->
-| Mobile | .NET MAUI Blazor Hybrid, Android, calling the web app's `/api/mobile` endpoints |
-<!-- [/opt:mobile] -->
-<!-- [opt:mcp] -->
-| Agent access | An MCP server endpoint in the web app, authenticated and permission-checked |
-<!-- [/opt:mcp] -->
 | Local dev | .NET Aspire: the UI plus SQL Server and Azurite containers, one stack per worktree |
 | Hosting | Azure Container Apps from Bicep (`infra/`), deployed by GitHub Actions on push to `main` |
 | Telemetry | OpenTelemetry to the Aspire dashboard locally, Application Insights in production |
@@ -174,19 +159,13 @@ All .NET 10.
 
 | Project | Holds |
 |---------|-------|
-| `src/TemplateApp.AppHost` | The Aspire app model |
-| `src/TemplateApp.ServiceDefaults` | Telemetry, health checks, `/health/version` |
-| `src/TemplateApp.Shared` | DTOs, constants, permission keys |
-| `src/TemplateApp.Core` | Domain services, the `DbContext`, migrations, seeding. A service lives here unless it needs the web. |
-| `src/TemplateApp.UI` | The Blazor Server app, Identity, and the services that need the web |
-<!-- [opt:functions] -->
-| `src/TemplateApp.Functions` | Background jobs |
-<!-- [/opt:functions] -->
-<!-- [opt:mobile] -->
-| `src/TemplateApp.Mobile` | The Android app (kept out of CI by `TemplateApp.CI.slnf`) |
-<!-- [/opt:mobile] -->
-| `tests/TemplateApp.Tests` | Unit tests, guard tests in `Architecture/`, integration tests in `Integration/` |
-| `tests/TemplateApp.E2ETests` | Playwright E2E tests and page objects |
+| `src/PickAName.AppHost` | The Aspire app model |
+| `src/PickAName.ServiceDefaults` | Telemetry, health checks, `/health/version` |
+| `src/PickAName.Shared` | DTOs, constants, permission keys |
+| `src/PickAName.Core` | Domain services, the `DbContext`, migrations, seeding. A service lives here unless it needs the web. |
+| `src/PickAName.UI` | The Blazor Server app, Identity, and the services that need the web |
+| `tests/PickAName.Tests` | Unit tests, guard tests in `Architecture/`, integration tests in `Integration/` |
+| `tests/PickAName.E2ETests` | Playwright E2E tests and page objects |
 
 ---
 

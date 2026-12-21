@@ -46,7 +46,7 @@ on:
       - 'src/**'
       # a comment between entries
       - 'tests/**'
-      - 'TemplateApp.slnx'
+      - 'PickAName.slnx'
   workflow_dispatch:
 
 jobs:

@@ -114,7 +114,7 @@ The workflow's `paths` list is read by this guard and by `worktree.sh ship`, so 
   deploy is skipped. It queries the live advisory database, so a commit that passed yesterday can
   fail today (Patch Tuesday). The filter includes the AppHost and tests, which never ship. Find the
   chain with `dotnet nuget why <project> <package>`, pin the patched version, and run the same scan
-  locally: `dotnet list TemplateApp.CI.slnf package --vulnerable --include-transitive`.
+  locally: `dotnet list PickAName.CI.slnf package --vulnerable --include-transitive`.
 - **Jobs cancelled with an empty steps list**, started and completed ~15 minutes apart: GitHub never
   assigned a runner. Not a code problem. `gh run rerun <id> --failed`, then verify the revision.
 

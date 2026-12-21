@@ -49,11 +49,6 @@ public sealed class WidgetService(IDbContextFactory<AppDbContext> contextFactory
 registration stays in `Program.cs` anyway, because Identity's stores, the readiness health check and
 startup migration resolve a context directly.
 
-<!-- [opt:multitenancy] -->
-With tenancy on, services get their contexts through `TenantDbContextFactory`, which sets the
-context's `CurrentTenantId` from `ITenantContext` before handing it out. The query filter compares
-against that instance's value, so a context made for no tenant sees nothing.
-<!-- [/opt:multitenancy] -->
 
 **When a "nothing happens" report comes in**, search the logs before debugging the click handler:
 
@@ -157,7 +152,7 @@ having a precision.
 ## Migrations and Seeding
 
 ```bash
-dotnet ef migrations add Name --project src/TemplateApp.Core --startup-project src/TemplateApp.UI
+dotnet ef migrations add Name --project src/PickAName.Core --startup-project src/PickAName.UI
 ```
 
 Migrations apply on startup in every environment, followed by `Seeder.SeedAsync`. Before a migration

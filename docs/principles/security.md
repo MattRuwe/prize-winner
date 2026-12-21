@@ -17,7 +17,7 @@ as a gate.
 every time a role is added or reshaped, and one missed gate is an escalation or a lockout. A gate
 written against a permission never changes when roles do.
 
-**Applied here.** Permissions are constants in `TemplateApp.Shared/Constants/Permissions.cs`; roles in
+**Applied here.** Permissions are constants in `PickAName.Shared/Constants/Permissions.cs`; roles in
 `Roles.cs`; what each built-in role grants in `Permissions.BuiltInRoles`. A policy is registered for
 every permission. A guard test that fails on a role-named `[Authorize]` (`AuthorizationNamesPermissionsTests`)
 isn't in the template yet; add it with the first page that needs a second role (PR-TEST-13).
@@ -75,7 +75,7 @@ snapshot with the diff read line by line and put in the commit message.
 what let authorization be rewritten from roles to permissions while proving nobody's access changed.
 Every line of a regenerated diff is somebody gaining or losing a screen.
 
-**Applied here.** The snapshot is `tests/TemplateApp.Tests/Fixtures/route-authorization.json`. To
+**Applied here.** The snapshot is `tests/PickAName.Tests/Fixtures/route-authorization.json`. To
 regenerate it: `UPDATE_SNAPSHOTS=1 dotnet test --filter RouteAuthorizationSnapshotTests`, then read
 the diff. A policy declared but never registered passes the snapshot and fails at run time, which is why
 an E2E or integration check signs in as each role on the changed routes.
@@ -250,65 +250,5 @@ environment with a branch policy, and branch protection on `main`.
 
 **Discharges.** NF-SEC-05.
 
-<!-- [opt:multitenancy] -->
----
 
-### PR-SEC-15: A login belongs to one tenant, and so does everything it reaches
 
-**Principle.** Each login belongs to exactly one tenant, and the tenant comes from the signed-in
-person's claim, never from a URL or form value the person can change. Every link the system sends
-names the person's own tenant. Anything that resolves a tenant's custom role matches on the tenant as
-well as the role name.
-
-**Why.** Identity role names are global while a custom role belongs to one company, so two tenants
-that both name a role "Billing" would share each other's permissions if matched by name alone.
-
-**Applied here.** `ITenantContext` is filled from the claim at sign-in (PR-DATA-15). People aren't
-covered by the query filter, so user lookups filter by tenant explicitly and are tested with a second
-tenant present.
-
-**Discharges.** NF-SEC-13, NF-SEC-14.
-<!-- [/opt:multitenancy] -->
-
-<!-- [opt:mcp] -->
----
-
-### PR-SEC-16: An agent acts as a person, with that person's permissions, plus its own
-
-**Principle.** An AI agent connects to the MCP endpoint as a person, with a bearer token issued to
-that person, and needs the `AgentAccess` permission to connect at all. Each tool checks the same
-permission its matching screen would.
-
-**Why.** An agent can do in a minute what a person does in a day. It must never be able to do
-anything its person couldn't, and granting or revoking `AgentAccess` on a role turns agents on or off
-for everyone who holds it.
-
-**Applied here.** `Mcp/AppMcp.cs` maps `/mcp` with the bearer scheme and a `PermissionRequirement`
-for `AgentAccess`. Tools that change data are separate from tools that read, and each is listed in
-the spec that owns its data. If agents ever get their own sign-in flow (OAuth for a hosted
-connector), keep it apart from the mobile sign-in (PR-SEC-17).
-
-**Discharges.** NF-SEC-02, NF-SEC-03.
-<!-- [/opt:mcp] -->
-
-<!-- [opt:mobile] -->
----
-
-### PR-SEC-17: The mobile API takes bearer tokens only, and names its permissions
-
-**Principle.** Every `/api/mobile` endpoint authenticates with a bearer token from `/api/auth/token`,
-never the browser's cookie, and names its permission like any page. When the mobile app and agents
-need different audiences or session lengths, they get separate sign-in endpoints and token scopes,
-and neither token can reach the other's surface.
-
-**Why.** A cookie-authenticated API can be driven by any page the person visits. And the two token
-holders have different audiences: in the app this template came from, the mobile app was for
-everyone in the field while agent access was for administrators, and routing both through one
-authorize endpoint would have put a broad sign-in path inside the boundary meant to keep agents
-narrow.
-
-**Applied here.** `Endpoints/MobileEndpoints.cs` requires `IdentityConstants.BearerScheme`. Verify
-that no token and a garbage token each get 401.
-
-**Discharges.** NF-SEC-02.
-<!-- [/opt:mobile] -->

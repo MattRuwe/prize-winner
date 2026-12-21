@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Run this checkout's own Template App stack under .NET Aspire.
+# Run this checkout's own Pick-a-Name stack under .NET Aspire.
 #
-# The AppHost (src/TemplateApp.AppHost) orchestrates SQL Server and Azurite (persistent Docker
+# The AppHost (src/PickAName.AppHost) orchestrates SQL Server and Azurite (persistent Docker
 # containers named after this checkout), the Blazor web app, and the optional Functions container.
 # Requires Docker to be running. WSL2 / Linux bash only.
 #
@@ -57,8 +57,8 @@ SKIP_SEED=false
 RESET=false
 STOP_ONLY=false
 LIST_ONLY=false
-INSTANCE="${TEMPLATEAPP_INSTANCE:-}"
-FORCED_SLOT="${TEMPLATEAPP_SLOT:-}"
+INSTANCE="${PICKANAME_INSTANCE:-}"
+FORCED_SLOT="${PICKANAME_SLOT:-}"
 SLOT_RANGE="$WORKTREE_SLOTS"
 
 usage() {
@@ -107,12 +107,12 @@ fi
 INSTANCE="$(echo "$INSTANCE" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/^-*//; s/-*$//')"
 [ -z "$INSTANCE" ] && INSTANCE="default"
 
-# Container names carry a "templateapp-" prefix so they stand out in `docker ps`, but a worktree is
-# usually already named templateapp-something, and "templateapp-templateapp-x-sql" helps nobody.
+# Container names carry a "pickaname-" prefix so they stand out in `docker ps`, but a worktree is
+# usually already named pickaname-something, and "pickaname-pickaname-x-sql" helps nobody.
 # The AppHost applies the identical rule; the two names have to agree or --stop misses them.
 case "$INSTANCE" in
-    templateapp*) CONTAINER_PREFIX="$INSTANCE" ;;
-    *)            CONTAINER_PREFIX="templateapp-$INSTANCE" ;;
+    pickaname*) CONTAINER_PREFIX="$INSTANCE" ;;
+    *)            CONTAINER_PREFIX="pickaname-$INSTANCE" ;;
 esac
 SQL_CONTAINER="${CONTAINER_PREFIX}-sql"
 STORAGE_CONTAINER="${CONTAINER_PREFIX}-storage"
@@ -163,11 +163,11 @@ slot_is_free() {
 # different one. The `{SLOT_LOCK_FD}>&-` on the dotnet invocation below is what keeps the lock in
 # this shell alone. ANY new child process started while the lock is held needs the same.
 #
-# The lock files live in /tmp. TEMPLATEAPP_SLOT_LOCK_DIR moves them, and exists only so the tooling
+# The lock files live in /tmp. PICKANAME_SLOT_LOCK_DIR moves them, and exists only so the tooling
 # test (tools/test-worktree.sh) never touches the real ones; worktree.sh reads the same variable.
-SLOT_LOCK_DIR="${TEMPLATEAPP_SLOT_LOCK_DIR:-/tmp}"
+SLOT_LOCK_DIR="${PICKANAME_SLOT_LOCK_DIR:-/tmp}"
 claim_slot() {
-    exec {SLOT_LOCK_FD}>"$SLOT_LOCK_DIR/templateapp-slot-$1.lock" 2>/dev/null || return 1
+    exec {SLOT_LOCK_FD}>"$SLOT_LOCK_DIR/pickaname-slot-$1.lock" 2>/dev/null || return 1
     if flock -n "$SLOT_LOCK_FD"; then
         return 0
     fi
@@ -183,7 +183,7 @@ recorded_slot() {
 # --- listing ----------------------------------------------------------------
 
 if [ "$LIST_ONLY" = true ]; then
-    echo "=== Template App instances next to this checkout ==="
+    echo "=== Pick-a-Name instances next to this checkout ==="
     found=false
     while read -r f; do
         [ -z "$f" ] && continue
@@ -195,7 +195,7 @@ if [ "$LIST_ONLY" = true ]; then
     [ "$found" = false ] && echo "(none recorded)"
     echo ""
     echo "--- containers ---"
-    docker ps -a --filter "name=templateapp-" --format "{{.Names}}\t{{.Status}}\t{{.Ports}}" 2>/dev/null || true
+    docker ps -a --filter "name=pickaname-" --format "{{.Names}}\t{{.Status}}\t{{.Ports}}" 2>/dev/null || true
     exit 0
 fi
 
@@ -235,8 +235,8 @@ process_program() {
 #
 # `pgrep -f "$ROOT"` is only a prefilter, and a careless one: it matches a bare substring, and this
 # checkout's path is a string *prefix* of every sibling named after it. The primary checkout is
-# .../templateapp, while `worktree.sh new foo` creates .../templateapp-foo and the E2E sharder
-# creates .../templateapp-e2e-0, every one of which contains ".../templateapp". In TurfHand, --stop
+# .../pickaname, while `worktree.sh new foo` creates .../pickaname-foo and the E2E sharder
+# creates .../pickaname-e2e-0, every one of which contains ".../pickaname". In TurfHand, --stop
 # in the primary killed every other worktree's AppHost on the box, and took down a running
 # six-shard E2E run when the developer stopped their own dev stack.
 #
@@ -284,7 +284,7 @@ kill_instance_processes() {
         # Must BE a dotnet process, not merely talk about one.
         program=$(process_program "$pid")
         case "$program" in
-            dotnet|TemplateApp.*) ;;
+            dotnet|PickAName.*) ;;
             *) continue ;;
         esac
 
@@ -328,11 +328,11 @@ remove_instance_containers() {
 # owns the name the next run wants. Clear it before every start. (Only when this project has the
 # Functions app; without it there is nothing by that name to clear.)
 remove_functions_container() {
-    [ -d "$ROOT/src/TemplateApp.Functions" ] || return 0
+    [ -d "$ROOT/src/PickAName.Functions" ] || return 0
     docker rm -f "$FUNCTIONS_CONTAINER" >/dev/null 2>&1 || true
 }
 
-echo "=== Template App - Aspire Development ==="
+echo "=== Pick-a-Name - Aspire Development ==="
 echo "Instance: $INSTANCE"
 echo ""
 
@@ -441,12 +441,12 @@ fi
 export ASPIRE_ALLOW_UNSECURED_TRANSPORT=true
 
 # Read by the AppHost: which port the UI binds and what to name the persistent containers.
-export TEMPLATEAPP_INSTANCE="$INSTANCE"
-export TEMPLATEAPP_UI_PORT="$UI_PORT"
+export PICKANAME_INSTANCE="$INSTANCE"
+export PICKANAME_UI_PORT="$UI_PORT"
 # SQL Server, with Azurite on the three after it. Left to itself, Aspire picks these once and saves
 # them in user secrets, which every worktree shares, so a second stack's containers asked for the
 # first's.
-export TEMPLATEAPP_DATA_PORT="$DATA_PORT"
+export PICKANAME_DATA_PORT="$DATA_PORT"
 
 # The UI's port, the data ports above and these are the only fixed ports Aspire binds; everything
 # else it allocates ephemerally. These normally come from the AppHost launch profile, which would
@@ -471,4 +471,4 @@ echo ""
 # {SLOT_LOCK_FD}>&- closes this shell's port-slot lock for the child only. Without it the descriptor
 # is inherited all the way down into MSBuild's persistent node-reuse workers, which then keep the
 # slot claimed long after this instance is gone (see claim_slot above).
-dotnet run --project "$ROOT/src/TemplateApp.AppHost/TemplateApp.AppHost.csproj" --no-launch-profile {SLOT_LOCK_FD}>&-
+dotnet run --project "$ROOT/src/PickAName.AppHost/PickAName.AppHost.csproj" --no-launch-profile {SLOT_LOCK_FD}>&-

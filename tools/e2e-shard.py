@@ -55,7 +55,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-E2E_PROJECT = Path("tests/TemplateApp.E2ETests")
+E2E_PROJECT = Path("tests/PickAName.E2ETests")
 PROJECT_CONF = Path("tools/project.conf")
 TIMINGS_FILE = Path("tools/e2e-timings.json")
 DEFAULT_TEST_SECONDS = 12.0          # rough per-test cost before any timings exist
@@ -100,7 +100,7 @@ def build_e2e(repo):
 def discover_tests(repo, filter_expr):
     """Fully qualified test names. `dotnet test --list-tests` prints method names only, which
     cannot be mapped back to a class, so go through vstest's --ListFullyQualifiedTests."""
-    dll = repo / E2E_PROJECT / "bin/Debug/net10.0/TemplateApp.E2ETests.dll"
+    dll = repo / E2E_PROJECT / "bin/Debug/net10.0/PickAName.E2ETests.dll"
     if not dll.exists():
         sys.exit(f"Built test assembly not found at {dll}")
     out = repo / ".e2e-shard-tests.txt"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Unit-test coverage report for TemplateApp.
+# Unit-test coverage report for PickAName.
 #
 #   ./tools/coverage.sh            # run the tests, print a summary, write an HTML report
 #   ./tools/coverage.sh --open     # same, then print the path to open in a browser
@@ -18,7 +18,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_DIR="${TEMPLATEAPP_COVERAGE_DIR:-$REPO_ROOT/TestResults/coverage}"
+OUT_DIR="${PICKANAME_COVERAGE_DIR:-$REPO_ROOT/TestResults/coverage}"
 OPEN_AFTER=0
 
 for arg in "$@"; do
@@ -39,7 +39,7 @@ rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR/raw"
 
 echo "Running unit tests with coverage (this takes a few minutes)..."
-dotnet test "$REPO_ROOT/tests/TemplateApp.Tests/TemplateApp.Tests.csproj" \
+dotnet test "$REPO_ROOT/tests/PickAName.Tests/PickAName.Tests.csproj" \
     --filter "TestCategory!=Integration" \
     --collect:"XPlat Code Coverage" \
     --results-directory "$OUT_DIR/raw" \
@@ -50,8 +50,8 @@ reportgenerator \
     -reports:"$OUT_DIR/raw/*/coverage.cobertura.xml" \
     -targetdir:"$OUT_DIR/report" \
     -reporttypes:"TextSummary;Html" \
-    -assemblyfilters:"+TemplateApp.*" \
-    -classfilters:"-TemplateApp.*.Migrations.*" \
+    -assemblyfilters:"+PickAName.*" \
+    -classfilters:"-PickAName.*.Migrations.*" \
     -filefilters:"-*.razor;-*/Migrations/*" \
     -verbosity:Warning >/dev/null
 

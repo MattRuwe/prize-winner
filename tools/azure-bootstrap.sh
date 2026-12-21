@@ -60,7 +60,7 @@ azq() { az "$@" 2>/dev/null | tr -d '\r'; }
 
 DEPLOY_APP_NAME="$AZURE_NAME_PREFIX-github-deploy"
 HAS_FUNCTIONS=false
-[ -d "$ROOT/src/TemplateApp.Functions" ] && HAS_FUNCTIONS=true
+[ -d "$ROOT/src/PickAName.Functions" ] && HAS_FUNCTIONS=true
 
 # ── 1. Who and where ──────────────────────────────────────────────────────────────────────────────
 
@@ -244,10 +244,10 @@ image_for() {   # image_for <app> <image name> <dockerfile>
 }
 [ -n "$(git status --porcelain)" ] && warn "The working tree has uncommitted changes; a first image build includes them."
 
-WEB_IMAGE="$(image_for "$AZURE_WEB_APP" "$AZURE_NAME_PREFIX-web" src/TemplateApp.UI/Dockerfile)"
+WEB_IMAGE="$(image_for "$AZURE_WEB_APP" "$AZURE_NAME_PREFIX-web" src/PickAName.UI/Dockerfile)"
 app_params=(webImage="$WEB_IMAGE")
 if [ "$HAS_FUNCTIONS" = true ]; then
-    FUNC_IMAGE="$(image_for "$AZURE_FUNCTIONS_APP" "$AZURE_NAME_PREFIX-func" src/TemplateApp.Functions/Dockerfile)"
+    FUNC_IMAGE="$(image_for "$AZURE_FUNCTIONS_APP" "$AZURE_NAME_PREFIX-func" src/PickAName.Functions/Dockerfile)"
     app_params+=(functionsImage="$FUNC_IMAGE")
 fi
 

@@ -32,10 +32,10 @@ for the E2E shard runner, so a full E2E run never takes a slot a worktree wants.
 | What two stacks would fight over | What each gets instead | Named or held by |
 | --- | --- | --- |
 | Files and commits | a folder and a branch | `../<repo>-<name>` |
-| The database | a SQL Server container | `templateapp-<instance>-sql` |
-| Blobs and queues | an Azurite container | `templateapp-<instance>-storage` |
-| Background jobs | a Functions container | `templateapp-<instance>-functions` |
-| Ports | a slot | a `flock` on `/tmp/templateapp-slot-N.lock`, which the kernel frees if the holder dies |
+| The database | a SQL Server container | `pickaname-<instance>-sql` |
+| Blobs and queues | an Azurite container | `pickaname-<instance>-storage` |
+| Background jobs | a Functions container | `pickaname-<instance>-functions` |
+| Ports | a slot | a `flock` on `/tmp/pickaname-slot-N.lock`, which the kernel frees if the holder dies |
 | Where tests point | a record of its URLs | `.aspire-instance.json` in the checkout root |
 | Stop and cleanup | its own processes only | matched by program and checkout path |
 | Memory | about 3 GB per running stack | `worktree.sh new` refuses past `MAX_WORKTREES` |
@@ -56,12 +56,12 @@ for the E2E shard runner, so a full E2E run never takes a slot a worktree wants.
   holds it, `up` and `verify --e2e` start a stack of their own on a free slot, and `list` shows
   "(down, slot taken)". `/proc/locks` is no good for this: it hides a lock whose owner's PID doesn't
   map into the reader's PID namespace. `tools/test-worktree.sh` covers it with fake worktrees and
-  temp locks (`TEMPLATEAPP_SLOT_LOCK_DIR`), so it is safe to run while other stacks are up.
+  temp locks (`PICKANAME_SLOT_LOCK_DIR`), so it is safe to run while other stacks are up.
 - **`--stop`, `--reset` and `worktree.sh down` destroy the local database.** They remove the SQL
   container, which has no volume, so the next start rebuilds from migrations and seed data. A plain
   restart keeps the data, because the container is persistent. Query for hand-entered data before
   saying it survived: a fresh seed gives the same counts every time.
-- **Never hardcode a port in new code.** The AppHost reads `TEMPLATEAPP_UI_PORT` and hands every
+- **Never hardcode a port in new code.** The AppHost reads `PICKANAME_UI_PORT` and hands every
   URL it derives downstream (`App__BaseUrl`, to the web app and the Functions container). Anything
   else that needs the app's address reads `.aspire-instance.json`.
 - The AppHost is started with **`--no-launch-profile`**. A launch profile would hardcode one slot's
