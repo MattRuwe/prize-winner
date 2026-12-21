@@ -11,6 +11,10 @@ whose dependencies are all implemented.
 
 | Priority | ID | Capability | Dependencies | Notes |
 |----------|----|-----------|--------------|-------|
+| 1 | CAP-03 | Host a Raffle Session | None | Must Have. Its plan also removes the shelved CAP-01/02 code and the SQL Server, EF Core and Identity parts of the skeleton (no database) |
+| 2 | CAP-04 | Enter a Raffle | CAP-03 | Must Have |
+| 3 | CAP-05 | Draw Winners | CAP-03, CAP-04 | Must Have |
+| 4 | CAP-06 | Manage Entrants | CAP-03, CAP-04, CAP-05 | Could Have; which controls is still open |
 
 ## Map
 

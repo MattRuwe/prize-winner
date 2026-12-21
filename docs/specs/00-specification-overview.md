@@ -8,9 +8,9 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.0 |
-| Last Updated | 2026-11-09 |
-| Status | In Progress: the foundation capabilities are specified and implemented; product discovery has not run yet |
+| Version | 1.1.0 |
+| Last Updated | 2026-12-21 |
+| Status | In Progress: discovery complete; CAP-03 to CAP-06 registered, none specified yet |
 
 ---
 
@@ -19,10 +19,10 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 | Field | Description |
 |-------|-------------|
 | **Product Name** | Pick-a-Name |
-| **Purpose Statement** | [NOT YET SPECIFIED: the problem the product solves, and for whom] |
-| **System Boundaries** | **In scope:** the foundation capabilities below. [NOT YET SPECIFIED: the product's own scope] |
-| **Key Assumptions** | [NOT YET SPECIFIED] |
-| **Known Constraints** | [NOT YET SPECIFIED] |
+| **Purpose Statement** | Lets someone running an in-person event hold a live prize drawing: attendees enter by scanning a QR code and typing their name, and the host draws winners on a shared screen. It replaces paper tickets and hand-drawn names. |
+| **System Boundaries** | **In scope:** creating a live raffle session, entering it from a phone, drawing winners on a shared screen, and the host's control of entrants. **Out of scope:** user accounts and sign-in, anything kept after a session ends, payments, scheduled or online-only (non-live) drawings. |
+| **Key Assumptions** | Entrants are physically present and join from their own phone. The host runs the session from one browser, usually shown on a projector or large display. Sessions are small enough that every name can appear on the drawing screen. [NOT YET SPECIFIED: largest session size to support] |
+| **Known Constraints** | **No user accounts:** the host is identified only as the browser that created the session. **No persistent data.** Everything the system holds lives only as long as a live session; nothing is kept after it ends (stakeholder decision, 2026-12-21). **Running cost must stay minimal:** no paid data store. |
 
 ---
 
@@ -30,35 +30,40 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Excluded Item | Reason | Disposition |
 |---------------|--------|-------------|
+| User accounts, sign-in, roles and permissions (template CAP-01, CAP-02) | Need a stored user directory; the product keeps no persistent data and the host is the creating browser (2026-12-21) | Permanently excluded |
+| Keeping sessions, entrants or winners after a session ends (history, reports) | Everything is ephemeral; avoids the cost of a data store (2026-12-21) | Permanently excluded |
+| Payments, paid tiers, advertising | Free public site (2026-12-21) | Permanently excluded |
+| Named prizes per draw | Draws stay one winner per press, as today (2026-12-21) | Deferred |
+| Showing a running winners list, or telling every entrant who won | Screens stay as today (2026-12-21) | Deferred |
 
 ---
 
 ## Personas
 
-### P-01 Administrator
+### P-01 Host
 
 | Attribute | Description |
 |-----------|-------------|
 | **ID** | P-01 |
-| **Role Name** | Runs the system for their organization: manages user accounts and what each role may do |
-| **Goals** | Invite and manage users; grant and revoke access; keep the organization's data safe |
-| **Constraints** | [NOT YET SPECIFIED: discovery decides what else this persona manages] |
-| **Frequency of Use** | Daily |
-| **Relationship to Other Personas** | Manages P-02 Members |
+| **Role Name** | Runs a prize drawing at an in-person event, from the browser that created the session |
+| **Goals** | Start a session quickly; get attendees entered; draw winners in front of the room; recover the session if the page refreshes |
+| **Constraints** | No account; controls only the session(s) created from their own browser |
+| **Frequency of Use** | Occasional (per event) |
+| **Relationship to Other Personas** | Invites P-02 Entrants by showing the QR code; draws winners from them |
 
-### P-02 Member
+### P-02 Entrant
 
 | Attribute | Description |
 |-----------|-------------|
 | **ID** | P-02 |
-| **Role Name** | Anyone who signs in to do their own work in the system |
-| **Goals** | Sign in; do the work their role allows; manage their own profile and password |
-| **Constraints** | Reaches only what their role's permissions grant |
-| **Frequency of Use** | [NOT YET SPECIFIED] |
-| **Relationship to Other Personas** | Managed by P-01 |
+| **Role Name** | An event attendee who enters the drawing from their own phone |
+| **Goals** | Enter with their name in seconds; find out whether they won |
+| **Constraints** | One entry per device per session, under a name not already taken in that session; no account |
+| **Frequency of Use** | Once per event |
+| **Relationship to Other Personas** | Joins a P-01 Host's session |
 
-Discovery renames, splits or adds personas for the product. The foundation specs refer to these two
-by ID, so keep the IDs when renaming.
+P-01 and P-02 keep the IDs of the template's Administrator and Member personas, which the shelved
+CAP-01 and CAP-02 referred to.
 
 ---
 
@@ -66,8 +71,12 @@ by ID, so keep the IDs when renaming.
 
 | ID | Capability | Priority | Status | Dependencies | Spec |
 |----|-----------|----------|--------|--------------|------|
-| CAP-01 | User Identity & Authentication | Must Have | ✓ Implemented | None | [spec](01-cap-user-identity-authentication.md) |
-| CAP-02 | Permission-Based Authorization | Must Have | ✓ Implemented | CAP-01 | [spec](02-cap-permission-based-authorization.md) |
+| CAP-01 | User Identity & Authentication | — | ⊘ Shelved | None | [spec](01-cap-user-identity-authentication.md) — template foundation; no accounts in this product. Its code is still present and is removed by the first plan |
+| CAP-02 | Permission-Based Authorization | — | ⊘ Shelved | CAP-01 | [spec](02-cap-permission-based-authorization.md) — as CAP-01 |
+| CAP-03 | Host a Raffle Session | Must Have | ○ Not Started | None | Create a session (optional name; "keep disconnected entrants" chosen at creation, on by default); show the host screen with QR code and join link; the creating browser stays host across refresh/reconnect; the session expires after a period with no host [NOT YET SPECIFIED: how long] |
+| CAP-04 | Enter a Raffle | Must Have | ○ Not Started | CAP-03 | Join by QR/link with a name unique in the session; one entry per device, reclaimed on reconnect; disconnected entrants stay or drop per the session's setting; entrant sees their name and whether they won |
+| CAP-05 | Draw Winners | Must Have | ○ Not Started | CAP-03, CAP-04 | One winner per draw, previous winners skipped until everyone has won, then the pool resets; starfield-of-names reveal with trophy overlay; winner's phone says they won |
+| CAP-06 | Manage Entrants | Could Have | ○ Not Started | CAP-03, CAP-04, CAP-05 | Candidates, none chosen yet: remove an entrant, entrant list with connection/winner status, lock entries, void last winner and redraw [NOT YET SPECIFIED: which are wanted] |
 
 New capabilities take the next unused number. A number is never reused, even when a capability is
 dropped.
@@ -76,8 +85,12 @@ dropped.
 
 ## Capability Dependencies
 
-- CAP-01 (no dependencies)
-- CAP-02 → CAP-01
+- CAP-01 (no dependencies; shelved)
+- CAP-02 → CAP-01 (shelved)
+- CAP-03 (no dependencies)
+- CAP-04 → CAP-03
+- CAP-05 → CAP-03, CAP-04
+- CAP-06 → CAP-03, CAP-04, CAP-05
 
 ---
 
@@ -85,15 +98,18 @@ dropped.
 
 | Entity | Owning Capability | Shared With | Description |
 |--------|-------------------|-------------|-------------|
-| UserAccount | CAP-01 | CAP-02 | A person who can sign in |
-| Role | CAP-02 | CAP-01 | A named set of permissions given to users |
-| Permission | CAP-02 | All capabilities | One function only some personas may reach |
+| RaffleSession | CAP-03 | CAP-04, CAP-05, CAP-06 | A live drawing: optional name, the keep-disconnected setting, its join link, and the host browser that controls it. Exists only while live |
+| Entrant | CAP-04 | CAP-05, CAP-06 | A name entered into one session from one device, with its connected/disconnected state |
+| Win | CAP-05 | CAP-04, CAP-06 | An entrant drawn as a winner in the current pool round |
 
 **Entity Relationships:**
 ```
-UserAccount has-many Role
-Role has-many Permission
+RaffleSession has-many Entrant
+RaffleSession has-many Win
+Win belongs-to Entrant
 ```
+
+(The shelved CAP-01/CAP-02 entities UserAccount, Role and Permission are not part of the product.)
 
 ---
 
@@ -108,8 +124,8 @@ Role has-many Permission
 
 | Field | Description |
 |-------|-------------|
-| **External Systems** | An email delivery service (account invitations and password resets). [NOT YET SPECIFIED: others] |
-| **Organizational Constraints** | [NOT YET SPECIFIED] |
+| **External Systems** | None |
+| **Organizational Constraints** | Free public site at picka.name, run at minimal cost by one person |
 | **Regulatory / Compliance Boundaries** | [NOT YET SPECIFIED] |
 
 ---
@@ -119,6 +135,12 @@ Role has-many Permission
 | Term | Definition |
 |------|------------|
 | Capability | One coherent thing the system does for its users, specified in one file |
+| Session | One live raffle, created by a host; ends when it expires with no host |
+| Host screen | The creating browser's view: QR code, join link, draw button and the name starfield |
+| Entrant | A person entered in a session under a name, from one device |
+| Draw | One press of the host's draw button, picking one winner from the eligible entrants |
+| Pool round | The entrants still eligible to win; previous winners leave it until everyone has won, then it resets |
+| Disconnected entrant | An entrant whose device is not currently connected; kept or dropped per the session's setting |
 | Permission | The right to reach one function; granted to roles, never to a person directly |
 | Role | A named set of permissions; a user holds one or more |
 
@@ -128,6 +150,9 @@ Role has-many Permission
 
 | ID | Question | Raised | Blocks |
 |----|----------|--------|--------|
+| CAP-03-OQ-01 | How long does a session live with no host connected before it ends? | 2026-12-21, discovery | CAP-03 spec |
+| CAP-06-OQ-01 | Which host entrant controls are wanted (remove, list, lock, void/redraw)? | 2026-12-21, discovery | CAP-06 spec |
+| OQ-01 | Largest session size (entrants) to support? | 2026-12-21, discovery | CAP-04, CAP-05 specs |
 
 ---
 
@@ -136,3 +161,4 @@ Role has-many Permission
 | Version | Date | Summary |
 |---------|------|---------|
 | 1.0.0 | 2026-11-09 | Foundation capabilities from the project template |
+| 1.1.0 | 2026-12-21 | Discovery: product context, personas P-01 Host and P-02 Entrant, CAP-03 to CAP-06; CAP-01 and CAP-02 shelved (no accounts, no persistent data) |

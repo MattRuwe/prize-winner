@@ -12,16 +12,16 @@ Fill these in during Discovery. Each answer is a business fact the interview and
 
 | Question | Answer |
 |----------|--------|
-| Who is the customer (the one who pays)? | [NOT YET SPECIFIED] |
-| Who uses it day to day, if different? | [NOT YET SPECIFIED] |
-| What problem does it solve for them, in one sentence? | [NOT YET SPECIFIED] |
-| What does it replace (another product, a spreadsheet, paper)? | [NOT YET SPECIFIED] |
-| What is the pricing unit (per account, per seat, per transaction)? | [NOT YET SPECIFIED] |
-| Which market first (country, industry, size)? | [NOT YET SPECIFIED] |
-| What must be true for the first customer to rely on it? | [NOT YET SPECIFIED] |
-| What will it deliberately not do? (copy to Scope Exclusions) | [NOT YET SPECIFIED] |
-| Hard constraints (regulation, existing systems, budget) | [NOT YET SPECIFIED] |
-| Current priorities, in order | [NOT YET SPECIFIED] |
+| Who is the customer (the one who pays)? | Nobody pays: a free public site. The cost is carried by the owner, so it must stay minimal |
+| Who uses it day to day, if different? | Event hosts (P-01) and the attendees who enter (P-02) |
+| What problem does it solve for them, in one sentence? | Running a fair, fun prize drawing at an in-person event without paper tickets |
+| What does it replace (another product, a spreadsheet, paper)? | Paper raffle tickets and names drawn from a hat; also the earlier version of this site |
+| What is the pricing unit (per account, per seat, per transaction)? | None (free) |
+| Which market first (country, industry, size)? | Anyone running a small in-person event (meetups, office parties, conferences) |
+| What must be true for the first customer to rely on it? | Joining takes seconds from a phone, nobody falls out of the drawing because their phone slept, and a page refresh doesn't lose the session |
+| What will it deliberately not do? (copy to Scope Exclusions) | Accounts, stored history, payments, ads (see Scope Exclusions) |
+| Hard constraints (regulation, existing systems, budget) | No database or other paid data store; near-zero monthly running cost |
+| Current priorities, in order | Host a session, enter it, draw winners (CAP-03 to CAP-05); entrant management later (CAP-06) |
 
 ---
 
