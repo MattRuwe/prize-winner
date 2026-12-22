@@ -1,16 +1,18 @@
 namespace PickAName.E2ETests.Fixtures;
 
-/// <summary>Resets the stack's database through the app's Development-only test endpoint.</summary>
-public static class DatabaseHelper
+/// <summary>
+/// Puts the stack back to its starting state through the app's Development-only test endpoint
+/// (PR-TEST-14). Nothing is stored, so the reset clears the live sessions held in memory.
+/// </summary>
+public static class StackReset
 {
-    // The reset deletes every table and re-seeds. Under six sharded stacks on one machine it has
-    // been measured past 30 s, and a timeout here fails TestInitialize with a message about
-    // HttpClient instead of about the test. A high ceiling costs nothing when the reset is fast.
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(180) };
+    // Under six sharded stacks on one machine a request can wait a while, and a timeout here fails
+    // TestInitialize with a message about HttpClient instead of about the test.
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
 
     public static async Task ResetAsync()
     {
-        var url = $"{TestConfig.BaseUrl}/api/test/reset-database";
+        var url = $"{TestConfig.BaseUrl}/api/test/reset-sessions";
         // One retry: the reset is idempotent, and one overrun on a loaded box should not fail a
         // test that has not started.
         for (var attempt = 1; ; attempt++)

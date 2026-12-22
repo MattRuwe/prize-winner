@@ -1,7 +1,7 @@
 # Working Through Sub-Agents
 
 How an agent session takes on large work in this repo. The main agent orchestrates. Sub-agents do
-the research, reach production and non-production, work with databases and local stacks, and write
+the research, reach production and non-production, work with telemetry and local stacks, and write
 the code. Each sub-agent starts with a clean context, so a long job doesn't build on a pile of
 unrelated history, and nobody has to carry a handoff prompt from one session to the next.
 
@@ -39,7 +39,7 @@ you don't understand the job well enough to hand it off yet.
 | Job | Agent | What it can change |
 |---|---|---|
 | Finding code, docs and history | built-in `Explore` | Nothing |
-| Production, non-production, telemetry, databases, GitHub Actions | `ops` | Only what the brief explicitly names, production included |
+| Production, non-production, telemetry, GitHub Actions | `ops` | Only what the brief explicitly names, production included |
 | Code, tests and the worktree's stack | `builder` | The one worktree its brief names |
 | Independent review of a spec, plan or diff | `reviewer` | Nothing |
 
@@ -86,7 +86,7 @@ The brief is the only context the agent gets. Cover:
 **Never use `isolation: "worktree"` on the Agent tool in this repo.** Create the worktree with
 `./tools/worktree.sh new <name>` and give the agent its absolute path. The built-in option builds
 inside the primary checkout, where E2E finds the primary's `.aspire-instance.json` and resets the
-developer's slot-0 database; it branches from `origin/main`, dropping anything landed but not
+developer's slot-0 stack's live sessions; it branches from `origin/main`, dropping anything landed but not
 shipped; and it dirties the primary checkout.
 
 **A sub-agent's Bash doesn't keep `cd`.** Every call starts in the primary checkout. Start each call
@@ -123,7 +123,7 @@ run, check that its log names the right worktree and was written after the last 
 A report is a claim. It comes back sounding just as sure whether it's right or wrong.
 
 - **A build:** read the whole `git diff`, then make the final run yourself (`verify` with the
-  phase's `--integration` and `--e2e` classes; E2E last). The builder ran only targeted tests, so
+  phase's `--e2e` classes; E2E last). The builder ran only targeted tests, so
   this is the one full run (PR-TEST-15). A hook in `builder.md` holds it to that: it refuses a bare
   `verify`, any E2E run and an unfiltered `dotnet test` from the builder, and never from you.
 - **An ops finding:** re-run the query behind anything you're about to act on.

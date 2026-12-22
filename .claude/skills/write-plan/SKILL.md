@@ -26,13 +26,14 @@ Work in the item's spec worktree (`tools/flow.sh show <slug>`).
 Copy the template to `docs/plans/<name>-implementation.md` and fill every section in order:
 
 - **Phase table**: what each phase covers, whether it ships alone, whether users see it, status.
-  Every phase leaves production working. A migration that rewrites data gets its own early phase.
-- **Architecture calls**: each one names the principle IDs it applies (`PR-DATA-03`). A spec
+  Every phase leaves production working.
+- **Architecture calls**: each one names the principle IDs it applies (`PR-ARCH-01`). A spec
   requirement a principle forbids is a question for the stakeholder, not a silent exception.
-- **Per phase**: a `- [ ]` checklist naming files and `file:line`, migrations, permissions, test
-  data reset coverage, help text; unit tests named by acceptance criterion (`AC-NN-MM`); integration
-  test classes for anything that depends on real SQL Server; E2E tests for every user-facing surface
-  or a one-sentence reason there are none; what to verify in production.
+- **Per phase**: a `- [ ]` checklist naming files and `file:line`, test reset coverage (in-memory
+  state cleared by `/api/test/reset-sessions`), help text; unit tests named by acceptance criterion
+  (`AC-NN-MM`), with `WebApplicationFactory` classes for anything that needs the real web host; E2E
+  tests for every user-facing surface or a one-sentence reason there are none; what to verify in
+  production.
 - **Code map** and **risks**.
 
 ## Publish the plan view as you go

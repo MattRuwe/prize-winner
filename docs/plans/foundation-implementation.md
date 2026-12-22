@@ -8,6 +8,12 @@
 > - **Phase 2**, sign-in (CAP-01): done 2026-11-09.
 > - **Phase 3**, permissions and the user directory (CAP-02): done 2026-11-09.
 >
+> **Superseded in part (2026-12-21).** Pick-a-Name has no accounts and no database. Phase 1 of the
+> [CAP-03 plan](host-raffle-session-implementation.md) removed this plan's Phases 2 and 3 (sign-in,
+> permissions, the user directory) and the SQL Server, EF Core, Azurite and Azure SQL/Storage parts
+> of its Phase 1. What remains of Phase 1 is the solution layout, Aspire, telemetry, health and the
+> deploy pipeline. CAP-01 and CAP-02 are Shelved.
+>
 > **History:** Written and built 2026-11-09 as part of the project template. It has not been
 > through review rounds: there was no stakeholder interview behind it. Treat its decisions as
 > defaults a project may revisit through an interview like any other.

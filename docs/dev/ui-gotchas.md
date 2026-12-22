@@ -19,8 +19,8 @@
 A render mode on a layout fails with `Cannot pass the parameter 'Body' to component 'MainLayout'`.
 
 **`HttpContext` is null in an interactive callback.** Anything that sets a cookie or needs the
-request goes through an HTTP endpoint (sign-in and sign-out: `Endpoints/AccountEndpoints.cs`, posted
-through `templateApp.submitForm` in `wwwroot/js/app.js`). Never call `SignInAsync` in a component.
+request happens on an HTTP response, never over the circuit: middleware during the page request (the
+host cookie, CAP-03 plan A4), or an HTTP endpoint the page posts to.
 
 ## MudBlazor Providers
 

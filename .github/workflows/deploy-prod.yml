@@ -30,6 +30,9 @@ on:
       - 'PickAName.slnx'
       - 'PickAName.CI.slnf'
       - '.dockerignore'
+      # infra/** runs the build and the tests (SingleInstanceTests reads infra/ to keep the web app
+      # at one replica, CAP-03 plan A2), even though the workflow never deploys infrastructure.
+      - 'infra/**'
       - '.github/workflows/deploy-prod.yml'
       # The deploy job's guards. A fix to one has to deploy, so older runs count as stale.
       - 'tools/require-current-commit.sh'
@@ -82,10 +85,9 @@ jobs:
       - name: Build
         run: dotnet build PickAName.CI.slnf --no-restore --configuration Release
 
-      # Integration tests start SQL Server containers and run by name before a change lands; they are
-      # not part of CI. Everything else in the filter runs here.
+      # Every unit and guard test, the in-process web host tests included (none needs Docker).
       - name: Unit tests
-        run: dotnet test PickAName.CI.slnf --no-build --configuration Release --verbosity normal --filter "TestCategory!=Integration&FullyQualifiedName!~E2ETests"
+        run: dotnet test PickAName.CI.slnf --no-build --configuration Release --verbosity normal --filter "FullyQualifiedName!~E2ETests"
 
       # E2E needs a running stack, so CI doesn't run it, but it must still compile: a suite that no
       # longer builds is found here, not the next time someone needs it.
@@ -289,9 +291,9 @@ jobs:
           BASE="${BASE%/}"
           echo "Running smoke tests against $BASE"
 
-          # /health/ready includes the database check, so this is also the end-to-end proof that the
-          # schema the new code expects is the schema it actually got. Reaching it over public ingress
-          # also covers the layers Azure's own revision view cannot see.
+          # /health/ready answers once the new revision can serve (there is no database to wait for).
+          # Reaching it over public ingress also covers the layers Azure's own revision view cannot
+          # see.
           READY_CODE=""
           for i in $(seq 1 6); do
             READY_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$BASE/health/ready" || echo "000")"
@@ -304,7 +306,7 @@ jobs:
           done
 
           if [ "$READY_CODE" != "200" ]; then
-            # Say what came back: a 503 from a failed database check and a DNS failure need different
+            # Say what came back: a 503 from a failed check and a DNS failure need different
             # responses.
             echo "::error::Readiness check failed: /health/ready returned $READY_CODE after 6 attempts."
             exit 1

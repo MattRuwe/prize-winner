@@ -1,3 +1,3 @@
-// Class-level, not method-level: the integration tests share one SQL Server container per class,
-// and an in-memory database is named per test, so classes never touch each other's data.
+// Class-level: the web host tests start one in-process app per class, so classes run side by side
+// and the tests inside a class share that app.
 [assembly: Parallelize(Scope = ExecutionScope.ClassLevel)]

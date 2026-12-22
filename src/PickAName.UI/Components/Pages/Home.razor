@@ -1,9 +1,9 @@
 @page "/"
-@attribute [Authorize(Policy = Permissions.Dashboard)]
 
-<PageTitle>Home - Pick-a-Name</PageTitle>
+<PageTitle>Pick-a-Name</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Welcome</MudText>
-<MudText Typo="Typo.body1" data-testid="home-greeting">
-    You're signed in. This page is the starting point for the first capability you build.
-</MudText>
+@* Static words only for now (PR-PROD-13); CAP-03 Phase 3 adds Let's Get Started. *@
+<div data-testid="home">
+    <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true">Pick-a-Name</MudText>
+    <MudText Typo="Typo.body1">Easily enroll and select winners during your events!</MudText>
+</div>

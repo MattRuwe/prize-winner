@@ -8,9 +8,9 @@ with every trap, is in [`../dev/unit-tests.md`](../dev/unit-tests.md) and
 
 | Tier | Tool | What it proves | When it runs |
 |------|------|----------------|--------------|
-| Unit | MSTest, EF Core in-memory | Rules and calculations, with values worked by hand from the spec | Targeted while building; all of them in the final run, every `land`, every CI run |
-| Integration | MSTest, Testcontainers SQL Server, tagged `Integration` | What in-memory EF can't see: unique keys, foreign keys, cascades, query translation, transactions | By class name before landing, when the change touches what they cover |
-| Architecture (guard) | MSTest, reflection and source scans | Rules the build enforces (layering, context lifetime, permissions, decimals, escaping) | With the unit tests |
+| Unit | MSTest, `FakeTimeProvider` | Rules and calculations, with values worked by hand from the spec | Targeted while building; all of them in the final run, every `land`, every CI run |
+| Web host | MSTest, `WebApplicationFactory<Program>` in process | Middleware, endpoints, cookies and startup, against the real app with no Docker | With the unit tests |
+| Architecture (guard) | MSTest, reflection and source scans | Rules the build enforces (layering, escaping, one replica) | With the unit tests |
 | End-to-end | Playwright against the worktree's Aspire stack | The screen reaches the service, the value persists, empty and refused states render | The feature's class before landing; the full suite sharded on request |
 
 ---
@@ -139,22 +139,11 @@ rules are cited.
 
 ---
 
-### PR-TEST-08: Test anything that depends on SQL Server against SQL Server
+### PR-TEST-08: Test anything that depends on SQL Server against SQL Server (Retired)
 
-**Principle.** A test that depends on a unique index, foreign key, cascade, collation, transaction,
-or whether a query translates goes in a `*SqlIntegrationTests` class using Testcontainers, tagged
-`[TestCategory("Integration")]`. Keep a fast in-memory test for the pure logic beside it.
-
-**Why.** EF Core's in-memory provider enforces none of those, and runs LINQ that SQL Server can't
-translate (PR-DATA-05). A data migration and an index aren't tested until SQL Server has run them.
-
-**Applied here.** `Testcontainers.MsSql` with `mcr.microsoft.com/mssql/server:2022-latest`, one
-container per class, a unique database name per test (MSTest runs in parallel), and the whole foreign
-key parent chain seeded. Run with
-`./tools/worktree.sh verify --integration "ClassName~X"`. Always filter: a bare run reaches
-every integration test, including any that call real outside services.
-
-**Discharges.** NF-DATA-06.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
@@ -171,7 +160,7 @@ that only appeared against real data: 144 of 148 records said "Assign a crew" wh
 **Applied here.** A test class under `tests/PickAName.E2ETests/Tests/`, a page object under
 `PageObjects/`, and `./tools/worktree.sh verify --e2e "ClassName~YourTests"` in the final run
 (PR-TEST-15).
-Reasons that count for skipping: the change has no surface (a job, a migration, a calculation already
+Reasons that count for skipping: the change has no surface (a job, a calculation already
 unit-tested), it is only static content (PR-TEST-17), the surface is the mobile app, or the stakeholder says to skip it. "The unit tests pass"
 isn't one.
 
@@ -244,46 +233,40 @@ that fails the build.
 **Why.** Prose rules are good, and an agent under time pressure still misses one. A guard can't be
 missed.
 
-**Applied here.** The template ships with these, in `tests/PickAName.Tests/Architecture/`:
+**Applied here.** These run in `tests/PickAName.Tests/Architecture/`:
 
-- `DbContextPerOperationTests` (PR-DATA-01, PR-DATA-02)
-- `DecimalPrecisionTests` (PR-DATA-06)
-- `RouteAuthorizationSnapshotTests` (PR-SEC-04)
 - `HtmlEscapingGuardTests` (PR-SEC-08)
-- `E2EResetCoverageTests` (PR-TEST-14)
 - `ProjectReferenceTests` (PR-ARCH-01, PR-ARCH-09)
+- `SingleInstanceTests` (PR-OPS-11; CAP-03 plan A2): the web app never runs more than one replica,
+  because live sessions are in one process's memory
 
 Add these as the codebase grows, each the first time its rule has something to check:
 
-- `AuthorizationNamesPermissionsTests` (PR-SEC-01): no role-named gate
-- `InterfaceLayeringTests` (PR-ARCH-02): no data access in components
+- `InterfaceLayeringTests` (PR-ARCH-02): components call services, never the session store
 - A CI filter coverage test (PR-DEL-10): every project is in `PickAName.CI.slnf`
-- A scrub coverage test (PR-SEC-13): every credential column is blanked in a production copy
 
-Add one whenever a review finds the same mistake twice.
+The template's database and permission guards (`DbContextPerOperationTests`, `DecimalPrecisionTests`,
+`RouteAuthorizationSnapshotTests`, `E2EResetCoverageTests`) were removed with the database (CAP-03
+plan A20). Add one whenever a review finds the same mistake twice.
 
 **Discharges.** None.
 
 ---
 
-### PR-TEST-14: E2E owns its stack, resets it, and knows every table
+### PR-TEST-14: E2E owns its stack and resets it before every test
 
 **Principle.** E2E runs only against the worktree's own stack, never the primary checkout's. Every
-test resets the database first. The reset clears every table, children before parents, except the
-ones it lists as kept with a reason, and then re-seeds, so every seeded account comes back whole.
+test resets the stack first, and the reset clears everything the app keeps between requests.
 
-**Why.** The reset wipes the database, so aimed at the primary checkout it destroys the developer's
-data. A table missing from a hand-kept reset list fails the reset on a foreign key the first time it
-holds a row, and every test then fails in `TestInitialize` naming an innocent constraint. A reset
-that strips a surviving seeded account's role or membership rows breaks every test that signs in as
-that account, in a way that looks like a UI bug, and the seed never puts them back.
+**Why.** Aimed at the primary checkout, the reset ends the developer's live sessions. A piece of
+in-memory state the reset doesn't clear lets one test see another's leftovers, which fails in the
+suite and passes alone, and looks like a missing wait.
 
 **Applied here.** The E2E suite finds its target in `.aspire-instance.json`. The reset is
-`POST /api/test/reset-database` (`Endpoints/TestEndpoints.cs`, Development only), which runs
-`TestDataReset.ResetAsync` (Core) and then `Seeder.SeedAsync`. `TestDataReset.TablesInDeleteOrder` and
-`KeptTables` must name every table between them; `E2EResetCoverageTests` fails on one in neither
-list. If a project ever keeps seeded accounts across resets for speed, scope every delete so it can't
-strip their child rows. `curl` the reset endpoint first when every test fails at once.
+`POST /api/test/reset-sessions` (`Endpoints/TestEndpoints.cs`, Development only), called from
+`Fixtures/StackReset.cs` before every test; from CAP-03 Phase 2 it clears the session store. Anything
+new a feature keeps in memory is cleared there too. `curl` the reset endpoint first when every test
+fails at once.
 
 **Discharges.** None.
 
@@ -292,17 +275,17 @@ strip their child rows. `curl` the reset endpoint first when every test fails at
 ### PR-TEST-15: Targeted runs while building; one final run at the end, E2E last
 
 **Principle.** While building, run only the tests that cover what you just changed: their unit test
-classes with `verify --unit`, and an integration class only when you changed what it covers. No
+classes with `verify --unit`. No
 full unit run and no E2E while iterating; write the E2E tests, but leave them for the end. When the
 work is built and the diff is read, the main agent makes **one final run**, cheapest first: the
-build, every unit test (the gate), the change's integration classes, then its E2E classes last.
+build, every unit test (the gate), then the change's E2E classes last.
 When the final run fails, fix it and rerun only what failed, plus the unit tests for any code the
 fix touched. `land` runs the full unit gate again only when its rebase changed the code (PR-DEL-02);
 when `main` hasn't moved, the final run already covered it. The full E2E suite runs sharded,
 detached, and only on request.
 
 **Why.** Test time adds up fast. A full unit run after every edit, and E2E (a stack restart, then a
-database reset per test) run by the builder and again by the main agent, multiplied the time a phase
+reset per test) run by the builder and again by the main agent, multiplied the time a phase
 took without catching anything the one final run doesn't. Running the cheap tests first means an E2E
 run never waits on a failure a unit test would have found in seconds.
 
@@ -310,7 +293,7 @@ run never waits on a failure a unit test would have found in seconds.
 
 ```bash
 ./tools/worktree.sh verify --unit "ClassName~InvoiceServiceTests|ClassName~InvoiceRulesTests"    # while building
-./tools/worktree.sh verify --integration "ClassName~InvoiceSqlTests" --e2e "ClassName~InvoiceTests"  # the final run
+./tools/worktree.sh verify --e2e "ClassName~InvoiceTests"                                        # the final run
 ./tools/worktree.sh verify --no-unit --e2e "ClassName~InvoiceTests"                              # rerun what failed
 ```
 

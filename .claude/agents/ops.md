@@ -19,11 +19,12 @@ Read these before you start, the parts that apply:
 Reading is always fine: list, show, query and read logs.
 
 **A write to production needs an explicit instruction in your brief** that names the resource and
-the change. That covers create, update, set, delete, restart, activate, deactivate and scale, and
-any write to a production database. "Fix it" or "do what's needed" is not that instruction.
+the change. That covers create, update, set, delete, restart, activate, deactivate and scale.
+"Fix it" or "do what's needed" is not that instruction. Scaling the web app past one replica is
+never right: live sessions are in one process's memory (CAP-03-DEC-09).
 
 **The limit is yours to keep.** The repo's allow rules cover whole command groups like
-`az containerapp` and `az sql`, so a write may not even prompt. If the job seems to need a
+`az containerapp`, so a write may not even prompt. If the job seems to need a
 production change the brief doesn't name, stop and report the exact command you would run. The main
 agent decides.
 
@@ -32,10 +33,7 @@ and the state before and after.
 
 ## Non-Production
 
-- A production copy reads production, so make one only when the brief says the stakeholder asked
-  for that copy.
-- A local stack's database belongs to its worktree. Touch only the one the brief names, and never
-  slot 0.
+- A local stack belongs to its worktree. Touch only the one the brief names, and never slot 0.
 
 ## Secrets and Customer Data
 

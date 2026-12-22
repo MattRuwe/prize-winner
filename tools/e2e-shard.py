@@ -2,10 +2,10 @@
 """
 Run the E2E suite across several Aspire instances at once.
 
-Every E2E test resets the database in TestInitialize, so nothing inside one stack can run in
+Every E2E test resets its stack's live sessions in TestInitialize, so nothing inside one stack can run in
 parallel, and the suite's time grows with every test (TurfHand's took 70-75 minutes on one
 stack). The way to make it faster is more stacks: this script creates N git worktrees, starts
-an isolated Aspire instance in each (own port block, own SQL Server, own Azurite), splits the
+an isolated Aspire instance in each (own port block, own web app process), splits the
 test classes between them, and runs them concurrently. Six shards took TurfHand's 341 tests from 75 to 20 minutes.
 
 Shard stacks take their port slots from SHARD_SLOTS in tools/project.conf (10-15 by default), so a
@@ -36,8 +36,8 @@ Agents: a full run outlives a tool call. Start it detached and watch the log for
 
     setsid nohup ./tools/e2e-shard.py > TestResults/e2e-shard.log 2>&1 < /dev/null & disown
 
-Each shard is a whole stack: SQL Server, Azurite, the UI and the Functions container. Budget
-roughly 3 GB of RAM per shard — 6 shards is ~18 GB — and keep an eye on what else is running.
+Each shard is a whole stack: the Aspire host, its dashboard and the web app (no containers). Keep
+an eye on what else is running.
 """
 
 import argparse
@@ -451,7 +451,7 @@ def main():
 
     # A shard whose test process died (killed, out of memory) writes no .trx at all, so counting
     # only what the .trx files hold called that run green with nothing tested. A result count is
-    # no check either: the enumeration above includes Integration tests the run then filters out.
+    # no check either: a filter can leave the enumeration above larger than what the run runs.
     # So a shard is incomplete when it left no .trx, or exited nonzero with no failure to show.
     all_results, all_durations, incomplete = [], {}, []
     for i, (code, trx) in enumerate(outcomes):

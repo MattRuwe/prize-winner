@@ -2,8 +2,8 @@
 
 Owner: the product owner
 
-How a change moves from a worktree to production: branches, landing, shipping, migrations, rollout
-and rollback. The commands are in [`../WORKFLOW.md`](../WORKFLOW.md) and
+How a change moves from a worktree to production: branches, landing, shipping, rollout and
+rollback. The commands are in [`../WORKFLOW.md`](../WORKFLOW.md) and
 [`../dev/local-dev.md`](../dev/local-dev.md); the deploy checks are in
 [`../dev/deploy-and-migrations.md`](../dev/deploy-and-migrations.md). Who must approve each step is
 in [ai-agent-agreements.md](ai-agent-agreements.md).
@@ -39,7 +39,7 @@ primary clean; nothing is lost. Scratch files and screenshots go in the session 
 ### PR-DEL-02: Landing is not shipping
 
 **Principle.** `land` rebases the branch onto local `main`, runs build and unit tests again on top of
-it, fast-forwards local `main`, and deletes the worktree, branch and containers. It pushes nothing.
+it, fast-forwards local `main`, stops the stack, and deletes the worktree and branch. It pushes nothing.
 `ship` is the separate, deliberate push. Never chain them in one command.
 
 **Why.** A push to `main` is a production release. In the app this template came from, `land` once
@@ -87,23 +87,11 @@ work, then ship.
 
 ---
 
-### PR-DEL-05: A migration ships only after it has run against pre-migration rows
+### PR-DEL-05: A migration ships only after it has run against pre-migration rows (Retired)
 
-**Principle.** A push that adds an EF migration needs `ship --migration-verified`, which means the
-migration was applied to a database holding the rows from before it: a restored copy of production,
-or a hand-built table carrying both sides of every rename.
-
-**Why.** The unit suite uses an in-memory provider that ignores DDL, so an index SQL Server rejects
-passes thousands of tests and fails first in production. And a fresh seed never has the rows a data
-migration rewrites, so every `UPDATE` matches nothing and the migration proves only that it parses.
-In the app this template came from, a filtered index with `OR` (which SQL Server doesn't allow)
-passed 2,828 tests, and a key rename passed locally and hit `Msg 2601 duplicate key` in production.
-
-**Applied here.** `./tools/backup-prod.sh` restores production into this worktree's own SQL container,
-scrubbed (PR-SEC-13); then `./tools/run-dev.sh --skip-seed`. A health check of 200 means every
-migration applied. Check a fresh seed too (PR-DATA-11).
-
-**Discharges.** NF-DR-01.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
@@ -164,7 +152,7 @@ branch onto `main` afterward.
 
 ### PR-DEL-09: One commit per feature
 
-**Principle.** A feature's code, tests, review fixes, migrations, and spec and doc updates go in one
+**Principle.** A feature's code, tests, review fixes, and spec and doc updates go in one
 commit, so it lands, ships and reverts as one thing. Split only when a piece could really ship on its
 own or belongs to another area.
 
@@ -258,15 +246,15 @@ often fails only one function while the host looks healthy.
 
 ### PR-DEL-15: Cleanup is part of the work
 
-**Principle.** `land` and `abandon` delete the worktree, its branch and its containers. Stop a
-worktree's stack before removing the worktree.
+**Principle.** `land` and `abandon` stop the worktree's stack and delete the worktree and its branch.
+Stop a worktree's stack before removing the worktree.
 
-**Why.** The stop script lives inside the worktree and is the only thing that knows the container
-names and holds the port slot. Remove the folder first and the containers, the AppHost and the slot
-are orphaned.
+**Why.** The stop script lives inside the worktree and is the only thing that knows its processes and
+holds the port slot. Remove the folder first and the AppHost, its web app and the slot are orphaned.
 
-**Applied here.** Recovery: `docker rm -f pickaname-<name>-sql pickaname-<name>-storage` plus a
-targeted kill of that worktree's processes.
+**Applied here.** `worktree.sh land` and `abandon` run `run-dev.sh --stop` first. Recovery after
+the fact: a targeted kill of that worktree's processes (`/proc/PID/exe` and its path), never
+`pkill dotnet` (PR-OPS-02).
 
 **Discharges.** None.
 
@@ -275,9 +263,11 @@ targeted kill of that worktree's processes.
 ### PR-DEL-16: Rolling back is reactivating the previous revision
 
 **Principle.** A bad release is rolled back by sending traffic to the previous revision. That works
-because migrations only add (PR-DATA-09), so the old code runs against the new schema.
+because nothing is stored: the old code has no schema to disagree with. Like any deploy, it ends
+every live session (CAP-03-BR-10).
 
-**Why.** A rollback that needs a down-migration under pressure is a second risky release.
+**Why.** A rollback that needs anything more than a revision switch under pressure is a second risky
+release.
 
 **Applied here.** `az containerapp revision activate` and `ingress traffic set` on the previous
 revision; then fix forward in a new worktree.

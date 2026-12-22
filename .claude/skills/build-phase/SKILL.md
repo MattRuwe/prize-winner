@@ -41,14 +41,14 @@ follows "The Brief" in `docs/dev/agent-orchestration.md`. A one-file fix you can
   code. Assert the exact value.
 - **Prove a new test can fail**: put the old code back (or break the new code), watch it go red,
   restore.
-- Anything that depends on real SQL Server (unique keys, cascades, query translation, a migration)
-  gets an integration test class, run by name.
+- Anything that needs the real web host (middleware, endpoints, cookies) gets a
+  `WebApplicationFactory` test class in `tests/PickAName.Tests/Web/`; it runs with the unit tests.
 - Every user-facing surface gets E2E tests: the screen reaches the service, the value persists
   after a reload, the empty and refused states render.
 - A new rule the agent might skip under pressure becomes a guard test.
 - **While building, run only the tests for what changed** (PR-TEST-15):
-  `./tools/worktree.sh verify --unit "ClassName~<TheTests>|ClassName~<OtherTests>"`, and an
-  integration class only when you changed what it covers. No full unit run and no E2E yet: write
+  `./tools/worktree.sh verify --unit "ClassName~<TheTests>|ClassName~<OtherTests>"`. No full unit
+  run and no E2E yet: write
   the E2E tests, and leave running them for step 4.
 - Tick the plan's checklist as items finish, and set the phase's status to In progress. A builder
   ticks the items it finished in the worktree's copy of the plan; check each tick against the diff.
@@ -62,14 +62,14 @@ needed, and say so).
 ## 4. Check it yourself
 
 A builder's report is a claim. Read the whole `git diff`, then make **the final run**, once. It
-runs cheapest first and stops at the first failure: the build, every unit test (the gate), the
-phase's integration classes, then its E2E classes last.
+runs cheapest first and stops at the first failure: the build, every unit test (the gate), then
+the phase's E2E classes last.
 
 ```bash
-./tools/worktree.sh verify --integration "ClassName~<TheSqlTests>" --e2e "ClassName~<TheE2ETests>"
+./tools/worktree.sh verify --e2e "ClassName~<TheE2ETests>"
 ```
 
-Leave out `--integration` or `--e2e` when the phase has none. If the run may take more than ten
+Leave out `--e2e` when the phase has none. If the run may take more than ten
 minutes, launch it detached and watch the log: the agent's shell kills jobs after ten minutes.
 
 **When it fails**, fix it (or send it back to the builder) and rerun only what failed, plus the unit
@@ -81,13 +81,9 @@ tests for any code the fix touched. Don't repeat the whole run:
 ./tools/worktree.sh verify --no-unit --e2e "ClassName~<TheE2ETests>"               # an E2E failure fixed in markup or the test
 ```
 
-If the fix reached shared code (a base class, the DbContext, a fixture), run the gate again
+If the fix reached shared code (a base class, the session store, a fixture), run the gate again
 (`./tools/worktree.sh verify`). `land` reruns the whole unit gate after its rebase whenever the
 rebase brought in new commits; if nothing changed, the final run's pass stands.
-
-If the phase adds a migration that touches existing rows, prove it on a copy of production before
-ship: `./tools/backup-prod.sh` in this worktree, then start the stack on it with `--skip-seed`
-(`docs/dev/deploy-and-migrations.md`). Also check a fresh seed. Note the result on the item.
 
 ## 5. Write the lesson down now
 
@@ -99,10 +95,10 @@ this same commit. The `record-lesson` skill says where.
 The final run passed (or its failures were fixed and rerun), the diff is read, and the plan and
 spec status are current in the diff. Ask in a line or two:
 
-> Phase 2 of CAP-04 is built and verified (812 unit, 9 E2E, 3 integration pass). Plan view: <link>.
+> Phase 2 of CAP-04 is built and verified (812 unit, 9 E2E pass). Plan view: <link>.
 > Commit it?
 
-Commit only on a yes, one commit for the phase: code, tests, migration, spec and plan updates
+Commit only on a yes, one commit for the phase: code, tests, spec and plan updates
 together (`feat: CAP-04 Phase 2, <plain summary>`; a bug is `fix: <what users saw, now fixed>`).
 
 ```bash

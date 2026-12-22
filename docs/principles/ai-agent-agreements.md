@@ -86,7 +86,7 @@ already gave.
 **Why.** Asking for something already authorized costs the stakeholder's time and attention for
 nothing.
 
-**Applied here.** `./tools/worktree.sh up`, `verify`, reading a spec, running a targeted integration
+**Applied here.** `./tools/worktree.sh up`, `verify`, reading a spec, running a targeted test
 class: just do them.
 
 **Discharges.** None.
@@ -181,7 +181,7 @@ pick up from `git diff`.
 
 **Principle.** For a plan phase, a multi-file build, or an investigation across logs and data, the
 main agent writes briefs and sub-agents do the work: `builder` for code and tests in one worktree,
-`ops` for production and databases, `reviewer` for independent review, `Explore` for finding things.
+`ops` for production and telemetry, `reviewer` for independent review, `Explore` for finding things.
 A one-file fix or a single lookup stays in the main agent. The main agent keeps the conversation with
 the stakeholder, every approval, the plan, and the checking.
 
@@ -192,7 +192,7 @@ history, and nobody has to carry a handoff prompt between sessions.
 sub-agents, so work stays one level deep where the main agent can see it. Default sub-agents to Opus
 unless the stakeholder says otherwise for a job. One builder per worktree at a time; to build in
 parallel, give each its own worktree. Never use the Agent tool's `isolation: "worktree"`: it builds
-inside the primary checkout, where E2E finds the primary's stack and wipes its database, and it
+inside the primary checkout, where E2E finds the primary's stack and resets its live sessions, and it
 branches from `origin/main`, dropping unshipped local commits. Run agents in parallel only when the
 work is truly independent; a burst can hit the session rate limit and kill them mid-run.
 
@@ -340,7 +340,7 @@ ends, and the same mistake costs the same time again.
 
 **Applied here.** Every write-up has the same shape: the rule, the incident with real numbers, why it
 was hard to recognize, and how to diagnose it. Keep section names stable, so a code comment that says
-"see data-access.md, 'Transactions'" still resolves after an edit.
+"see local-dev.md, 'Slots: How Stacks Stay Apart'" still resolves after an edit.
 
 **Discharges.** None.
 

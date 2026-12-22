@@ -81,13 +81,13 @@ loosely can stop work it was never about. If a rule looks obsolete, say so.
 ## How Changes Get Made
 
 **Every change is made on its own branch, in its own git worktree, against its own Aspire stack.**
-Several agents can work this repo at once, and the primary checkout and its database are the two
-things they would otherwise fight over.
+Several agents can work this repo at once, and the primary checkout and its stack (with its live
+sessions) are the two things they would otherwise fight over.
 
 ```bash
 ./tools/worktree.sh new <name> --start   # branch + worktree off main, with its own stack
 ./tools/worktree.sh verify --unit "ClassName~SomeTests"   # while building: only what you changed
-./tools/worktree.sh verify --integration "ClassName~SomeSqlTests" --e2e "ClassName~SomeTests"
+./tools/worktree.sh verify --e2e "ClassName~SomeTests"
                                          # the final run: build, all unit tests (the gate), E2E last
 ./tools/worktree.sh land                 # rebase, re-verify if main moved, fast-forward local main, clean up
 ./tools/worktree.sh ship                 # push main: THIS DEPLOYS
@@ -97,17 +97,16 @@ things they would otherwise fight over.
    `./tools/worktree.sh new <name> --adopt` moves the work out and stashes the primary clean.
    Scratch files go in the session scratchpad. (Setting up a new project is the one exception.)
 2. **A worktree's stack belongs to that worktree.** Never run E2E against the primary's slot-0
-   stack: every test resets the database.
+   stack: every test resets its live sessions.
 3. **Only `main` is ever pushed.** Feature branches stay local.
 4. **Run targeted tests while building; run the full set once, at the end, with E2E last.** While
    iterating, run only the unit test classes for what you changed (`verify --unit`). No full unit
    run and no E2E until the final run. The final run is build + every unit test (the gate), then
-   the change's integration classes, then its E2E classes. A change with a user-facing surface adds
-   its E2E class; one that depends on real SQL Server adds its integration classes. When the final
+   the change's E2E classes. A change with a user-facing surface adds its E2E class. When the final
    run fails, fix it and rerun only what failed. PR-TEST-15 has the detail.
-5. **Landing is not shipping.** `land` never pushes. `ship` refuses a new migration without
-   `--migration-verified`, which means it ran against a copy of production's rows.
-6. **Cleanup is part of the work.** `land` and `abandon` delete the worktree, branch and containers.
+5. **Landing is not shipping.** `land` never pushes; `ship` pushes `main`, and a push to `main`
+   deploys. There is no database, so there are no migrations to prove before a ship.
+6. **Cleanup is part of the work.** `land` and `abandon` delete the worktree and branch and stop its stack.
 7. **Long jobs run detached.** The agent's shell kills a job after ten minutes. Start long runs with
    `setsid nohup ... & disown` and watch the log file.
 
@@ -128,12 +127,10 @@ orchestrate. **Never use the Agent tool's `isolation: "worktree"` here.**
 | [`docs/INDEX.md`](docs/INDEX.md) | What to work on next |
 | [`docs/dev/common-errors.md`](docs/dev/common-errors.md) | **When you hit an error, search this first** by the literal error text |
 | [`docs/dev/local-dev.md`](docs/dev/local-dev.md) | Stacks, worktrees, ports, WSL traps |
-| [`docs/dev/data-access.md`](docs/dev/data-access.md) | DbContext rules, migrations, data conventions |
-| [`docs/dev/authorization.md`](docs/dev/authorization.md) | Permissions, roles, the route snapshot |
 | [`docs/dev/ui-gotchas.md`](docs/dev/ui-gotchas.md) | Blazor Server and MudBlazor traps |
-| [`docs/dev/unit-tests.md`](docs/dev/unit-tests.md) | Assertions, fixtures, guard tests, integration tests |
-| [`docs/dev/e2e-tests.md`](docs/dev/e2e-tests.md) | Playwright against the stack, waits, the database reset |
-| [`docs/dev/deploy-and-migrations.md`](docs/dev/deploy-and-migrations.md) | CI/CD, migrations on production data, checking the revision |
+| [`docs/dev/unit-tests.md`](docs/dev/unit-tests.md) | Assertions, fixtures, guard tests, web host tests |
+| [`docs/dev/e2e-tests.md`](docs/dev/e2e-tests.md) | Playwright against the stack, waits, the session reset |
+| [`docs/dev/deploy-and-migrations.md`](docs/dev/deploy-and-migrations.md) | CI/CD, deploys, checking the revision |
 | [`docs/dev/production-logs.md`](docs/dev/production-logs.md) | Which telemetry table answers which question |
 | [`docs/dev/agent-orchestration.md`](docs/dev/agent-orchestration.md) | Sub-agents, briefs, checking their work |
 | [`docs/dev/plan-view.md`](docs/dev/plan-view.md) | Publishing and updating the plan view, the stakeholder's live copy of a plan |
@@ -150,21 +147,21 @@ All .NET 10.
 | Layer | Technology |
 |-------|------------|
 | UI | Blazor Server with MudBlazor; pages call services directly over the circuit, no separate API layer |
-| Data | EF Core on SQL Server (Azure SQL in production), one `DbContext` per operation through `IDbContextFactory` |
-| Identity | ASP.NET Core Identity, permission-based authorization |
-| Local dev | .NET Aspire: the UI plus SQL Server and Azurite containers, one stack per worktree |
+| Data | None stored. Live sessions are held in the web app's memory and end when it restarts (CAP-03-DEC-09); the web app runs as exactly one replica |
+| Identity | No accounts or sign-in. The browser that creates a session is its host, recognized by a random credential in an HttpOnly cookie (CAP-03) |
+| Local dev | .NET Aspire: the web app (no containers), one stack per worktree |
 | Hosting | Azure Container Apps from Bicep (`infra/`), deployed by GitHub Actions on push to `main` |
 | Telemetry | OpenTelemetry to the Aspire dashboard locally, Application Insights in production |
-| Tests | MSTest; Testcontainers for real SQL Server; Playwright for E2E against an Aspire stack |
+| Tests | MSTest, with `WebApplicationFactory` for the web host in process; Playwright for E2E against an Aspire stack |
 
 | Project | Holds |
 |---------|-------|
 | `src/PickAName.AppHost` | The Aspire app model |
 | `src/PickAName.ServiceDefaults` | Telemetry, health checks, `/health/version` |
-| `src/PickAName.Shared` | DTOs, constants, permission keys |
-| `src/PickAName.Core` | Domain services, the `DbContext`, migrations, seeding. A service lives here unless it needs the web. |
-| `src/PickAName.UI` | The Blazor Server app, Identity, and the services that need the web |
-| `tests/PickAName.Tests` | Unit tests, guard tests in `Architecture/`, integration tests in `Integration/` |
+| `src/PickAName.Shared` | DTOs and constants (empty for now) |
+| `src/PickAName.Core` | Domain services and the in-memory state they keep. A service lives here unless it needs the web. |
+| `src/PickAName.UI` | The Blazor Server app and the services that need the web (the host cookie, circuits) |
+| `tests/PickAName.Tests` | Unit tests, guard tests in `Architecture/`, in-process web host tests in `Web/` |
 | `tests/PickAName.E2ETests` | Playwright E2E tests and page objects |
 
 ---
@@ -185,5 +182,5 @@ is broken, say it's broken. Use US spelling, including in file names.
 Save "X, not Y" for the line that carries the point; a contrast on every line stops landing.
 
 Commit messages: `feat: CAP-NN Phase N, <what users get>`, `fix: <what users saw, now fixed>`,
-`docs: ...`, `chore: ...`. One commit per phase or fix: code, tests, migration, and spec and plan
-updates together.
+`docs: ...`, `chore: ...`. One commit per phase or fix: code, tests, and spec and plan updates
+together.

@@ -4,8 +4,7 @@
 > to the cause and the guide that explains it. Add a row whenever a new error costs real time to
 > place (PR-AI-19).
 
-Guides: [data-access](data-access.md), [authorization](authorization.md),
-[unit-tests](unit-tests.md), [e2e-tests](e2e-tests.md), [ui-gotchas](ui-gotchas.md),
+Guides: [unit-tests](unit-tests.md), [e2e-tests](e2e-tests.md), [ui-gotchas](ui-gotchas.md),
 [local-dev](local-dev.md), [deploy-and-migrations](deploy-and-migrations.md),
 [production-logs](production-logs.md).
 
@@ -15,12 +14,9 @@ Guides: [data-access](data-access.md), [authorization](authorization.md),
 |--------------|-------|------|
 | `MSB3021` "Unable to copy file … path is too long", naming `bin/Debug/net10.0/bin/Debug/net10.0/…` | The web SDK's `**\*.json` glob copies earlier build output into itself, one level per build | local-dev: Build Output That Globs Itself (don't remove `Directory.Build.targets`) |
 | `CS2012` cannot open … for writing, a DLL locked | A lingering process holds the file | local-dev; restart the stack with `worktree.sh down` / `up` |
-| The app builds and tests pass, but the stack never listens; Aspire says it started | A singleton consumes a scoped service and fails container validation | authorization: Traps Already Paid For |
+| The app builds and tests pass, but the stack never listens; Aspire says it started | A singleton consumes a scoped service and fails container validation | The startup log in the Aspire dashboard (resource `ui`) names the service; make the lifetimes agree |
 | `UriFormatException` at startup | A configuration value that should be a URL isn't | deploy-and-migrations: Health Endpoints |
-| UI exits **134** on startup after a seed log line, `Msg 2601` duplicate key | A seeder guards on a different column than the unique index, over existing data | data-access: Migrations and Seeding |
 | Cloudflare error 525 (SSL handshake failed) on every page right after `azure-bootstrap.sh --infra`, and `az containerapp hostname list` is empty | The redeploy removed custom domains that `infra/main.bicep` did not declare | infra/SETUP.md: Changing the Infrastructure. Re-add with `az containerapp hostname add` and `bind --certificate`, then declare them in `webCustomDomains` |
-| UI shows `Finished`, exit 134, after `Execution Timeout Expired` on a seed write, and the port hangs | A fresh stack's first start died mid-seed | local-dev: WSL2 Traps; start `ui` again from the dashboard |
-| The worker logs `Name or service not known (storage.dev.internal:10001)`, and `docker ps` shows the SQL and storage containers up with no ports | Another stack's containers hold the same ports | local-dev: Bugs Only Many Agents Find |
 | CI fails with `NETSDK1147` "workloads must be installed: maui-android" | CI built something that includes the mobile project | delivery principle PR-DEL-10 |
 | A deploy never happened, or a commit that passed yesterday fails today at the security scan | A High or Critical advisory in the CI filter | deploy-and-migrations: When a Push Never Deployed |
 
@@ -42,30 +38,22 @@ Guides: [data-access](data-access.md), [authorization](authorization.md),
 | A file-picker button ripples but no chooser opens (iPhone only), and nothing is logged | The picker was opened through a server round trip, outside the gesture | ui-gotchas: Open the picker from a `<label>` |
 | Someone reports "I tapped it and nothing happened", and there's **no server log of the request** | A client-side refusal rendered off-screen | ui principle PR-UI-03 |
 
-## Data and EF Core
+## Time and Telemetry
 
 | What you see | Cause | Read |
 |--------------|-------|------|
-| `A second operation was started on this context instance`, or every button stops responding (often on phones) | Two operations shared one circuit's context and the exception killed the circuit | data-access: One Context per Operation |
-| A service writes a field and it isn't there afterward; no error, and the unit test passes | The method changed an entity its caller loaded, then saved its own context | data-access: A save that persists nothing |
-| A query passes every unit test and throws `could not be translated` in production | It ordered after projecting | data-access: Queries That Ship |
-| A value like 0.0123 reads back as 0.01 | A decimal without enough scale | data-access: Decimals |
-| `The configured execution strategy … does not support user-initiated transactions` | `BeginTransaction` with retry on | data-access: Transactions |
-| Something flips to Overdue 5 to 6 hours early, or a date default is a day off in the evening | `DateTime.Today` or `ToLocalTime()` on a UTC server | data-access: Time |
-| An activity event's properties read `System.Collections.Generic.Dictionary`2[…]` | A structured value in a log scope | data-access: Telemetry Values Must Be Scalars |
-| A new column is right on a restored copy and wrong on a fresh database | The backfill ran before the seed | data-access: Migrations and Seeding |
+| A deadline moves when the clock changes, or a date is a day off in the evening | The wall clock (`DateTime.Now`, `ToLocalTime()`) instead of `TimeProvider` | data principle PR-DATA-07 |
+| An activity event's properties read `System.Collections.Generic.Dictionary`2[…]` | A structured value in a log scope | `src/PickAName.Core/Telemetry/UserActivity.cs`: pass a list of scalar pairs |
 
 ## Tests
 
 | What you see | Cause | Read |
 |--------------|-------|------|
-| A unit test seeds rows and the service returns none, no error | A required foreign key points at a missing row, and in-memory `.Include()` drops it | unit-tests: Fixtures That Make a Test Lie |
 | A test passes but the code it covers is wrong | The assertion can't fail | unit-tests: Assert the Value, Not That It Ran |
 | A restored file still fails its tests "for no reason" | MSBuild kept the old DLL because the restored file looked older | unit-tests: Prove the Test Can Fail (`touch` it) |
-| An integration class runs zero tests | The run's filter excludes `TestCategory=Integration` (the gate's filter does); use `verify --integration "ClassName~X"` | unit-tests: Running Them |
 | `MSB3552` resource file not found, or MSBuild sees folders named `bin\Debug` | A Windows-side tool created literal `bin\Debug` directories inside WSL; delete them (`find . -name 'bin\\Debug' -type d -exec rm -rf {} +`) | local-dev |
-| Every E2E test fails in `TestInitialize` with `The DELETE statement conflicted with the REFERENCE constraint "FK_…"` | A table is missing from the reset's delete list | e2e-tests: The Reset Must Know About Every Table |
-| A whole area of E2E waits for something that never renders, and the reset logged a seed warning | The reset removed rows a seeded account needs | e2e-tests: The Reset Must Know About Every Table |
+| Every E2E test fails in `TestInitialize` with "Reset failed" or "Could not reach …/api/test/reset-sessions" | The stack is down, or the reset endpoint threw | e2e-tests: The Reset Clears the Session Store |
+| One E2E test sees a session another test created | Something kept in memory isn't cleared by the reset | e2e-tests: The Reset Clears the Session Store |
 | An E2E test fails in the suite and passes alone | A missing wait | e2e-tests: Flakiness Is a Missing Wait |
 | A new E2E test reads a value one step stale under load | It read after an action instead of expecting | e2e-tests: Writing a Test That Won't Race |
 | A locator matches, then stops matching at any timeout, often `input[value='…']` | It matched an HTML attribute only the prerender carries | e2e-tests: Writing a Test That Won't Race |
@@ -81,7 +69,7 @@ Guides: [data-access](data-access.md), [authorization](authorization.md),
 
 | What you see | Cause | Read |
 |--------------|-------|------|
-| A sub-agent's edit landed in the primary checkout, or its E2E reset the developer's database | Its shell didn't keep `cd`, or `isolation: "worktree"` put it inside the primary | agent-orchestration; PR-AI-22 |
+| A sub-agent's edit landed in the primary checkout, or its E2E reset the developer's live sessions | Its shell didn't keep `cd`, or `isolation: "worktree"` put it inside the primary | agent-orchestration; PR-AI-22 |
 | `main could not be fast-forwarded` on land, or `untracked working tree files would be overwritten` | The primary checkout has uncommitted work on a file the branch changes | delivery principle PR-DEL-02 |
 | Commits vanish from `main` after a land | Something rebased off `origin/main` while local `main` was ahead | delivery principle PR-DEL-02 |
 | Work reached production nobody meant to release | Land and ship were chained, or something else had landed | delivery principles PR-DEL-02, PR-DEL-04 |
@@ -90,8 +78,6 @@ Guides: [data-access](data-access.md), [authorization](authorization.md),
 | A `while pgrep -f <name>` loop never ends | The loop matched itself | local-dev: Watching a Process |
 | `pgrep testhost` returns nothing while tests run | Every .NET process is named `dotnet` | local-dev: Watching a Process |
 | A stopped worktree has a stack again, or restarts on different ports | The supervisor outlived the stop, or the slot lock leaked into a child | local-dev: Bugs Only Many Agents Find |
-| A `pickaname-*-sql` or `-storage` container survives its worktree | The worktree was deleted before its stack was stopped | delivery principle PR-DEL-15 |
-| Hand-entered local data is gone after a restart | `down` and `--stop` remove the SQL container, which has no volume | local-dev |
 | `verify --e2e` sits on "An instance for this worktree is already running or starting; waiting on it" after restarting a stale stack, with nothing running | The stale stack's stop returned while its processes still held the slot lock (fixed: `ensure_stack` waits up to `STOP_TIMEOUT` for the old stack to let go, then says so). If it still says the old stack holds the slot: `./tools/worktree.sh down`, then run again | `tools/test-worktree.sh` |
 | A long command or the E2E suite dies at ten minutes with no summary | The agent's shell timeout | AI principle PR-AI-15: run it detached |
 | "Connection reset" on the UI port from the Windows browser, while the app is fine inside WSL | A stale `netsh portproxy` rule squats the port | local-dev: WSL2 Traps |
@@ -101,17 +87,13 @@ Guides: [data-access](data-access.md), [authorization](authorization.md),
 
 | What you see | Cause | Read |
 |--------------|-------|------|
-| The deploy fails on "Revision did not reach Running state", but the site is fine | The new revision crash-looped, usually on a migration, and the old one kept serving | deploy-and-migrations |
-| Container exit code **139** right after `Applying migration` | A segfault out of a failed startup; the real error is in the console log | deploy-and-migrations; production-logs |
-| A data migration passes locally and throws `Msg 2601 ... duplicate key` in production | It was tested on a fresh database | deploy-and-migrations; PR-DATA-10 |
-| A rename in a migration collides even though the migration deletes the duplicate afterward | The unique index is enforced per statement | PR-DATA-10 |
-| `Msg 156` near `OR` on `CREATE INDEX` | SQL Server filtered indexes don't allow `OR` | deploy-and-migrations |
-| `Msg 1934 … SET options have incorrect settings: 'QUOTED_IDENTIFIER'` from `sqlcmd` | A filtered index, and `sqlcmd -Q` defaults the option off | deploy-and-migrations (pass `-I`) |
+| The deploy fails on "Revision did not reach Running state", but the site is fine | The new revision crash-looped on a startup exception, and the old one kept serving | deploy-and-migrations |
+| Container exit code **139** during startup | A segfault out of a failed startup; the real error is in the console log | deploy-and-migrations; production-logs |
 | A green deploy, and the old code is still running | The workflow trusted the update, not the revision | deploy-and-migrations; PR-DEL-06 |
 | Deploy jobs show **cancelled** with no steps, about 15 minutes after they started | GitHub never assigned a runner | deploy-and-migrations; `gh run rerun <id> --failed` |
 | A telemetry query for users returns **1** at any traffic level | `AppRequests.UserId` is always empty; identity is on `UserActivity` events | production-logs |
 | A two-day App Insights query returns an hour's rows | `az monitor app-insights query` defaults to the last hour | production-logs (`--offset`) |
-| Startup output (migrations, seeding) isn't in Application Insights | It's logged before the exporter attaches | production-logs: Which Table Answers Which Question |
+| Startup output isn't in Application Insights | It's logged before the exporter attaches | production-logs: Which Table Answers Which Question |
 | A credential works on one host and fails as "invalid username" on another | A second copy of the secret with an invisible character | ops principle PR-OPS-05 |
 | Nobody can sign up, nothing in the logs, and the bot-check widget says it can't connect | The hostname isn't on the bot-check service's allowed hosts | security principle PR-SEC-11 |
 | A webhook from a provider at night never arrived, and nothing was logged | The app was scaled to zero and its cold start outlasted the webhook timeout | integration principle PR-INT-07 |

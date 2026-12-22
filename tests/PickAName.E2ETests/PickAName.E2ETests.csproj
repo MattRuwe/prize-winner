@@ -3,8 +3,8 @@
   <!--
     End-to-end tests: Playwright drives a running stack. They prove what unit tests cannot see: the
     screen reaches the service, the value survives a reload, and the empty and refused states
-    render. They need a running stack (`./tools/worktree.sh up`), and they wipe its database before
-    every test, which is why no agent runs them against the primary checkout's stack.
+    render. They need a running stack (`./tools/worktree.sh up`), and they clear its live sessions
+    before every test, which is why no agent runs them against the primary checkout's stack.
     See this folder's CLAUDE.md.
   -->
   <PropertyGroup>

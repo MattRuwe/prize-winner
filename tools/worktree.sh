@@ -3,15 +3,14 @@
 # Worktree lifecycle: the way changes get made in this repo.
 #
 # Every change is built on its own branch in its own git worktree, with its own dedicated Aspire
-# stack (SQL Server + Azurite + web app [+ Functions]). Nothing is shared between worktrees, so
-# several agents can work the same codebase at once without resetting each other's database or
+# stack (the web app; no containers, nothing is stored). Nothing is shared between worktrees, so
+# several agents can work the same codebase at once without resetting each other's sessions or
 # fighting over ports.
 #
 # Usage:
 #   ./tools/worktree.sh new <name> [options]   Branch + worktree off main
-#   ./tools/worktree.sh up [--skip-seed]       Start this worktree's dedicated stack (--skip-seed:
-#                                              restart it without dev seed data, for a prod copy)
-#   ./tools/worktree.sh down                   Stop this worktree's stack (destroys its local data)
+#   ./tools/worktree.sh up                     Start this worktree's dedicated stack
+#   ./tools/worktree.sh down                   Stop this worktree's stack (ends its live sessions)
 #   ./tools/worktree.sh list                   Every worktree and its stack
 #   ./tools/worktree.sh verify [options]       Build + unit tests: the gate (see below). With --unit,
 #                                              build + only the named unit tests: the inner loop
@@ -28,41 +27,29 @@
 #   --unit <filter>         Run only the unit tests the filter names instead of all of them, e.g.
 #                           --unit "ClassName~InvoiceServiceTests". For the inner loop while
 #                           building; the full unit run is the gate, run once at the end.
-#   --no-unit               Skip the unit tests: rerun only the --integration or --e2e classes that
-#                           failed in the final run, after a fix the unit tests don't cover.
+#   --no-unit               Skip the unit tests: rerun only the --e2e classes that failed in the
+#                           final run, after a fix the unit tests don't cover.
 #   --e2e <filter>          Also run targeted E2E against this worktree's own stack, e.g.
 #                           --e2e "ClassName~SignInTests". Restarts the stack first if any source
 #                           file is newer than it.
 #   --e2e-all               Also run the whole E2E suite against this worktree's stack (one stack
 #                           runs one test at a time; ./tools/e2e-shard.py is the fast way)
-#   --integration <filter>  Also run the named SQL integration test classes (Testcontainers; needs
-#                           only Docker), e.g. --integration "ClassName~OrderSqlIntegrationTests".
-#                           A filter is required: an unfiltered integration run is never what you
-#                           want from the gate.
 #
 # land options:
 #   --keep           Merge, but leave the worktree and its stack in place
 #   --no-verify      Skip the post-rebase build + unit run (you have a reason). Land skips it on
 #                    its own when the rebased commit is exactly the code the last full gate passed.
 #
-# ship options:
-#   --migration-verified   Required when the push carries a new EF migration. Says you have
-#                          applied it to a database holding the PRE-migration rows, not just a
-#                          freshly seeded one. See the note below.
-#
 # The rules this enforces:
 #   - Work never happens in the primary checkout; that stays on main.
 #   - A worktree's Aspire stack belongs to that worktree alone (run-dev.sh claims the port slot with
-#     flock, and names its containers after the worktree).
+#     flock).
 #   - Only main is ever pushed to origin. Feature branches stay local, always.
-#   - A landed worktree is deleted, along with its branch and its containers.
+#   - A landed worktree is deleted, along with its branch and its stack.
 #   - Landing is not shipping. A push to main auto-deploys to production
 #     (.github/workflows/deploy-prod.yml), so the push is its own deliberate act. In TurfHand, land
 #     used to push by default; a migration that passed every test on a fresh seed went out with it
 #     and crash-looped in production on a duplicate key. Fifty minutes later land stopped pushing.
-#   - A push carrying a new migration needs --migration-verified. A data migration tested only on a
-#     freshly seeded database proves nothing: the rows it rewrites do not exist there, so every
-#     UPDATE matches nothing and every collision the real data would hit stays invisible.
 
 set -uo pipefail
 
@@ -93,7 +80,7 @@ PROJECT_CONF="$PRIMARY/tools/project.conf"
 # shellcheck source=tools/project.conf
 [ -f "$PROJECT_CONF" ] && . "$PROJECT_CONF"
 
-MAX_WORKTREES="${PICKANAME_MAX_WORKTREES:-${MAX_WORKTREES:-6}}"   # each stack is ~3 GB of RAM
+MAX_WORKTREES="${PICKANAME_MAX_WORKTREES:-${MAX_WORKTREES:-6}}"   # each stack is ~1 GB of RAM
 STACK_SOFT_LIMIT=4                                                 # warn past this many *running* stacks
 START_TIMEOUT=2100                                                 # a fresh worktree builds everything first
 STOP_TIMEOUT=120                                                   # an old stack stopped for a restart has this long to let go
@@ -180,7 +167,7 @@ slot_owner() {
 
 # This worktree's UI URL, but only when the stack answering it is this worktree's. Prints nothing
 # otherwise. A recorded URL that answers its health check is not proof: when another worktree has
-# since taken the slot, the URL answers for THAT stack, and E2E aimed there wipes its database.
+# since taken the slot, the URL answers for THAT stack, and E2E aimed there resets its sessions.
 own_stack_url() {
     local wt="$1" url
     url="$(instance_url "$wt")"
@@ -282,9 +269,8 @@ current_branch() { git -C "$HERE" symbolic-ref --quiet --short HEAD 2>/dev/null;
 
 # ------------------------------------------------------------------------ start
 
-# start_stack <worktree> [run-dev.sh args...]. With args (up --skip-seed), the stack is (re)started
-# with them even when one is already up: run-dev.sh stops this worktree's own processes first and
-# keeps its containers, so the database survives the restart.
+# start_stack <worktree> [run-dev.sh args...]. With args, the stack is (re)started with them even
+# when one is already up: run-dev.sh stops this worktree's own processes first. `up` passes none.
 start_stack() {
     # Declared separately, not chained on one `local` line: under `set -u` bash does not let a later
     # assignment in the same `local` statement read an earlier one, so `marker="$wt/..."` died with
@@ -297,7 +283,7 @@ start_stack() {
 
     local url; url="$(own_stack_url "$wt")"
     if [ -n "$url" ] && [ "${#restart_args[@]}" -gt 0 ]; then
-        info "Restarting this worktree's stack with ${restart_args[*]} (its containers and database stay)..."
+        info "Restarting this worktree's stack with ${restart_args[*]}..."
         url=""
     elif [ -n "$url" ]; then
         ok "Stack already up: $url"
@@ -318,7 +304,7 @@ start_stack() {
     # A recorded URL that does not answer means one of two very different things, and starting a
     # second run-dev.sh is wrong for both. If an instance is already up (mid-build, or wedged) the
     # second one cannot have the port block (its predecessor holds the flock), so it lands on a
-    # *different* slot while both fight over the same container names. If nothing is running, the
+    # *different* slot while both write the same instance file. If nothing is running, the
     # file is just the record of a stopped stack and starting is exactly right.
     local already=false
     if [ "${#restart_args[@]}" -eq 0 ] && stack_starting_or_running "$wt"; then already=true; fi
@@ -328,7 +314,7 @@ start_stack() {
     else
         local running; running="$(running_stacks)"
         if [ "$running" -ge "$STACK_SOFT_LIMIT" ]; then
-            warn "$running stacks are already running (~3 GB each). Watch your memory."
+            warn "$running stacks are already running (~1 GB each). Watch your memory."
         fi
 
         info "Starting this worktree's dedicated stack (first start builds everything)..."
@@ -442,7 +428,7 @@ cmd_new() {
     esac
 
     local count; count="$(managed_worktrees | wc -l)"
-    [ "$count" -ge "$MAX_WORKTREES" ] && die "$count worktrees already exist (cap $MAX_WORKTREES, ~3 GB per running stack).
+    [ "$count" -ge "$MAX_WORKTREES" ] && die "$count worktrees already exist (cap $MAX_WORKTREES, ~1 GB per running stack).
        Land or abandon one first: ./tools/worktree.sh list"
 
     local wt; wt="$(wt_dir_for "$name")"
@@ -511,15 +497,8 @@ cmd_new() {
 
 cmd_up() {
     require_linked
-    local args=()
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --skip-seed) args+=(--skip-seed) ;;
-            *) die "unknown option for up: $1" ;;
-        esac
-        shift
-    done
-    start_stack "$HERE" "${args[@]}"
+    [ $# -eq 0 ] || die "unknown option for up: $1"
+    start_stack "$HERE"
 }
 
 cmd_down() {
@@ -549,7 +528,7 @@ cmd_list() {
         printf "%-34s %-24s %-7s %-40s %s\n" "$name" "$branch" "$ahead" "$stack" "$state"
     done < <(git -C "$PRIMARY" worktree list --porcelain | awk '/^worktree /{print $2}')
     say ""
-    say "${C_DIM}cap: $MAX_WORKTREES feature worktrees; each running stack is ~3 GB${C_OFF}"
+    say "${C_DIM}cap: $MAX_WORKTREES feature worktrees; each running stack is ~1 GB${C_OFF}"
 }
 
 # The gate's stamp: the tree that last passed build + every unit test in this worktree, as git would
@@ -571,7 +550,7 @@ already_verified() {
 }
 
 run_verify() {
-    local e2e_filter="$1" e2e_all="$2" integration_filter="${3:-}" unit="${4:-all}"
+    local e2e_filter="$1" e2e_all="$2" unit="${3:-all}"
 
     # Taken before the build, so an edit made while the tests run isn't stamped as verified.
     local tree=""
@@ -580,29 +559,20 @@ run_verify() {
     info "[1/2] Building $CI_SOLUTION..."
     ( cd "$HERE" && dotnet build "$CI_SOLUTION" --nologo -v minimal ) || return 1
 
-    # Integration tests are excluded here by category: they start SQL Server containers and are run
-    # by name (--integration) for the classes a change touches, never as part of the default gate.
-    # Then the cheap-to-expensive order: unit, integration, E2E last.
+    # The cheap-to-expensive order: unit, then E2E last.
     case "$unit" in
         all)
             info "[2/2] Running unit tests..."
-            ( cd "$HERE" && dotnet test "$UNIT_TESTS" --no-build --nologo -v minimal \
-                --filter "TestCategory!=Integration" ) || return 1
+            ( cd "$HERE" && dotnet test "$UNIT_TESTS" --no-build --nologo -v minimal ) || return 1
             [ -n "$tree" ] && echo "$tree" > "$(verified_stamp)" ;;
         none)
             warn "[2/2] Skipping the unit tests (--no-unit). This is not the gate." ;;
         *)
             info "[2/2] Running the named unit tests ($unit)..."
             ( cd "$HERE" && dotnet test "$UNIT_TESTS" --no-build --nologo -v minimal \
-                --filter "TestCategory!=Integration&($unit)" ) || return 1
+                --filter "$unit" ) || return 1
             warn "Only the named unit tests ran. This is not the gate." ;;
     esac
-
-    if [ -n "$integration_filter" ]; then
-        info "SQL integration tests ($integration_filter)..."
-        ( cd "$HERE" && dotnet test "$UNIT_TESTS" --no-build --nologo -v minimal \
-            --filter "TestCategory=Integration&($integration_filter)" ) || return 1
-    fi
 
     if [ -n "$e2e_filter" ] || [ "$e2e_all" = true ]; then
         ensure_stack || return 1
@@ -621,7 +591,7 @@ run_verify() {
 
 cmd_verify() {
     require_linked
-    local e2e_filter="" e2e_all=false integration_filter="" unit=all
+    local e2e_filter="" e2e_all=false unit=all
     while [ $# -gt 0 ]; do
         case "$1" in
             --unit)        shift; [ "$unit" = all ] || die "use --unit or --no-unit, not both."
@@ -630,15 +600,14 @@ cmd_verify() {
             --no-unit)     [ "$unit" = all ] || die "use --unit or --no-unit, not both."; unit=none ;;
             --e2e)         shift; e2e_filter="${1:-}"; [ -n "$e2e_filter" ] || die "--e2e needs a filter expression." ;;
             --e2e-all)     e2e_all=true ;;
-            --integration) shift; integration_filter="${1:-}"; [ -n "$integration_filter" ] || die "--integration needs a filter expression, e.g. \"ClassName~FooSqlIntegrationTests\"." ;;
             *)             die "unknown option for verify: $1" ;;
         esac
         shift
     done
-    if [ "$unit" = none ] && [ -z "$integration_filter" ] && [ -z "$e2e_filter" ] && [ "$e2e_all" = false ]; then
-        die "--no-unit runs nothing but the build without --integration or --e2e."
+    if [ "$unit" = none ] && [ -z "$e2e_filter" ] && [ "$e2e_all" = false ]; then
+        die "--no-unit runs nothing but the build without --e2e."
     fi
-    run_verify "$e2e_filter" "$e2e_all" "$integration_filter" "$unit" || die "verification failed. Nothing was merged."
+    run_verify "$e2e_filter" "$e2e_all" "$unit" || die "verification failed. Nothing was merged."
     if [ "$unit" = all ]; then ok "Verified."; else ok "The named tests passed (not the full gate)."; fi
 }
 
@@ -731,7 +700,7 @@ $(echo "$collisions" | sed 's/^/       /')
     git -C "$PRIMARY" worktree prune
 
     ok "Landed '$branch' on main."
-    say "${C_DIM}  worktree removed, branch deleted, containers gone${C_OFF}"
+    say "${C_DIM}  worktree removed, branch deleted, stack stopped${C_OFF}"
     say "${C_DIM}  this directory no longer exists: cd $PRIMARY${C_OFF}"
     say ""
     say "${C_YELLOW}  main is ahead of origin and nothing has deployed.${C_OFF}"
@@ -740,34 +709,6 @@ $(echo "$collisions" | sed 's/^/       /')
 
 # The range ship would push: origin/main..main, or all of main on a first push.
 ship_range() { if has_origin_main "$PRIMARY"; then echo "origin/main..main"; else echo "main"; fi; }
-
-# Refuses a push that carries a new EF migration unless the caller says they have applied it to a
-# database holding the pre-migration rows. Prints what it found so the refusal names the file rather
-# than the rule.
-assert_migrations_verified() {
-    local acknowledged="$1"
-    [ "$acknowledged" = true ] && return 0
-
-    local added
-    added="$(git -C "$PRIMARY" log --format= --name-only --diff-filter=A "$(ship_range)" \
-             -- 'src/*/Migrations/*.cs' 2>/dev/null \
-             | grep -v -e 'ModelSnapshot\.cs$' -e '\.Designer\.cs$' -e '^$' | sort -u || true)"
-    [ -n "$added" ] || return 0
-
-    warn "This push adds a migration:"
-    say "$(echo "$added" | sed 's/^/       /')"
-    say ""
-    say "       A migration is not tested until it has run against data shaped like"
-    say "       production's. A freshly seeded database does not carry the rows a data"
-    say "       migration rewrites, so its UPDATEs match nothing and it passes for the"
-    say "       wrong reason. Apply it to a copy of the pre-migration data:"
-    say ""
-    say "${C_DIM}         ./tools/backup-prod.sh           # read-only export, imports into this checkout's SQL${C_OFF}"
-    say "${C_DIM}         ./tools/run-dev.sh --skip-seed   # let it migrate that data${C_OFF}"
-    say ""
-    say "       Then re-run with --migration-verified."
-    return 1
-}
 
 # True when the range touches a path deploy-prod.yml deploys on. The paths come from the workflow's
 # own on.push.paths (read by require-current-commit.sh), so this list can't drift from the filter:
@@ -787,14 +728,7 @@ push_deploys() {
 }
 
 cmd_ship() {
-    local migration_verified=false
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --migration-verified) migration_verified=true ;;
-            *) die "unknown option for ship: $1" ;;
-        esac
-        shift
-    done
+    [ $# -eq 0 ] || die "unknown option for ship: $1"
 
     has_origin || die "there is no origin remote to ship to. Add the GitHub remote first."
     local primary_branch; primary_branch="$(git -C "$PRIMARY" symbolic-ref --quiet --short HEAD)"
@@ -813,14 +747,13 @@ cmd_ship() {
 
     # Ship pushes main, so it carries everything ANY agent has landed since the last ship, not just
     # this session's work. Read the list. In TurfHand a ship chained after a failed land tried to
-    # push another agent's finished phase, migration and all.
+    # push another agent's finished phase.
     if [ "$deploys" = true ]; then
         info "Shipping $ahead commit(s) to origin/main. This DEPLOYS to production:"
     else
         info "Shipping $ahead commit(s) to origin/main (no deploying paths touched):"
     fi
     say "$(git -C "$PRIMARY" log --format='%h %an  %s' "$range" | sed 's/^/       /')"
-    assert_migrations_verified "$migration_verified" || die "nothing was pushed."
 
     git -C "$PRIMARY" push origin main || die "push failed."
 

@@ -72,13 +72,13 @@ code as it stands then (Phase 7 reviewer prompt).
 Needs: {{nothing / Phase N's X}}.
 
 - [ ] {{Unit of work, naming files with file:line, citing CAP-NN-BR-YY}}
-- [ ] Test data reset: {{new tables added to TestDataReset, or "no new tables"}}
+- [ ] Test data reset: {{new in-memory state cleared by /api/test/reset-sessions, or "nothing new"}}
 
 **Unit tests** (expected values from the spec or hand arithmetic, never from running the code):
 - [ ] `{{TestClass}}.AC_{{NN}}_{{YY}}_{{WhatItProves}}` — AC-{{NN}}-{{YY}}
 
-**Integration tests** (real SQL Server; for anything the in-memory provider can't check):
-- [ ] `{{TestClass}}` — {{what it proves}}, or "None: {{one-sentence reason}}"
+**Integration tests:**
+- [ ] None: nothing is stored and nothing needs Docker (in-process web host tests run with the unit tests).
 
 **End-to-end tests:**
 - [ ] `{{TestClass}}.AC_{{NN}}_{{YY}}_{{WhatItProves}}` — AC-{{NN}}-{{YY}}, or "None: {{one-sentence reason}}"

@@ -1,7 +1,7 @@
 namespace PickAName.E2ETests.Fixtures;
 
 /// <summary>
-/// Every E2E test class derives from this. Each test gets a reset database, a fresh browser
+/// Every E2E test class derives from this. Each test gets a reset stack, a fresh browser
 /// context, and console output from the page in the test log.
 /// </summary>
 public abstract class PlaywrightTestBase
@@ -17,7 +17,7 @@ public abstract class PlaywrightTestBase
     [TestInitialize]
     public async Task InitializeAsync()
     {
-        await DatabaseHelper.ResetAsync();
+        await StackReset.ResetAsync();
 
         // Every state change in Blazor Server is a round trip over the circuit's WebSocket, which
         // Playwright cannot see, and the suite often runs several stacks on one machine. Five

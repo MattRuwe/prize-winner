@@ -53,7 +53,7 @@ refuses to run twice on a project that is already set up.
 
 ```bash
 dotnet build <Name>.CI.slnf
-dotnet test <Name>.CI.slnf --filter "TestCategory!=Integration"
+dotnet test <Name>.CI.slnf --filter "FullyQualifiedName!~E2ETests"
 ```
 
 Docker must be running for the stack. Start it once to show the stakeholder it runs:

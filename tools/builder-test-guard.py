@@ -7,8 +7,8 @@ that would run a full or E2E test pass:
 
     refused                                    allowed
     worktree.sh verify   (the full gate)       worktree.sh verify --unit "ClassName~X"
-    worktree.sh verify --e2e / --e2e-all       worktree.sh verify --unit "..." --integration "..."
-    tools/e2e-shard.py                         dotnet test --filter "ClassName~X"
+    worktree.sh verify --e2e / --e2e-all       dotnet test --filter "ClassName~X"
+    tools/e2e-shard.py
     dotnet test with no --filter
     dotnet test on the E2E project
 
@@ -25,8 +25,7 @@ import sys
 
 RULE = "PR-TEST-15 (docs/principles/testing.md)"
 TARGETED = ('Run only the tests for what you changed: ./tools/worktree.sh verify --unit '
-            '"ClassName~YourTests", plus --integration "ClassName~..." for an integration class '
-            'you touched. Name the E2E classes in your report; the main agent runs them.')
+            '"ClassName~YourTests". Name the E2E classes in your report; the main agent runs them.')
 SEPARATORS = re.compile(r"&&|\|\||[;|&\n()]")
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 WRAPPERS = {"setsid", "nohup", "env", "time", "exec", "command", "python", "python3", "bash", "sh"}
@@ -77,7 +76,7 @@ def refusal(tokens):
                 return "E2E runs once, in the main agent's final run."
             if not any(a == "--filter" or a.startswith("--filter:") or a.startswith("--filter=")
                        for a in args):
-                return "dotnet test with no --filter runs every test, integration and E2E included."
+                return "dotnet test with no --filter runs every test, E2E included."
     return None
 
 

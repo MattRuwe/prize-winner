@@ -14,8 +14,7 @@
 # The case it was written for: a stopped worktree keeps its .aspire-instance.json, so two worktrees
 # can both record slot 0 while only one of them is running there. The other one must not treat that
 # stack as its own: not wait on it, not aim E2E at it, not list it as up. It also covers restarting
-# a stack older than its source, and what ship decides from git alone (first push, deploying paths,
-# new migrations).
+# a stack older than its source, and what ship decides from git alone (first push, deploying paths).
 
 set -uo pipefail
 
@@ -272,12 +271,7 @@ commit_in_primary docs/notes.md "docs only"
 push_deploys "$(ship_range)"; check "a docs-only push deploys nothing (paths from the workflow)" 1 "$?"
 commit_in_primary src/PickAName.UI/Page.razor "ui change"
 push_deploys "$(ship_range)"; check "a push touching src/** deploys"            0 "$?"
-assert_migrations_verified false >/dev/null 2>&1; check "no migration: ship isn't refused" 0 "$?"
-commit_in_primary src/PickAName.Core/Migrations/20260101000000_AddThing.cs "migration"
-commit_in_primary src/PickAName.Core/Migrations/AppDbContextModelSnapshot.cs "snapshot"
-assert_migrations_verified false >/dev/null 2>&1; check "a new migration is refused without --migration-verified" 1 "$?"
-check "the refusal names the migration file" 1 "$(assert_migrations_verified false 2>&1 | grep -c '20260101000000_AddThing.cs')"
-assert_migrations_verified true >/dev/null 2>&1;  check "and allowed with it" 0 "$?"
+( cmd_ship --migration-verified ) >/dev/null 2>&1;       check "ship has no --migration-verified any more" 1 "$?"
 
 echo "origin ahead of local main (someone else shipped)"
 git -C "$PRIMARY_DIR" push -q origin main 2>/dev/null
@@ -289,7 +283,7 @@ check "origin/main ahead: the trunk is origin/main"      origin/main "$(resolve_
 commit_in_primary y.txt "local"
 resolve_trunk "$PRIMARY_DIR" >/dev/null; check "diverged: resolve_trunk refuses" 1 "$?"
 
-echo "verify runs only what it was asked to, unit before integration before E2E"
+echo "verify runs only what it was asked to, unit before E2E"
 # dotnet is stubbed to record each call's verb and --filter (to a file: run_verify calls it in a
 # subshell); the stack is stubbed as up.
 DOTNET_CALLS="$TMP/dotnet-calls"
@@ -301,18 +295,20 @@ dotnet() {
 ensure_stack() { STACK_URL="$URL0"; }
 verify_calls() { : > "$DOTNET_CALLS"; run_verify "$@" >/dev/null 2>&1; paste -sd'|' "$DOTNET_CALLS"; }
 HERE="$B"
-check "the gate: build + every unit test"                 "build|test TestCategory!=Integration" \
-    "$(verify_calls "" false "" all)"
-check "--unit runs only the named unit tests"            "build|test TestCategory!=Integration&(ClassName~FooTests)" \
-    "$(verify_calls "" false "" "ClassName~FooTests")"
-check "the final run: unit, integration, then E2E"       "build|test TestCategory!=Integration|test TestCategory=Integration&(ClassName~FooSqlTests)|test ClassName~FooE2E" \
-    "$(verify_calls "ClassName~FooE2E" false "ClassName~FooSqlTests" all)"
+check "the gate: build + every unit test"                 "build|test" \
+    "$(verify_calls "" false all)"
+check "--unit runs only the named unit tests"            "build|test ClassName~FooTests" \
+    "$(verify_calls "" false "ClassName~FooTests")"
+check "the final run: every unit test, then E2E"         "build|test|test ClassName~FooE2E" \
+    "$(verify_calls "ClassName~FooE2E" false all)"
 check "--no-unit reruns only the E2E class"              "build|test ClassName~FooE2E" \
-    "$(verify_calls "ClassName~FooE2E" false "" none)"
+    "$(verify_calls "ClassName~FooE2E" false none)"
 require_linked() { :; }
 ( cmd_verify --no-unit ) >/dev/null 2>&1;                  check "--no-unit alone is refused" 1 "$?"
 ( cmd_verify --unit ) >/dev/null 2>&1;                     check "--unit needs a filter" 1 "$?"
 ( cmd_verify --unit "ClassName~X" --no-unit ) >/dev/null 2>&1; check "--unit and --no-unit together are refused" 1 "$?"
+( cmd_verify --integration "ClassName~X" ) >/dev/null 2>&1; check "verify has no --integration any more" 1 "$?"
+( cmd_up --skip-seed ) >/dev/null 2>&1;                    check "up has no --skip-seed any more" 1 "$?"
 
 echo "land skips its rerun only for exactly the code the last full gate passed"
 # A clean worktree of its own: land refuses a dirty tree, and the stamp counts untracked files.
@@ -323,20 +319,20 @@ stamp="$(verified_stamp)"
 commit_in_c() { git -C "$C" add -A && git -C "$C" -c user.name=t -c user.email=t@t commit -q -m "$1"; }
 rm -f "$stamp"
 echo one > "$C/feature.txt"
-verify_calls "" false "" "ClassName~FooTests" >/dev/null
+verify_calls "" false "ClassName~FooTests" >/dev/null
 check "--unit leaves no stamp"                           no "$([ -e "$stamp" ] && echo yes || echo no)"
 dotnet() { [ "$1" = test ] && return 1; return 0; }
-verify_calls "" false "" all >/dev/null
+verify_calls "" false all >/dev/null
 check "a failed gate leaves no stamp"                     no "$([ -e "$stamp" ] && echo yes || echo no)"
 dotnet() { return 0; }
-verify_calls "" false "" all >/dev/null
+verify_calls "" false all >/dev/null
 check "a passed gate stamps the uncommitted tree"        "$(worktree_tree)" "$(cat "$stamp" 2>/dev/null)"
 commit_in_c "feature"
 already_verified;                                         check "committed as verified: land skips the rerun" 0 "$?"
 echo two > "$C/feature.txt"; commit_in_c "changed after verify"
 already_verified;                                         check "changed after the gate: land reruns it" 1 "$?"
 git -C "$C" rebase -q main >/dev/null 2>&1;               check "the rebase onto main applies cleanly" 0 "$?"
-verify_calls "" false "" all >/dev/null
+verify_calls "" false all >/dev/null
 already_verified;                                         check "verified on main as it is: land skips the rerun" 0 "$?"
 commit_in_primary z.txt "landed meanwhile"
 git -C "$C" rebase -q main >/dev/null 2>&1;               check "the rebase onto the moved main applies cleanly" 0 "$?"

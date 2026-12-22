@@ -7,7 +7,7 @@ there, and says in one line what comes next.
 
 ```
  6  Operations       bugs in the logs come back as spec changes
- 5  Deployment       migrations proven on production data; the running revision checked
+ 5  Deployment       shipped from main; the running revision checked
  4  Tests            written from the spec, not the code
  3  Implementation   cites the plan and the spec
  2  Plan             the spec run through the principles

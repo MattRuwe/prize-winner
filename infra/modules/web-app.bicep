@@ -17,10 +17,11 @@ param image string
 
 param env array
 
-@description('1 keeps the app warm. 0 lets it sleep when idle: a cold start (migrations included) takes ~30 s, and a webhook sender that gives up after ~15 s loses whatever arrives meanwhile.')
+@description('1 keeps the app warm, and production must: live sessions are in memory, so a replica that sleeps ends them all (CAP-03-BR-05). 0 lets an ephemeral environment sleep when idle.')
 param minReplicas int = 1
 
-@description('More than 1 needs the data protection key ring in blob storage (configured) and sticky sessions (set below), because Blazor Server holds each user\'s circuit on one replica.')
+@description('Never more than 1: one replica holds every live session in its memory, and a second would hold half of them (CAP-03-DEC-09; SingleInstanceTests).')
+@maxValue(1)
 param maxReplicas int = 1
 
 @description('IPv4 ranges (CIDR) allowed to reach the app. Empty lets anyone in. Behind a proxy such as Cloudflare, list only the proxy\'s ranges: anything that trusts a visitor-address header the proxy sets would otherwise trust one a direct caller made up.')
@@ -86,15 +87,15 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
           ])
           probes: [
             {
-              // Migrations run before Kestrel listens, so the startup budget is long: 30 x 20 s.
-              // A template can't set failureThreshold above 30.
+              // A generous startup budget, 30 x 20 s: cheap, and a slow cold start never fails the
+              // revision. A template can't set failureThreshold above 30.
               type: 'Startup'
               tcpSocket: { port: 8080 }
               periodSeconds: 20
               failureThreshold: 30
             }
             {
-              // Includes the database check: a replica that can't reach SQL takes no traffic.
+              // The app's own checks; there is no database to wait for.
               type: 'Readiness'
               httpGet: { path: '/health/ready', port: 8080 }
               periodSeconds: 10

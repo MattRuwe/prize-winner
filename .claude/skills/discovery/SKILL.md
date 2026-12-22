@@ -22,9 +22,9 @@ Every Bash call starts with `cd <worktree> &&`, and file tools get absolute path
 
 ## What already exists
 
-The template ships the foundation's own specs: CAP-01 (sign-in) and CAP-02 (permissions), plus
-CAP-03 (tenant isolation) if multitenancy was picked. They are implemented. Fit the product's
-capabilities around them; renumber nothing.
+The template shipped the foundation's own specs: CAP-01 (sign-in) and CAP-02 (permissions). In
+Pick-a-Name both are Shelved and their code is removed (no accounts, no database); CAP-03 is Host a
+Raffle Session. Renumber nothing.
 
 ## The interview
 

@@ -13,10 +13,11 @@ Environments, local stacks, secrets, logging, telemetry, and performance. Runnin
 
 **Principle.** The stack runs locally only through the AppHost, started by
 `./tools/worktree.sh up` (which drives `tools/run-dev.sh`). Logs, traces and health come from the
-Aspire dashboard or the Aspire MCP, not raw terminal output. Docker must be running.
+Aspire dashboard or the Aspire MCP, not raw terminal output. The stack runs no containers, so
+Docker isn't needed.
 
 **Why.** The AppHost is the one place that knows every resource, its ports, its container names and
-its configuration. A hand-started `dotnet run` lands on the wrong ports and the wrong database.
+its configuration. A hand-started `dotnet run` lands on the wrong ports, with the wrong base URL.
 
 **Applied here.** With more than one AppHost up, the Aspire MCP sees them all, so call
 `select_apphost` before `list_resources`, or you'll read another worktree's logs. Restart a resource
@@ -27,27 +28,24 @@ building from `/mnt/c` is about ten times slower.
 
 ---
 
-### PR-OPS-02: Every stack is isolated: its own ports, containers, database, and processes
+### PR-OPS-02: Every stack is isolated: its own ports and processes
 
-**Principle.** Each worktree's stack claims a port slot, names its containers
-`pickaname-<instance>-sql`, `-storage` (and `-functions`), records its URLs in
-`.aspire-instance.json`, and stops only its own processes. No code hardcodes a port, and nothing runs
-`pkill dotnet`.
+**Principle.** Each worktree's stack claims a port slot, records its URLs in `.aspire-instance.json`,
+and stops only its own processes. No code hardcodes a port, and nothing runs `pkill dotnet`.
 
-**Why.** Several agents run stacks at once, and every E2E test wipes its database. In the app this
-template came from, each of these broke once: a blanket `pkill dotnet` took down six stacks;
-matching processes by path killed an E2E shard, because the primary checkout's path is a prefix of
-every sibling worktree's; the cleanup killed its own calling shell (exit 144); the port-slot lock
-leaked into MSBuild worker processes and outlived the stack; and a production restore dropped the
-database in whichever SQL container Docker listed first.
+**Why.** Several agents run stacks at once, and every E2E test resets its stack's live sessions. In
+the app this template came from, each of these broke once: a blanket `pkill dotnet` took down six
+stacks; matching processes by path killed an E2E shard, because the primary checkout's path is a
+prefix of every sibling worktree's; the cleanup killed its own calling shell (exit 144); and the
+port-slot lock leaked into MSBuild worker processes and outlived the stack.
 
 **Applied here.** The slot lock is a `flock` the kernel frees if the holder dies, and its file
 descriptor is closed for every child (`{fd}>&-`). Processes are matched by `/proc/PID/exe` and the
 worktree path followed by `/`. Cleanup never kills itself or an ancestor. The AppHost reads
 `PICKANAME_INSTANCE` and `PICKANAME_UI_PORT`; anything else that needs an address reads
 `.aspire-instance.json`. `--stop` keeps that file on purpose: without it, E2E falls back to slot 0
-and wipes the developer's data. Each stack costs about 3 GB of memory, so `worktree.sh new` refuses a
-seventh worktree.
+and resets the developer's stack. There are no containers (nothing is stored); each stack costs about
+1 GB of memory, and `worktree.sh new` refuses past `MAX_WORKTREES`.
 
 **Discharges.** None.
 
@@ -146,7 +144,7 @@ given.
 
 **Why.** Several obvious queries lie. In the app this template came from, asked how many people used
 the system that day, an agent counted distinct `AppRequests.UserId` and said one; the real number was
-three, because that column is always an empty string. Startup output (migrations, seeding) never
+three, because that column is always an empty string. Startup output never
 reaches Application Insights; it's only in the container console logs. `az monitor app-insights query`
 searches only the last hour unless given `--offset`.
 
@@ -160,14 +158,15 @@ counting distinct `actorUserId`. CPU, memory, restarts: `az monitor metrics list
 
 ### PR-OPS-09: Health is two endpoints, and startup checks log after the host starts
 
-**Principle.** `/health/live` answers when the process is up; `/health/ready` also checks the
-database. A startup check someone has to see logs after "Now listening", not before.
+**Principle.** `/health/live` answers when the process is up; `/health/ready` answers when it can
+serve. With no database, readiness has nothing more to wait for and answers like liveness (CAP-03
+plan A18). A startup check someone has to see logs after "Now listening", not before.
 
 **Why.** Nothing logged before the host starts reaches Application Insights, so a startup warning
 logged early is only in the console log, where nobody looks.
 
 **Applied here.** `MapDefaultEndpoints` in ServiceDefaults; `/health/version` returns the build's
-commit (PR-DEL-06).
+commit (PR-DEL-06). `HealthEndpointTests` (Web) holds readiness and the version endpoint to it.
 
 **Discharges.** NF-DR-02.
 

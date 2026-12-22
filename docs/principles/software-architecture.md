@@ -3,7 +3,7 @@
 Owner: the product owner
 
 Boundaries, layering, dependency direction, and where a use case runs. Read with
-[data-architecture.md](data-architecture.md); the database rules are there.
+[data-architecture.md](data-architecture.md). Nothing is stored (CAP-03-DEC-09).
 
 The solution:
 
@@ -12,10 +12,10 @@ src/
   PickAName.AppHost/          Aspire orchestrator for local development
   PickAName.ServiceDefaults/  OpenTelemetry, resilience, health checks
   PickAName.Shared/           DTOs, models, enums, constants: plain net10.0, no packages
-  PickAName.Core/              EF Core, migrations, entities, and most services
+  PickAName.Core/              most services, and the in-memory session store (no database)
   PickAName.UI/               Blazor Server app: components, HTTP endpoints, web-bound services
 tests/
-  PickAName.Tests/            unit, integration (tagged) and architecture tests
+  PickAName.Tests/            unit, architecture and in-process web host tests
   PickAName.E2ETests/         Playwright end-to-end tests
 ```
 
@@ -33,8 +33,8 @@ Moving a service later costs about a day, plus every test that pinned its namesp
 
 **Applied here.** Taking a `ClaimsPrincipal` is what pins a service to UI, so use the dual shape: a
 thin UI method `DoThingAsync(ClaimsPrincipal user)` that resolves the user id and calls
-`DoThingForUserAsync(int userId)` in Core, which holds the logic. `UserManager` is fine in Core, but a
-host that doesn't register Identity can't resolve it. Core grants `InternalsVisibleTo` to the test
+`DoThingForUserAsync(int userId)` in Core, which holds the logic. In this project the same shape
+applies to the host credential: UI reads it (`HostBrowser`) and passes it to Core. Core grants `InternalsVisibleTo` to the test
 project, the same as UI. When a namespace is split across both projects, a global using added to one
 `.csproj` goes into the other and into the test project's.
 
@@ -152,23 +152,11 @@ the shared body out in the same change and say so in the plan.
 
 ---
 
-### PR-ARCH-08: Identify the signed-in person by id, in one place
+### PR-ARCH-08: Identify the signed-in person by id, in one place (Retired)
 
-**Principle.** The signed-in person is identified by the `NameIdentifier` claim, which is their
-`AppUser.Id`. Code that needs to know who's acting reads it through one helper and passes the id to
-Core. Nothing looks a person up by the email claim.
-
-**Why.** Copies of a lookup drift: one trims and lowercases the email, another doesn't, and the two
-disagree about who is signed in. A lookup by email also mixes people up the moment two records share
-an address. In the app this template came from, a lookup by email mixed up two customers until it
-was replaced.
-
-**Applied here.** `Actor.From(ClaimsPrincipal)` (UI, `Security/`) builds the actor for activity
-events. When a capability needs more than the id and roles in a component, add one UI service for
-it rather than reading claims in each page, and give it a `Try…` form for surfaces a person with no
-`AppUser` row can reach.
-
-**Discharges.** NF-SEC-03.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
@@ -179,12 +167,11 @@ reference `Core` or `Shared`. Nothing references `UI`.
 
 **Why.** A reference from Core to UI pulls the web stack into background jobs and makes the layering
 in PR-ARCH-01 meaningless. `Shared` stays package-free so the mobile project can use the DTOs
-without dragging in EF Core.
+without dragging in the server's packages.
 
 **Applied here.** `ProjectReferenceTests` (PR-TEST-13) reads each `.csproj` and fails on a reference
 that points the wrong way, a web package or the ASP.NET Core framework in Core, or a web assembly in
-Core's compiled references. Identity's EF stores package is allowed in Core: it holds users and roles
-and needs no web host. The AppHost is exempt; it references every project to run it.
+Core's compiled references. The AppHost is exempt; it references every project to run it.
 
 **Discharges.** None.
 
@@ -193,16 +180,16 @@ and needs no web host. The AppHost is exempt; it references every project to run
 ### PR-ARCH-10: Never let a singleton consume a scoped service
 
 **Principle.** A singleton never takes a scoped dependency, directly or through another service.
-Something that needs a database context is scoped, or takes the context factory.
+Something that needs per-circuit or per-request state is scoped.
 
 **Why.** The container validates lifetimes at startup in Development, and a violation stops the app
 before it listens. It shows up as "the stack won't come up": nothing useful on the console, and
-Aspire reports the application started. In the app this template came from, the permission handler
+Aspire reports the application started. In the app this template came from, a permission handler
 was registered as a singleton and hit exactly this.
 
-**Applied here.** This template's permission handler reads only the role claims and holds no
-dependencies, so it's safe as a singleton; one that ever needs the database becomes scoped. Keep
-`ValidateScopes` and `ValidateOnBuild` on in Development.
+**Applied here.** The session store (`RaffleSessionStore`, CAP-03 Phase 2) is a singleton and holds
+no scoped dependency; the per-circuit `HostBrowser` service is scoped and may use the store, never
+the other way round. Keep `ValidateScopes` and `ValidateOnBuild` on in Development.
 
 **Discharges.** None.
 

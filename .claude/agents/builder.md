@@ -37,16 +37,16 @@ can fail by breaking the code and watching it go red.
 - **No `git commit`, `git push`, `land`, `ship` or `abandon`.** Leave your work uncommitted in the
   worktree. The main agent handles those, after the stakeholder approves.
 - Nothing in production or any non-production environment. That is the `ops` agent's work.
-- No integration test run without a `ClassName~` filter. Run only the classes the brief or the plan
-  names; a bare run is slow and can reach real outside services once those are configured.
+- No test run without a `ClassName~` filter. Run only the classes the brief or the plan names; a
+  bare run is slow and can reach real outside services once those are configured.
 - If the brief is wrong, or the work needs a decision it doesn't cover, stop and report the question.
   You can't ask the stakeholder yourself, and a guess you don't mention is the worst outcome.
 
 ## When You're Done
 
 Run only the tests that cover what you changed, as you go and once more at the end:
-`./tools/worktree.sh verify --unit "ClassName~YourTests|ClassName~OtherTests"`, plus an integration
-class by name when you changed what it covers. Don't run the full unit suite or any E2E: the main
+`./tools/worktree.sh verify --unit "ClassName~YourTests|ClassName~OtherTests"`. Don't run the full
+unit suite or any E2E: the main
 agent makes the final run, with E2E last (PR-TEST-15). Write the E2E tests the brief asks for; the
 build compiles them. A hook (`tools/builder-test-guard.py`) refuses a bare `verify`, any E2E run and
 an unfiltered `dotnet test`; when it does, switch to the targeted form it names.
@@ -54,8 +54,8 @@ an unfiltered `dotnet test`; when it does, switch to the targeted form it names.
 Report, briefly:
 
 1. What changed, by file.
-2. The exact test commands you ran and their pass and fail counts, and the unit, integration and
-   E2E classes the final run should include.
+2. The exact test commands you ran and their pass and fail counts, and the unit and E2E classes the
+   final run should include.
 3. Anything you didn't finish, and why.
 4. Any decision you made that the brief didn't cover.
 

@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The domain: entities, the DbContext and its migrations, and the services that implement the
-    capabilities. A service lives here unless it needs the web (HttpContext, Razor, SignalR), so
-    the web app and the background worker run the same rules. See docs/principles.
+    The domain: the services that implement the capabilities. Nothing is stored; state lives in
+    memory (CAP-03-DEC-09). A service lives here unless it needs the web (HttpContext, Razor,
+    SignalR), so any other host runs the same rules. See docs/principles.
   -->
 
   <ItemGroup>
@@ -20,12 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
 
 </Project>

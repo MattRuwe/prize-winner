@@ -3,11 +3,11 @@
 # Verify that a Container App revision actually came up AND is the one serving.
 #
 # A green deploy is not proof the new code is running: `az containerapp update` returns as soon as
-# Azure accepts the request, and a revision that crash-loops on startup — a bad migration, a DI
+# Azure accepts the request, and a revision that crash-loops on startup — a DI
 # container that fails validation, a missing app setting — leaves the PREVIOUS revision happily
 # serving traffic. The workflow goes green, the site stays up, and the change silently is not live.
-# That is how a data migration once went from "tests pass" to crash-looping in production without
-# anybody noticing.
+# In the project this template came from, that is how a data migration went from "tests pass" to
+# crash-looping in production without anybody noticing.
 #
 # This script fails the deploy in every case we can actually detect:
 #
@@ -20,7 +20,7 @@
 #      means something else deployed over us, or the update silently no-op'd.
 #
 # On any failure it prints the revision's own view of itself and the tail of its console log,
-# because the real error — a migration exception, or the SIGSEGV that shows up only as exit code
+# because the real error — a startup exception, or the SIGSEGV that shows up only as exit code
 # 139 — is in the container's output and nowhere else.
 #
 # Usage:
@@ -52,7 +52,7 @@ done
 # Every az call, in the named subscription when there is one.
 az_app() { az containerapp "$@" ${SUBSCRIPTION:+--subscription "$SUBSCRIPTION"}; }
 
-# 30 attempts x 10s. A cold start that pulls an image and applies migrations can legitimately take
+# 30 attempts x 10s. A cold start that pulls an image can legitimately take
 # a couple of minutes; a crash loop is usually decided well before this runs out.
 ATTEMPTS="${VERIFY_REVISION_ATTEMPTS:-30}"
 SLEEP_SECONDS="${VERIFY_REVISION_SLEEP:-10}"
@@ -85,7 +85,7 @@ dump_diagnostics() {
     echo "::endgroup::"
 
     echo "::group::Console log tail for $rev"
-    # The migration exception or startup stack trace lives here. Exit code 139 in particular shows
+    # The startup exception or stack trace lives here. Exit code 139 in particular shows
     # up in Azure as an unremarkable restart and says nothing at all about the cause.
     az_app logs show \
         --name "$APP" --resource-group "$RG" --revision "$rev" \

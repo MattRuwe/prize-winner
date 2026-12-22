@@ -2,15 +2,13 @@
 #
 # Run this checkout's own Pick-a-Name stack under .NET Aspire.
 #
-# The AppHost (src/PickAName.AppHost) orchestrates SQL Server and Azurite (persistent Docker
-# containers named after this checkout), the Blazor web app, and the optional Functions container.
-# Requires Docker to be running. WSL2 / Linux bash only.
+# The AppHost (src/PickAName.AppHost) runs the Blazor web app. There are no containers: nothing is
+# stored, and live sessions are held in the web app's memory (CAP-03-DEC-09). WSL2 / Linux bash only.
 #
 # Usage:
 #   ./tools/run-dev.sh                   Start (or restart) this checkout's stack
-#   ./tools/run-dev.sh --skip-seed       Don't add development seed data (production data restores)
-#   ./tools/run-dev.sh --reset           Kill this instance, remove its containers, start fresh
-#   ./tools/run-dev.sh --stop            Kill this instance and remove its containers (don't start)
+#   ./tools/run-dev.sh --reset           Kill this instance and start fresh
+#   ./tools/run-dev.sh --stop            Kill this instance (don't start)
 #   ./tools/run-dev.sh --instance NAME   Override the instance name (default: checkout folder name)
 #   ./tools/run-dev.sh --slot N          Pin the port block instead of auto-allocating (0-15)
 #   ./tools/run-dev.sh --slots A-B       Auto-allocate only from slots A..B (the shard runner uses
@@ -23,8 +21,8 @@
 #
 # MULTIPLE INSTANCES
 #   Several copies of this stack run side by side: one per git worktree, more for sharded E2E, and
-#   other projects made from the same template. Each gets its own port block ("slot"), its own SQL
-#   Server container and its own Azurite container, so none of them share a database.
+#   other projects made from the same template. Each gets its own port block ("slot") and its own
+#   web app process, so none of them share live sessions.
 #
 #   The instance name defaults to the checkout's folder name, so `git worktree add` needs no extra
 #   setup. Ports are allocated from the first free slot and recorded in .aspire-instance.json at the
@@ -34,9 +32,11 @@
 #   Port bases, slot ranges and the stride live in tools/project.conf.
 #
 # Notes:
-#   - Only this instance's processes and containers are touched; other instances keep running.
-#   - Press Ctrl+C to stop the AppHost; the SQL and Azurite containers keep running for a fast
-#     restart (their data survives a plain restart, not --stop or --reset).
+#   - Only this instance's processes are touched; other instances keep running.
+#   - Press Ctrl+C to stop the AppHost. Its live sessions end with it.
+#   - The container cleanup and data-port checks below are left over from the template's SQL Server
+#     and Azurite containers. With no containers they find nothing and change nothing; they stay so
+#     the slot logic is the same as every other project made from the template.
 
 set -uo pipefail
 
@@ -53,7 +53,6 @@ cd "$ROOT" || exit 1
 . "$SCRIPT_DIR/project.conf"
 
 # Parse arguments
-SKIP_SEED=false
 RESET=false
 STOP_ONLY=false
 LIST_ONLY=false
@@ -62,12 +61,11 @@ FORCED_SLOT="${PICKANAME_SLOT:-}"
 SLOT_RANGE="$WORKTREE_SLOTS"
 
 usage() {
-    echo "Usage: $0 [--skip-seed] [--reset] [--stop] [--list] [--instance NAME] [--slot N] [--slots A-B]"
+    echo "Usage: $0 [--reset] [--stop] [--list] [--instance NAME] [--slot N] [--slots A-B]"
 }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --skip-seed|-p) SKIP_SEED=true ;;
         --reset|-r)     RESET=true ;;
         --stop|-s)      STOP_ONLY=true ;;
         --list|-l)      LIST_ONLY=true ;;
@@ -99,8 +97,8 @@ if [[ ! "$SLOT_RANGE" =~ ^[0-9]{1,2}-[0-9]{1,2}$ ]] || ! valid_slot "$SLOT_FIRST
 fi
 
 # Instance name: the checkout folder name unless overridden. Sanitized the same way the AppHost
-# sanitizes it (lowercase, every non [a-z0-9] becomes '-', trimmed), so the container names the two
-# compute always agree.
+# sanitizes it (lowercase, every non [a-z0-9] becomes '-', trimmed), so the names the two compute
+# always agree.
 if [ -z "$INSTANCE" ]; then
     INSTANCE="$(basename "$ROOT")"
 fi
@@ -109,7 +107,7 @@ INSTANCE="$(echo "$INSTANCE" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g
 
 # Container names carry a "pickaname-" prefix so they stand out in `docker ps`, but a worktree is
 # usually already named pickaname-something, and "pickaname-pickaname-x-sql" helps nobody.
-# The AppHost applies the identical rule; the two names have to agree or --stop misses them.
+# (No container uses these names any more; --stop and --reset still clear any left from before.)
 case "$INSTANCE" in
     pickaname*) CONTAINER_PREFIX="$INSTANCE" ;;
     *)            CONTAINER_PREFIX="pickaname-$INSTANCE" ;;
@@ -142,7 +140,7 @@ slot_is_free() {
         p=$(slot_port "$base" "$slot")
         if port_in_use "$p"; then return 1; fi
     done
-    # The database and storage ports. A stopped stack's containers can still hold them.
+    # The template's database and storage ports, which a leftover container could still hold.
     for offset in 0 1 2 3; do
         p=$(( $(slot_port "$DATA_PORT_BASE" "$slot") + offset ))
         if port_in_use "$p" && ! own_container_port "$p"; then return 1; fi
@@ -344,7 +342,7 @@ if [ "$STOP_ONLY" = true ]; then
     #
     # Worse than the churn: the E2E suite reads this file to find its target, and with the file gone
     # it falls back to its configured default, which is slot 0: the primary checkout's own stack. A
-    # suite aimed there wipes the developer's database on its first TestInitialize. A stale file
+    # suite aimed there resets the developer's live sessions on its first TestInitialize. A stale file
     # pointing at a stopped stack fails loudly with a refused connection; a missing one fails
     # silently against somebody else's data.
     #
@@ -356,7 +354,7 @@ if [ "$STOP_ONLY" = true ]; then
 fi
 
 if [ "$RESET" = true ]; then
-    echo -e "\e[33m[RESET] Force resetting instance '$INSTANCE' (fresh database)...\e[0m"
+    echo -e "\e[33m[RESET] Force resetting instance '$INSTANCE'...\e[0m"
     kill_instance_processes
     remove_instance_containers
     echo ""
@@ -381,7 +379,7 @@ else
     # as it is in the range this start may use.
     PREVIOUS_SLOT="$(recorded_slot || true)"
     # A restart's own web app can hold its port for a few seconds after being stopped. Moving to
-    # another slot then would also recreate the database, whose ports belong to the slot.
+    # another slot then would change this checkout's URLs.
     # Its slot lock can be held a moment longer, by the run-dev.sh being replaced.
     if [ -n "$PREVIOUS_SLOT" ] && [ "$PREVIOUS_SLOT" -ge "$SLOT_FIRST" ] && [ "$PREVIOUS_SLOT" -le "$SLOT_LAST" ]; then
         for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -406,7 +404,6 @@ UI_PORT=$(slot_port "$UI_PORT_BASE" "$SLOT")
 DASHBOARD_PORT=$(slot_port "$DASHBOARD_PORT_BASE" "$SLOT")
 OTLP_PORT=$(slot_port "$OTLP_PORT_BASE" "$SLOT")
 RESOURCE_PORT=$(slot_port "$RESOURCE_PORT_BASE" "$SLOT")
-DATA_PORT=$(slot_port "$DATA_PORT_BASE" "$SLOT")
 
 UI_URL="http://localhost:${UI_PORT}"
 DASHBOARD_URL="http://localhost:${DASHBOARD_PORT}"
@@ -422,33 +419,20 @@ cat > "$INSTANCE_FILE" <<EOF
   "dashboardUrl": "$DASHBOARD_URL",
   "otlpUrl": "http://localhost:${OTLP_PORT}",
   "resourceServiceUrl": "http://localhost:${RESOURCE_PORT}",
-  "sqlContainer": "$SQL_CONTAINER",
-  "storageContainer": "$STORAGE_CONTAINER",
   "worktree": "$ROOT"
 }
 EOF
 
 # --- environment ------------------------------------------------------------
 
-if [ "$SKIP_SEED" = true ]; then
-    echo -e "\e[32m[CONFIG] Skipping development seed data (for imported production data)\e[0m"
-    # Read by the AppHost, which passes it to the web app; the seeder skips development-only data
-    # and still applies migrations and production-safe seeds.
-    export SkipDevSeed="true"
-fi
-
 # Allow HTTP transport (dev cert trust is not supported on Linux/WSL2)
 export ASPIRE_ALLOW_UNSECURED_TRANSPORT=true
 
-# Read by the AppHost: which port the UI binds and what to name the persistent containers.
+# Read by the AppHost: the instance name and which port the UI binds.
 export PICKANAME_INSTANCE="$INSTANCE"
 export PICKANAME_UI_PORT="$UI_PORT"
-# SQL Server, with Azurite on the three after it. Left to itself, Aspire picks these once and saves
-# them in user secrets, which every worktree shares, so a second stack's containers asked for the
-# first's.
-export PICKANAME_DATA_PORT="$DATA_PORT"
 
-# The UI's port, the data ports above and these are the only fixed ports Aspire binds; everything
+# The UI's port and these are the only fixed ports Aspire binds; everything
 # else it allocates ephemerally. These normally come from the AppHost launch profile, which would
 # hardcode slot 0, so the AppHost is
 # started with --no-launch-profile and handed the resolved block instead. Adding a fixed port to the
@@ -461,11 +445,8 @@ export DOTNET_RESOURCE_SERVICE_ENDPOINT_URL="http://localhost:${RESOURCE_PORT}"
 
 echo ""
 echo -e "\e[33m[START] Starting the Aspire AppHost...\e[0m"
-echo -e "\e[90m[INFO]  Requires Docker to be running\e[0m"
 echo -e "\e[36m[PORTS] slot $SLOT  |  UI $UI_URL  |  dashboard $DASHBOARD_URL\e[0m"
-echo -e "\e[36m[PORTS] containers: $SQL_CONTAINER, $STORAGE_CONTAINER\e[0m"
-echo -e "\e[90m[INFO]  SQL Server and Azurite containers are persistent (survive restarts)\e[0m"
-echo -e "\e[90m[INFO]  Press Ctrl+C to stop; --reset for a fresh database, --list to see other instances\e[0m"
+echo -e "\e[90m[INFO]  Press Ctrl+C to stop (live sessions end with it); --list to see other instances\e[0m"
 echo ""
 
 # {SLOT_LOCK_FD}>&- closes this shell's port-slot lock for the child only. Without it the descriptor

@@ -1,7 +1,8 @@
-# Deploys and Migrations
+# Deploys
 
-> Read this before shipping a migration, when a deploy looks green but the new code isn't running,
-> or when a push never reached production at all.
+> Read this before shipping, when a deploy looks green but the new code isn't running, or when a
+> push never reached production at all. There is no database, so there are no migrations: a deploy
+> swaps the one revision, and every live session ends with the old one (CAP-03-BR-10).
 
 ## Land Is Not Ship
 
@@ -12,55 +13,28 @@ new -> up -> edit and commit -> verify -> land -> ship
 | Step | Goes to | Who sees it |
 | --- | --- | --- |
 | commit | this worktree's branch (never pushed) | this agent |
-| `worktree.sh land` | local main: fetch, rebase onto whichever main is ahead, build + unit tests again, fast-forward, delete the worktree, branch and containers. **Pushes nothing.** | every agent's next land and new worktree |
-| `worktree.sh ship` | main on GitHub: lists every commit going out (whoever landed it), says whether any deploys, refuses an unverified new migration, pushes, prints how to check the revision | customers |
+| `worktree.sh land` | local main: fetch, rebase onto whichever main is ahead, build + unit tests again, fast-forward, stop the stack, delete the worktree and branch. **Pushes nothing.** | every agent's next land and new worktree |
+| `worktree.sh ship` | main on GitHub: lists every commit going out (whoever landed it), says whether any deploys, pushes, prints how to check the revision | customers |
 
 **A push to main is a production deploy** (`.github/workflows/deploy-prod.yml`). Each step needs
 its own yes from the product owner; approval for one never covers the next. Ship carries every
 agent's landed work, so read the list it prints before saying yes.
 
-## A Migration Is Not Tested Until Real SQL Server Has Run It
+## A Deploy Ends Every Live Session
 
-**The unit suite proves nothing about DDL.** The in-memory provider ignores indexes, constraints
-and transactions entirely, so an index SQL Server will reject compiles, passes thousands of tests,
-and fails for the first time in production. In TurfHand a filtered index with `OR` in its predicate
-did exactly that (`Msg 156`: SQL Server filtered indexes allow only `AND`ed simple comparisons).
+Live sessions are held in the web app's memory (CAP-03-DEC-09), and production runs exactly one
+replica (`infra/main.bicep`, `webMaxReplicas`, held to 1 by `SingleInstanceTests`). A new revision
+starts empty, so hosts and entrants on the old one land on the "session has ended" message. Ship
+outside event hours. Never raise the replica count to "fix" load: a second replica would hold half
+of the sessions.
 
-- **Start the stack and let the migration apply** before landing. `/health/ready` answering means
-  every migration applied. It's a two-minute check and the only one that exercises DDL.
-- **Constraint-shaped behavior gets a Testcontainers integration test** (unique keys, foreign keys,
-  cascades, query translation), run by name: `./tools/worktree.sh verify --integration "ClassName~X"`.
-- **A data migration needs the data.** A fresh stack never had the rows a data migration rewrites,
-  so every UPDATE matches nothing and it passes for the wrong reason. Apply it to production's rows:
-  `./tools/backup-prod.sh`, then `./tools/worktree.sh up --skip-seed`, then query the result.
-  `ship` refuses a new migration until you pass `--migration-verified` saying you did.
+### What a Failed Startup Looks Like in Production
 
-The incident behind that rule: a migration renamed permission keys while one role already held a
-new name. It passed on a fresh seed (nothing to rename) and crash-looped in production with
-`Msg 2601 ... duplicate key value is (1, receipts)`. **De-duplicate before the rename, never
-after:** the unique index is checked per statement, so a tidy-up at the end of the batch never runs.
-
-And the mirror image: **a backfill never reaches rows seeded after it.** Migrations run before the
-seeder, so every fresh database, and every code path that creates the row later (provisioning, an
-import), gets the column's default. Set the value wherever the row is created, and check a fresh
-database (`./tools/run-dev.sh --reset`) as well as a restore. In TurfHand three green E2E runs
-missed one.
-
-More rules (additive-only changes, two-deploy renames): [infra/MIGRATION-SAFETY.md](../../infra/MIGRATION-SAFETY.md).
-
-### What a Failed Migration Looks Like in Production
-
-`MigrateAsync` throws, the web app dies during startup, and **Container Apps keeps the previous
-revision serving.** The site stays up and the only evidence is a revision stuck in `Activating` with
-a rising restart count. The container often exits **139** (SIGSEGV out of the failed startup), so
-the *system* log names a segfault while the real cause is in the *console* log above it. Read
+Something throws during startup, the web app dies, and **Container Apps keeps the previous revision
+serving.** The site stays up and the only evidence is a revision stuck in `Activating` with a rising
+restart count. The container often exits **139** (SIGSEGV out of the failed startup), so the
+*system* log names a segfault while the real cause is in the *console* log above it. Read
 `ContainerAppConsoleLogs_CL`, not `ContainerAppSystemLogs_CL`.
-
-### `sqlcmd` Writes Fail With `Msg 1934` on a Table With a Filtered Index
-
-`sqlcmd -Q` defaults `QUOTED_IDENTIFIER` off, and a table carrying a filtered index refuses every
-write from such a session. The app is unaffected (SqlClient turns it on). Pass `-I` to `sqlcmd`. A
-hand-written fix script otherwise fails on its first write and reads like a permissions problem.
 
 ## A Green Deploy Does Not Mean the New Code Is Running
 
@@ -100,8 +74,8 @@ curl -s $PRODUCTION_URL/health/version
 `tools/require-current-commit.sh` is the deploy job's first step. It refuses unless the commit is on
 main, no later commit on main touches the workflow's `on.push.paths`, and production's
 `/health/version` isn't already serving a later commit. A re-run of an old workflow run keeps its old
-commit; without this guard it would roll production back onto a newer schema, and the revision and
-smoke checks would pass it (they check the run's own SHA). It rests on main's history, which a
+commit; without this guard it would roll production back to older code, and the revision and smoke
+checks would pass it (they check the run's own SHA). It rests on main's history, which a
 ruleset protects, never on run history (runs can be deleted). `tools/test-require-current-commit.sh`
 tests it, and CI runs that test before anything deploys.
 
@@ -120,9 +94,8 @@ The workflow's `paths` list is read by this guard and by `worktree.sh ship`, so 
 
 ## Health Endpoints
 
-`/health/live` (the process is up), `/health/ready` (includes the database), `/health/version`
-(`{"sha": "..."}`). The Container App's readiness probe is `/health/ready`, so a replica that can't
-reach SQL takes no traffic.
+`/health/live` (the process is up), `/health/ready` (it can serve; there is no database to wait
+for), `/health/version` (`{"sha": "..."}`). The Container App's readiness probe is `/health/ready`.
 
 ## Production Logs
 

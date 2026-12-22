@@ -17,7 +17,7 @@ cd <worktree> && ./tools/worktree.sh land
 ```
 
 It rebases onto main, builds and runs the unit tests again on top of everything already landed
-(skipped when the rebase changed nothing since the final run passed), fast-forwards local `main`, and deletes the worktree, branch and containers. It pushes nothing. If
+(skipped when the rebase changed nothing since the final run passed), fast-forwards local `main`, stops the stack, and deletes the worktree and branch. It pushes nothing. If
 it stops (a conflict, a failed build, overlap with uncommitted files in the primary), fix the cause
 in the worktree; nothing was changed.
 
@@ -30,14 +30,11 @@ tools/flow.sh advance <slug> --next "Ship"
 
 1. Run `git log --oneline origin/main..main` on its own and read it. Several sessions land on the
    same `main`, so ship releases every landed commit, whoever made it.
-2. Note whether any of them deploy (the workflow's path filter; `ship` says too) and whether any add
-   a migration.
-3. A new migration ships only with `--migration-verified`, which means it was applied to a copy of
-   production's rows (see build-phase step 4). If it wasn't, do that first.
-4. Ask, naming what goes out: "Ship to production? It carries <n> commits: <this work>, plus <other
-   commits, if any>. <Migration: verified on a production copy.>"
-5. On a yes: `./tools/worktree.sh ship` (plus `--migration-verified` when it applies). Never chain
-   it after `land` in one command.
+2. Note whether any of them deploy (the workflow's path filter; `ship` says too). A deploy ends
+   every live session (CAP-03-BR-10), so ship outside event hours.
+3. Ask, naming what goes out: "Ship to production? It carries <n> commits: <this work>, plus <other
+   commits, if any>."
+4. On a yes: `./tools/worktree.sh ship`. Never chain it after `land` in one command.
 
 ```bash
 tools/flow.sh advance <slug> --next "Verify in production"

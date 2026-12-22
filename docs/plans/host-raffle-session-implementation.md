@@ -1,8 +1,8 @@
 # Implementation Plan — CAP-03 Host a Raffle Session
 
-> **Status: Specified, not started** (2026-12-21).
+> **Status: In progress** (2026-12-21).
 >
-> - **Phase 1**, remove the database, accounts and permissions: Not started
+> - **Phase 1**, remove the database, accounts and permissions: Done (2026-12-22; 17 unit, 1 E2E pass; YamlDotNet pinned to 18.1.2 for GHSA-r5w3-c3gf-w53h)
 > - **Phase 2**, the in-memory session engine: Not started
 > - **Phase 3**, the host's screens: Not started
 >
@@ -48,7 +48,7 @@ must run as exactly one replica**; two replicas would each hold half the session
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Remove EF Core, SQL Server, Identity, sign-in, permissions, the users page, Azurite and Azure SQL/Storage; one-replica guard; plain home page | Yes | No (not deployed; locally the home page no longer asks for a sign-in) | Not started |
+| 1 | Remove EF Core, SQL Server, Identity, sign-in, permissions, the users page, Azurite and Azure SQL/Storage; one-replica guard; plain home page | Yes | No (not deployed; locally the home page no longer asks for a sign-in) | Done (2026-12-22) |
 | 2 | Session engine in Core: create, find, end, replace, host presence and expiry, entrant slots for CAP-04, QR code, activity events (rules of UC-01 to UC-04, no screen) | Yes, dark | No | Not started |
 | 3 | Host browser cookie, home page, create form, host screen with QR and starfield, return across refreshes and tabs, join link for other browsers, End session, connection-lost message (UC-01 to UC-04) | Yes | Yes, on a deployed environment | Not started |
 
@@ -90,7 +90,9 @@ must run as exactly one replica**; two replicas would each hold half the session
 - **A2 Exactly one web replica** (PR-OPS-11, PR-TEST-13). In-memory sessions only work in one
   process. `infra/main.bicep:58` already defaults `webMaxReplicas` to 1; Phase 1 adds `@maxValue(1)`
   and a guard test that fails if `infra/` allows more, because raising it looks like a harmless
-  scaling fix and silently splits sessions across replicas. A deploy swaps the single revision,
+  scaling fix and silently splits sessions across replicas. `deploy-prod.yml`'s push paths include
+  `infra/**` (pre-build review), so the guard runs in CI even for a change that touches only
+  `infra/`; the workflow still deploys only the image. A deploy swaps the single revision,
   which ends every live session (CAP-03-BR-10, accepted in CAP-03-DEC-09).
 - **A3 Always on, not scale to zero** (PR-BIZ-04; CAP-03-BR-05). A session must survive 30 minutes
   with no browser connected (CAP-03-CFG-01). Scale-to-zero removes the replica after a few idle
@@ -308,22 +310,22 @@ Needs: nothing. Leaves: a building app whose home page opens without signing in,
 and `infra/` deployable without SQL or Storage.
 
 **Code**
-- [ ] Delete `src/PickAName.Core/Data/` (`AppDbContext.cs`, `DesignTimeDbContextFactory.cs`, `Seeder.cs`,
+- [x] Delete `src/PickAName.Core/Data/` (`AppDbContext.cs`, `DesignTimeDbContextFactory.cs`, `Seeder.cs`,
       `TestDataReset.cs`), `src/PickAName.Core/Migrations/`, `src/PickAName.Core/Entities/AppUser.cs` and
       `src/PickAName.Core/Services/UserDirectoryService.cs` (CAP-01, CAP-02 shelved).
-- [ ] Delete `src/PickAName.Core/Services/Email/EmailSender.cs`: registered at
+- [x] Delete `src/PickAName.Core/Services/Email/EmailSender.cs`: registered at
       `src/PickAName.Core/CoreServiceCollectionExtensions.cs:19-20` and used nowhere else (no other
       `IEmailSender` reference in `src/` or `tests/`). Remove those lines and the `UserDirectoryService` and
       `Seeder` registrations (`:16-17`); keep `TimeProvider.System` (`:15`).
-- [ ] `src/PickAName.Core/PickAName.Core.csproj:22-29`: remove the Identity EF, EF SqlServer and EF
+- [x] `src/PickAName.Core/PickAName.Core.csproj:22-29`: remove the Identity EF, EF SqlServer and EF
       Design packages. Add `Microsoft.Extensions.Logging.Abstractions` and
       `Microsoft.Extensions.DependencyInjection.Abstractions` (MIT), each with a `PackageVersion` of
       10.0.16 in `Directory.Packages.props` to match the other Microsoft.Extensions pins: the global
       usings at `:10-11` compile today only because EF Core brings those assemblies in.
-- [ ] Delete `src/PickAName.Shared/Constants/AppClaims.cs`, `Permissions.cs`, `Roles.cs` and
+- [x] Delete `src/PickAName.Shared/Constants/AppClaims.cs`, `Permissions.cs`, `Roles.cs` and
       `Contracts/AuthContracts.cs`; the project stays, empty, for future DTOs. Remove
       `@using PickAName.Shared.Constants` (`src/PickAName.UI/Components/_Imports.razor:12`).
-- [ ] `src/PickAName.UI/Program.cs`: remove the context factory, scoped context, SQL enrichment and
+- [x] `src/PickAName.UI/Program.cs`: remove the context factory, scoped context, SQL enrichment and
       database health check (`:26-46`), the blob-backed Data Protection block (`:51-77`, A19), Identity,
       bearer tokens, the application cookie, the security stamp option, the permission policies and
       handler and cascading auth state (`:79-116`), the migrate-and-seed block (`:129-141`),
@@ -331,134 +333,172 @@ and `infra/` deployable without SQL or Storage.
       (`:172-173`) and `RedirectOrStatus` (`:186-195`). Keep Key Vault (`:18-24`), the machine-path
       status-code switch (`:150-163`, still right for `/api/test` and `/health`), antiforgery, static
       assets, the components and the Development-only test endpoints.
-- [ ] `src/PickAName.UI/PickAName.UI.csproj:26-38`: remove the Aspire EF SqlServer, Aspire Blobs, Data
+- [x] `src/PickAName.UI/PickAName.UI.csproj:26-38`: remove the Aspire EF SqlServer, Aspire Blobs, Data
       Protection Blobs, EF health checks and EF Design packages; keep Key Vault configuration,
       Azure.Identity and MudBlazor. Fix the comment at `:3-7`.
-- [ ] Delete `src/PickAName.UI/Endpoints/AccountEndpoints.cs`, `TokenEndpoints.cs`,
+- [x] Delete `src/PickAName.UI/Endpoints/AccountEndpoints.cs`, `TokenEndpoints.cs`,
       `src/PickAName.UI/Security/` (`Actor.cs`, `AppClaimsPrincipalFactory.cs`, `PermissionAuthorization.cs`),
       `Components/Pages/Authentication/Login.razor`, `Components/Pages/Admin/Users.razor`,
       `Components/Pages/AccessDenied.razor`, `AccessDeniedContent.razor`, `Components/RedirectToLogin.razor`
       and `Components/Layout/GuestLayout.razor` (used only by `Login.razor:4`). Remove the sign-in action
       constants (`src/PickAName.Core/Telemetry/UserActivity.cs:28-33`); `ActivityActor` stays.
-- [ ] `src/PickAName.UI/Endpoints/TestEndpoints.cs:14-36`: replace `reset-database` with
+- [x] `src/PickAName.UI/Endpoints/TestEndpoints.cs:14-36`: replace `reset-database` with
       `POST /api/test/reset-sessions`, which answers 200 and (from Phase 2) clears the store; keep the
       Development check inside the handler (PR-TEST-11).
-- [ ] `src/PickAName.UI/Components/Routes.razor:1-19`: `RouteView` instead of `AuthorizeRouteView`, with no
+- [x] `src/PickAName.UI/Components/Routes.razor:1-19`: `RouteView` instead of `AuthorizeRouteView`, with no
       `NotAuthorized` branch. `Error.razor:2` and `NotFound.razor:2` lose `[AllowAnonymous]`.
-- [ ] `src/PickAName.UI/Components/Layout/TopBar.razor:3,14-38`: drop `AuthorizeView`, the Users link, the
+- [x] `src/PickAName.UI/Components/Layout/TopBar.razor:3,14-38`: drop `AuthorizeView`, the Users link, the
       user name and Sign out; keep the providers (PR-UI-13) and the title, linked to `/`.
-- [ ] `src/PickAName.UI/Components/Pages/Home.razor`: no `[Authorize]` (`:2`); the title "Pick-a-Name"
+- [x] `src/PickAName.UI/Components/Pages/Home.razor`: no `[Authorize]` (`:2`); the title "Pick-a-Name"
       and the line "Easily enroll and select winners during your events!" (static, PR-PROD-13) under a
       `data-testid="home"` root. Phase 3 adds the button.
-- [ ] `src/PickAName.UI/appsettings.json:6` and `appsettings.Staging.json:5-7`: remove the EF log level and
+- [x] `src/PickAName.UI/appsettings.json:6` and `appsettings.Staging.json:5-7`: remove the EF log level and
       the `Email` block.
-- [ ] `src/PickAName.AppHost/Program.cs:32-61,70-72`: remove SQL Server, Azurite, their references and
+- [x] `src/PickAName.AppHost/Program.cs:32-61,70-72`: remove SQL Server, Azurite, their references and
       waits, the data-port lookup and `Seed__SkipDevSeed`; keep the instance name, the UI port and
       `App__BaseUrl`. `PickAName.AppHost.csproj:3-7,17-20`: remove both hosting packages; fix the comment.
-- [ ] `Directory.Packages.props`: remove the versions no project uses any more (the SQL and Storage
+- [x] `Directory.Packages.props`: remove the versions no project uses any more (the SQL and Storage
       Aspire packages, EF Core, Identity EF, EF health checks, Data Protection Blobs, Azure.Storage.*,
       `Testcontainers.MsSql`); drop a security pin only when `dotnet nuget why` no longer finds its
-      package, and rerun the vulnerable-package scan (PR-DEL-11).
+      package, and rerun the vulnerable-package scan (PR-DEL-11). Done: pins kept for `MessagePack`
+      (Aspire) and `Microsoft.Extensions.Validation` (MudBlazor); `System.Security.Cryptography.Pkcs`,
+      `.Xml`, `SSH.NET`, `Microsoft.Bcl.Cryptography` and `Microsoft.Extensions.Identity.Core` dropped
+      (`dotnet nuget why` finds none). The scan still reports one High in the AppHost, `YamlDotNet`
+      18.1.0 (GHSA-r5w3-c3gf-w53h) through `Aspire.Hosting`; it isn't from this phase, and it fails CI's
+      scan until pinned.
 
 **Infrastructure and tooling**
-- [ ] `infra/main.bicep`: remove the `sql` and `storage` modules (`:118-143`), their parameters (`:35-43`,
+- [x] `infra/main.bicep`: remove the `sql` and `storage` modules (`:118-143`), their parameters (`:35-43`,
       `:72-76`), the blob and queue settings and EF log level (`:184-187`), `sqlConnection` (`:190-192`), the
       connection string and Data Protection settings (`:216, :218`) and their outputs (`:228-230`); update
       the header (`:8-9`). Add `@maxValue(1)` with a one-line reason to `webMaxReplicas` (`:58`, A2).
       Delete `infra/modules/sql.bicep` and `infra/modules/storage.bicep`.
-- [ ] `infra/modules/web-app.bicep:20-24,89-108`: descriptions and probe comments stop mentioning
+- [x] `infra/modules/web-app.bicep:20-24,89-108`: descriptions and probe comments stop mentioning
       migrations, SQL and a key ring in blobs; `maxReplicas` (`:24`) gets `@maxValue(1)` and says one
       replica holds every session (A2).
-- [ ] Delete `infra/modules/functions-app.bicep`: nothing in `infra/` or `tools/` references it (the
+- [x] Delete `infra/modules/functions-app.bicep`: nothing in `infra/` or `tools/` references it (the
       Functions option wasn't chosen at setup).
-- [ ] `tools/azure-bootstrap.sh`: remove the Entra SQL admin group (`:15, :23, :91, :98`, the whole
+- [x] `tools/azure-bootstrap.sh`: remove the Entra SQL admin group (`:15, :23, :91, :98`, the whole
       section `:123-137` including `add_to_group`, and its two calls at `:230-231`), the
       `databaseName` and `sqlAdmin*` parameters (`:103-104, :212-214`) and the migration notes (`:261-264`).
       `tools/project.conf:46-48`: remove `AZURE_SQL_DATABASE` and `AZURE_SQL_ADMIN_GROUP`; fix the
       `MAX_WORKTREES` comment (`:34`). Delete `tools/backup-prod.sh` and `tools/sql/scrub-credentials.sql`.
-- [ ] `tools/run-dev.sh:5, :26-27, :38, :466-467`: messages and comments stop promising SQL and Azurite
+- [x] `tools/run-dev.sh:5, :26-27, :38, :466-467`: messages and comments stop promising SQL and Azurite
       containers. The container cleanup (`:323`) and data-port checks (`:135, :145-149`) are harmless
       with no containers and stay, so the slot logic doesn't change. `tools/e2e-shard.py:8, :39`: comments.
-- [ ] `.github/workflows/deploy-prod.yml`: the comment above "Unit tests" about SQL integration tests
+- [x] `.github/workflows/deploy-prod.yml`: the comment above "Unit tests" about SQL integration tests
       (`:85`), and the smoke test's comments that say `/health/ready` checks the database (`:292`,
       `:307`).
-- [ ] `tools/worktree.sh:765-766`: the migration refusal's advice names `tools/backup-prod.sh` and
+- [x] `tools/worktree.sh:765-766`: the migration refusal's advice names `tools/backup-prod.sh` and
       `--skip-seed`; reword it (the check itself never fires without migrations) or drop it with
-      `--migration-verified`, and update `tools/test-worktree.sh:275-280` to match.
-- [ ] `tools/worktree.sh`: the header (`:6`, `:12-13`, `:31`, `:38-39`) and the `--skip-seed` (`:517`) and
+      `--migration-verified`, and update `tools/test-worktree.sh:275-280` to match. **(decided,
+      pre-build review)** Dropped: `assert_migrations_verified` and `ship --migration-verified` are
+      gone; `test-worktree.sh` checks that `ship` now refuses the option; `CLAUDE.md` point 5 updated.
+- [x] `tools/worktree.sh`: the header (`:6`, `:12-13`, `:31`, `:38-39`) and the `--skip-seed` (`:517`) and
       `--integration` (`:584`, `:633`, `:639`) options, which name SQL Server, seed data and
       Testcontainers; remove them or reword them, with `tools/test-worktree.sh` to match.
+      **(decided, pre-build review)** Both removed everywhere: `worktree.sh` (header, `up`, `verify`,
+      `run_verify` now takes `e2e_filter e2e_all unit`; the gate no longer filters on
+      `TestCategory`), `builder-test-guard.py` and its message, `test-builder-test-guard.sh`,
+      `run-dev.sh` (`--skip-seed`, `SkipDevSeed`), `test-worktree.sh` (new cases: `verify
+      --integration` and `up --skip-seed` are refused), `coverage.sh`, `deploy-prod.yml`'s test filter,
+      `docs/dev/agent-orchestration.md` and the other docs.
       `tools/test-builder-test-guard.sh:28-40`: the `--integration "ClassName~InvoiceSqlTests"` cases.
       `infra/modules/container-apps-environment.bicep:2-3` and `tools/verify-revision.sh:6, :9, :23,
       :55, :88`: comments about migrations.
-- [ ] `.claude/agents/ops.md:26` (mentions `az sql` and database work; list only here, edited by the
+- [x] `.claude/agents/ops.md:26` (mentions `az sql` and database work; list only here, edited by the
       main agent in this phase like the skills below).
-- [ ] Agent skills that describe SQL integration tests, migrations and `--migration-verified`:
+- [x] Agent skills that describe SQL integration tests, migrations and `--migration-verified`:
       `.claude/skills/build-phase/SKILL.md` (`:44-45`, `:51`, `:66-72`, `:88-90`, `:102-105`),
       `.claude/skills/fix-bug/SKILL.md`, `.claude/skills/land-and-ship/SKILL.md` (`:8`, `:34-39`) and
       `.claude/skills/write-plan/SKILL.md` (`:29-34`). These are protected files: the main agent
       edits them in this phase, not a sub-agent.
 
+**Pre-build review decisions** (2026-12-21; see Spec corrections, Pre-build review Phase 1)
+- [x] `--integration` and `--skip-seed` removed entirely (no integration tests remain), with every
+      tool, test script and doc that named them; `tools/test-*.sh` all pass.
+- [x] The migration check and `ship --migration-verified` removed; `CLAUDE.md` point 5 and
+      `test-worktree.sh` updated.
+- [x] `'infra/**'` added to `deploy-prod.yml`'s push paths, so `SingleInstanceTests` runs in CI for an
+      infra-only change (A2).
+- [x] Stale references fixed: `infra/main.bicep` header (functions app, SQL, storage), `webExtraSettings`
+      description, the "Registry, SQL, storage, vault" banner, the shared-settings comment;
+      `tools/project.conf:1`, `:7-8`, `:40`; `PickAName.Core.csproj` and `AppHost/Program.cs`
+      comments; `appsettings.Staging.json`; `docs/dev/ui-gotchas.md` (HttpContext note);
+      `docs/WORKFLOW.md` (Deployment layer); `docs/principles/ai-agent-agreements.md` (the example
+      citation); `tools/e2e-shard.py` docstring.
+- [x] `.claude/` edits (protected; the main agent applies them): `agents/builder.md`, `agents/ops.md`,
+      `skills/project-setup`, `discovery`, `build-phase`, `fix-bug`, `land-and-ship`, `write-plan`.
+      The exact list is in the builder's report.
+- [x] The dead sign-in/out helper `wwwroot/js/app.js` deleted with its script tag in `App.razor`;
+      `TopBar.razor` lost its `IJSRuntime` and antiforgery injections.
+- [x] `PageObjects/AppShell.cs` (with `UsersPage`) deleted; `Tests/HomePageTests.cs` added.
+- [x] The test moved from `TokenSignInTests` keeps its name, `HealthVersionAnswersAnonymously`.
+- [x] Verify uses `bash -n tools/azure-bootstrap.sh` and `az bicep build --file infra/main.bicep`
+      (both pass), not `azure-bootstrap.sh --plan`.
+
 **Tests**
-- [ ] Delete `tests/PickAName.Tests/Integration/` (`AppFactory.cs`, `MigrationTests.cs`, `SeedTests.cs`,
+- [x] Delete `tests/PickAName.Tests/Integration/` (`AppFactory.cs`, `MigrationTests.cs`, `SeedTests.cs`,
       `SqlServer.cs`, `TokenSignInTests.cs`), `TestHelpers/TestDb.cs`, `Services/UserDirectoryServiceTests.cs`,
       `Security/PermissionsTests.cs`, `Security/ReturnUrlTests.cs`, and the guards with nothing left to
       guard: `Architecture/DbContextPerOperationTests.cs`, `DecimalPrecisionTests.cs`, `ModelInspection.cs`,
       `E2EResetCoverageTests.cs`, `RouteAuthorizationSnapshotTests.cs` and `Fixtures/route-authorization.json`
       (A20).
-- [ ] `tests/PickAName.Tests/PickAName.Tests.csproj:22,25`: remove EF InMemory and Testcontainers; keep
+- [x] `tests/PickAName.Tests/PickAName.Tests.csproj:22,25`: remove EF InMemory and Testcontainers; keep
       `Mvc.Testing` and `TimeProvider.Testing`; fix the comment at `:3-8`.
       `tests/PickAName.Tests/MSTestSettings.cs:1-2`: the comment about SQL containers and in-memory
       databases.
-- [ ] `tests/PickAName.Tests/Architecture/ProjectReferenceTests.cs:2,58`: read Core's assembly from
+- [x] `tests/PickAName.Tests/Architecture/ProjectReferenceTests.cs:2,58`: read Core's assembly from
       `typeof(CoreServiceCollectionExtensions)` instead of `AppDbContext`; drop the Identity note at `:17-18`.
-- [ ] New `tests/PickAName.Tests/Web/HealthEndpointTests.cs` with a `WebApplicationFactory<Program>` (no
+- [x] New `tests/PickAName.Tests/Web/HealthEndpointTests.cs` with a `WebApplicationFactory<Program>` (no
       database, so no Docker).
-- [ ] New `tests/PickAName.Tests/Architecture/SingleInstanceTests.cs` (A2, PR-TEST-12): reads
+- [x] New `tests/PickAName.Tests/Architecture/SingleInstanceTests.cs` (A2, PR-TEST-12): reads
       `infra/main.bicep` (`webMaxReplicas`) and `infra/modules/web-app.bicep` (`maxReplicas`) and fails
       when either default is above 1 or either lacks `@maxValue(1)`, with a scan floor (both files
       found, both parameters found) and a planted violation.
-- [ ] E2E: delete `Tests/AuthenticationTests.cs`, `Tests/AuthorizationTests.cs`, `PageObjects/LoginPage.cs`
-      and `Fixtures/TestUsers.cs`; trim `PageObjects/AppShell.cs` to the top bar. Replace
+- [x] E2E: delete `Tests/AuthenticationTests.cs`, `Tests/AuthorizationTests.cs`, `PageObjects/LoginPage.cs`
+      and `Fixtures/TestUsers.cs`; delete `PageObjects/AppShell.cs` (and its `UsersPage` class; decided, pre-build review). Replace
       `Fixtures/DatabaseHelper.cs` with `StackReset.cs` calling `/api/test/reset-sessions`, from
       `PlaywrightTestBase.cs:20`; fix the comments in `AssemblyInfo.cs` and `PickAName.E2ETests.csproj:3-9`.
 
 **Docs** (same commit, PR-DEL-09; after "Before any code" step 1)
-- [ ] `CLAUDE.md`: The Stack (Data, Identity, Local dev and Tests rows), the project table (Core, Shared,
+- [x] `CLAUDE.md`: The Stack (Data, Identity, Local dev and Tests rows), the project table (Core, Shared,
       UI), How Changes Get Made points 4 and 5 (integration classes, `--migration-verified`), Where the
       Detail Lives (drop `data-access.md` and `authorization.md`).
-- [ ] Delete `docs/dev/data-access.md`, `docs/dev/authorization.md` and `infra/MIGRATION-SAFETY.md`. Update
+- [x] Delete `docs/dev/data-access.md`, `docs/dev/authorization.md` and `infra/MIGRATION-SAFETY.md`. Update
       `docs/dev/local-dev.md` (no containers), `e2e-tests.md` (the reset), `unit-tests.md` (integration
       tests), `deploy-and-migrations.md` (no migrations), `common-errors.md` (SQL and Identity rows),
       `production-logs.md`, `infra/SETUP.md`, `infra/RUNBOOK-ROLLBACK.md`, both test folders' `CLAUDE.md`
       and `README.md`.
-- [ ] Principles per A20; `docs/plans/foundation-implementation.md`'s status notes that this plan
+- [x] Principles per A20; `docs/plans/foundation-implementation.md`'s status notes that this plan
       removed its Phases 2 and 3.
-- [ ] Cross-cutting rows per "Before any code" step 1 (done in planning).
-- [ ] `docs/specs/01-cap-user-identity-authentication.md` and `02-cap-permission-based-authorization.md`:
+- [x] Cross-cutting rows per "Before any code" step 1 (done in planning).
+- [x] `docs/specs/01-cap-user-identity-authentication.md` and `02-cap-permission-based-authorization.md`:
       Status Shelved with a short blockquote saying why (done in planning, review round 1); after
       this phase the blockquote can say the code is gone.
-- [ ] Test data reset: no tables; the E2E reset is `/api/test/reset-sessions`.
+- [x] Test data reset: no tables; the E2E reset is `/api/test/reset-sessions`.
 
 **Unit tests** (expected values from the spec or hand arithmetic, never from running the code):
-- [ ] `HealthEndpointTests.ReadinessAnswersWithoutADatabase` and `VersionAnswersAnonymously` (moved from
-      `TokenSignInTests`) — A18.
-- [ ] `SingleInstanceTests.WebAppNeverScalesPastOneReplica` and `TheGuardCatchesTwoReplicas` — A2.
-- [ ] `ProjectReferenceTests`, `HtmlEscapingGuardTests` and `BuildIdentityTests` still pass.
+- [x] `HealthEndpointTests.ReadinessAnswersWithoutADatabase` and `HealthVersionAnswersAnonymously` (moved
+      from `TokenSignInTests`, name kept; decided, pre-build review) — A18.
+- [x] `SingleInstanceTests.WebAppNeverScalesPastOneReplica` and `TheGuardCatchesTwoReplicas` — A2.
+- [x] `ProjectReferenceTests`, `HtmlEscapingGuardTests` and `BuildIdentityTests` still pass.
 
 **Integration tests:**
-- [ ] None: there is no SQL Server, and the web host tests run with the unit tests.
+- [x] None: there is no SQL Server, and the web host tests run with the unit tests.
 
 **End-to-end tests:**
-- [ ] `HomePageTests.HomeOpensWithoutSigningIn` — the home page answers at `/` with no redirect to a
-      sign-in page (who can open it, not its words; PR-TEST-17).
+- [x] `HomePageTests.HomeOpensWithoutSigningIn` (`tests/PickAName.E2ETests/Tests/HomePageTests.cs`, page
+      object `PageObjects/HomePage.cs`) — the home page answers at `/` with no redirect to a sign-in
+      page (who can open it, not its words; PR-TEST-17). Written; runs in the final run.
 
 **Users see:** nothing in production (not deployed). Locally, the home page opens without signing
 in. **Verify:** after `./tools/worktree.sh up`, `docker ps` shows no containers for this instance and
 `/health/ready` is 200; `az bicep build --file infra/main.bicep` succeeds; `bash -n
-tools/azure-bootstrap.sh` passes; `./tools/azure-bootstrap.sh --plan` (the script's own read-only
-mode: it prints what it would create or change, then stops; needs `az login`) lists no SQL, storage
-or Entra group; CI is green on `main`.
+tools/azure-bootstrap.sh` passes (decided in the pre-build review: no `--plan` run, which needs
+`az login`); CI is green on `main`. Checked 2026-12-21 in the worktree: no `pickaname` containers,
+`/health/ready` 200, `/` 200 with no redirect, `/api/test/reset-sessions` 200, both bicep builds and
+`bash -n` pass.
 
 ### Phase 2 — The in-memory session engine
 
@@ -869,6 +909,27 @@ would then redirect visitors to the old site.
   (StbImageSharp); how the first-request credential test observes `HostBrowser`; E2E at all five
   widths; the TLS gap and the rollback line in Cutover; the Round 1 bullet that `$` expansion had
   mangled is restored; each phase opens with the pre-build review line.
+
+### Pre-build review Phase 1 (2026-12-21)
+
+No blocking issues. The minor items, resolved as decisions (plan only, no spec change):
+
+- `--integration` and `--skip-seed` are removed entirely, not reworded: no integration tests remain
+  and nothing is seeded (`tools/worktree.sh`, `tools/builder-test-guard.py`,
+  `tools/test-builder-test-guard.sh`, `tools/run-dev.sh`, `tools/test-worktree.sh`, the docs).
+- The migration check and `ship --migration-verified` are removed; `CLAUDE.md` point 5 and
+  `tools/test-worktree.sh` follow.
+- `'infra/**'` is in `deploy-prod.yml`'s push paths so `SingleInstanceTests` runs for infra-only
+  changes (A2).
+- More stale references fixed (main.bicep header and comments, `project.conf`, the Core and AppHost
+  comments, `appsettings.Staging.json`, `ui-gotchas.md`, `WORKFLOW.md`, `ai-agent-agreements.md`,
+  `e2e-shard.py`). `.claude/` edits are listed for the main agent (protected files).
+- The dead `wwwroot/js/app.js` sign-in helper and `TopBar`'s unused injections are deleted.
+- `PageObjects/AppShell.cs` and `UsersPage` are deleted; the new E2E test is
+  `tests/PickAName.E2ETests/Tests/HomePageTests.cs`.
+- The test moved from `TokenSignInTests` keeps its name: `HealthVersionAnswersAnonymously`.
+- Phase 1's Verify drops `azure-bootstrap.sh --plan` (it needs `az login`); `bash -n` and
+  `az bicep build` stand in.
 
 ## Code map
 

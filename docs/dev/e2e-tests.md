@@ -4,8 +4,8 @@
 > are PR-TEST-09 to PR-TEST-11 and PR-TEST-14 in
 > [`../principles/testing.md`](../principles/testing.md).
 
-The E2E suite drives the real app with Playwright (MSTest) against a full Aspire stack: the web app,
-SQL Server and Azurite. Every test resets the database first.
+The E2E suite drives the real app with Playwright (MSTest) against a full Aspire stack: the web app
+(there are no containers). Every test clears the stack's live sessions first.
 
 ## What E2E Is For
 
@@ -14,15 +14,16 @@ can't see:
 
 1. **The screen reaches the service.** Forty green unit tests look like a working feature until
    someone opens the page.
-2. **It persists.** Save, reload, and assert the value came back, not that the control re-rendered.
-3. **The empty and refused states render.** These are the states seed data is least likely to
-   produce, and where the wrong branch shows the wrong message.
+2. **It survives a reload.** Change something, reload, and assert the value came back, not that the
+   control re-rendered.
+3. **The empty and refused states render.** These are the states a happy-path test is least likely
+   to produce, and where the wrong branch shows the wrong message.
 
 The rules themselves belong in unit tests, which are cheaper and sharper. Write the E2E tests in the
 same change as the feature: a test class under `Tests/`, a page object under `PageObjects/`.
 
-Reasons not to, that count: the change has no surface (a background job, a migration, a calculation
-already unit-tested); the surface is the mobile app; or the stakeholder says to skip it. "The unit
+Reasons not to, that count: the change has no surface (a background job, a calculation already
+unit-tested); the surface is the mobile app; or the stakeholder says to skip it. "The unit
 tests pass" isn't one.
 
 ## Running
@@ -33,7 +34,7 @@ and every unit test pass (PR-TEST-15). When one fails there, fix it and rerun on
 
 **Always from a feature worktree, against that worktree's stack.** The suite finds its target by
 walking up from the test binary to the `.aspire-instance.json` that `run-dev.sh` writes. Never aim it
-at the primary checkout's stack: the first `TestInitialize` wipes the developer's database.
+at the primary checkout's stack: the first `TestInitialize` ends the developer's live sessions.
 
 ```bash
 ./tools/worktree.sh verify --e2e "ClassName~WidgetTests"     # the gate, then E2E; restarts a stale stack
@@ -54,23 +55,22 @@ setsid nohup ./tools/e2e-shard.py -n 6 > <scratchpad>/e2e-run.log 2>&1 < /dev/nu
 
 The agent's shell kills commands at ten minutes, background ones included, which takes every shard's
 stack down with it. Watch the log for the summary line, not the process. Each shard gets its own
-worktree and stack; budget about 3 GB of memory per shard. A shard that dies with no results fails the
+worktree and stack; budget about 1 GB of memory per shard. A shard that dies with no results fails the
 run.
 
 **Before you run, the stack must be healthy.** Check with the Aspire MCP (`select_apphost` first if
-more than one is up, then `list_resources`): SQL Server, storage and the web app all `Running`. Then
-check the reset itself:
+more than one is up, then `list_resources`): the web app `Running`. Then check the reset itself:
 
 ```bash
-curl -s -X POST "$(jq -r .uiUrl .aspire-instance.json)/api/test/reset-database" -w "\nHTTP=%{http_code}\n"
+curl -s -X POST "$(jq -r .uiUrl .aspire-instance.json)/api/test/reset-sessions" -w "\nHTTP=%{http_code}\n"
 ```
 
 A `500` there means every test will fail, whatever else is right.
 
 **Nothing else may touch the stack while the suite runs.** Another E2E run against the same stack,
 browsing the app yourself, a `rebuild` of the `ui` resource, or a `dotnet build` of the E2E project
-will each corrupt the run. The symptom isn't a clean failure: a seed error, then a different foreign
-key error on the next reset.
+will each corrupt the run. The symptom isn't a clean failure: a session that vanishes mid-test, or
+one test seeing another's.
 
 **A running stack serves the build it started with.** After changing a `.razor` or `.cs` file, the
 stack still serves the old build until it restarts. `verify --e2e` restarts a stale stack;
@@ -173,8 +173,8 @@ If all three hold, the click never became one. Two known causes:
 - **Playwright's synthesized click didn't reach a MudButton.** Seen through the Playwright MCP: the
   button wasn't disabled, `elementFromPoint` resolved inside it, it had its `_bl_` marker, and the
   click produced no request. A native `element.click()` through `browser_evaluate` worked at once.
-  Watch for the POST to tell "the click never fired" from "the request failed", and confirm outcomes
-  in the database rather than the DOM.
+  Watch the circuit's traffic to tell "the click never fired" from "the call failed", and confirm
+  outcomes through a test endpoint rather than the DOM.
 
 ## A Failure Only Playwright Sees May Be Anti-Abuse Throttling
 
@@ -183,30 +183,16 @@ that a real person never hits: 401s from the challenge platform, a widget that n
 a placeholder with no iframe. Before shipping a fix based only on a Playwright failure against one of
 these, have a person try it in a real browser (PR-AI-17). A later success proves nothing.
 
-## The Reset Must Know About Every Table
+## The Reset Clears the Session Store
 
-`POST /api/test/reset-database` runs `TestDataReset.ResetAsync` (Core), which deletes from
-`TestDataReset.TablesInDeleteOrder` (children before parents) and leaves `KeptTables` alone, then
-re-seeds through `Seeder.SeedAsync`. **It's a hand-kept list, not generated from the model.**
-
-When an entity is added, add its table to one of the two lists. `E2EResetCoverageTests` fails the
-build on a table in neither. Without that guard, the failure is dormant until the table holds a row,
-then every test fails in `TestInitialize` in about a second, naming an innocent foreign key:
-
-```
-Database reset failed: The DELETE statement conflicted with the REFERENCE constraint "FK_…"
-```
-
-That looks like a login or environment problem. It's the list.
-
-**If a project ever keeps seeded accounts across resets** (to save an Identity round trip per test),
-every delete must be scoped so it can't remove those accounts' child rows (roles, memberships). A
-seeded account that loses one breaks every test that signs in as it, in a way that looks like a UI
-bug, and an idempotent seed never puts it back. When a broad area of E2E fails with no related change,
-read the reset's own log warnings first (`list_structured_logs`, resource `ui`, level Warning).
+`POST /api/test/reset-sessions` (Development only, `Endpoints/TestEndpoints.cs`) puts the stack back
+to its starting state; `Fixtures/StackReset.cs` calls it before every test (PR-TEST-14). Nothing is
+stored, so the reset is the in-memory session store and nothing else: from CAP-03 Phase 2 it clears
+every live session. Anything new a feature keeps in memory between requests gets cleared here too,
+or one test sees another's leftovers.
 
 ## Checking a UI Change by Hand
 
 After a UI change, use the Playwright MCP against your worktree's stack: navigate, interact, take a
-screenshot, and `browser_resize` to 375 and 768 wide. Sign in as the development accounts in
-`Seeder.DevAccounts`. Don't browse a stack while its suite is running.
+screenshot, and `browser_resize` to 375 and 768 wide. There is no sign-in. Don't browse a stack while
+its suite is running.

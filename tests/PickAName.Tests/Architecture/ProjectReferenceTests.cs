@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-using PickAName.Core.Data;
+using PickAName.Core;
 using PickAName.Tests.TestHelpers;
 
 namespace PickAName.Tests.Architecture;
@@ -15,8 +15,7 @@ namespace PickAName.Tests.Architecture;
 [TestClass]
 public class ProjectReferenceTests
 {
-    /// <summary>Packages that make a project web-shaped. Identity's EF stores are not on the list: they
-    /// hold users and roles and need no web host.</summary>
+    /// <summary>Packages that make a project web-shaped.</summary>
     private static readonly string[] WebPackagePrefixes =
     [
         "MudBlazor",
@@ -55,7 +54,7 @@ public class ProjectReferenceTests
     [TestMethod]
     public void CoreLoadsNoWebAssembly()
     {
-        var referenced = typeof(AppDbContext).Assembly.GetReferencedAssemblies()
+        var referenced = typeof(CoreServiceCollectionExtensions).Assembly.GetReferencedAssemblies()
             .Select(a => a.Name ?? "")
             .ToList();
 
@@ -73,7 +72,7 @@ public class ProjectReferenceTests
                 <ProjectReference Include="..\PickAName.Shared\PickAName.Shared.csproj" />
                 <ProjectReference Include="..\PickAName.UI\PickAName.UI.csproj" />
                 <PackageReference Include="MudBlazor" />
-                <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+                <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
                 <FrameworkReference Include="Microsoft.AspNetCore.App" />
               </ItemGroup>
             </Project>
@@ -94,7 +93,7 @@ public class ProjectReferenceTests
             """;
 
         // Core: references UI, references a project other than Shared (UI again), a web package, the
-        // web framework. The Identity stores package is allowed.
+        // web framework. A plain Microsoft.Extensions package is allowed.
         Assert.HasCount(4, Check("PickAName.Core", coreWithWeb).ToList());
         Assert.HasCount(1, Check("PickAName.Shared", sharedWithReference).ToList());
         Assert.IsEmpty(Check("PickAName.AppHost", appHost).ToList());

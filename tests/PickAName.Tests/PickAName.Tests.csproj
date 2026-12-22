@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Unit tests (the default gate: `./tools/worktree.sh verify` and CI), guard tests in
-    Architecture/, and SQL Server integration tests in Integration/ tagged
-    [TestCategory("Integration")], which the gate excludes and which need only Docker.
+    Unit tests (the gate: `./tools/worktree.sh verify` and CI), guard tests in Architecture/, and
+    in-process web host tests (WebApplicationFactory) in Web/. Nothing here needs Docker.
     See this folder's CLAUDE.md.
   -->
   <PropertyGroup>
@@ -19,10 +18,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="MSTest.TestAdapter" />
     <PackageReference Include="MSTest.TestFramework" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
-    <PackageReference Include="Testcontainers.MsSql" />
   </ItemGroup>
 
   <ItemGroup>

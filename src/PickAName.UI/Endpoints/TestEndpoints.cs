@@ -1,34 +1,26 @@
-using Microsoft.EntityFrameworkCore;
-using PickAName.Core.Data;
-
 namespace PickAName.UI.Endpoints;
 
 /// <summary>
 /// Endpoints the E2E suite drives. Mapped in Development only (Program.cs), and each one checks
-/// again, because "only mapped in Development" is one refactor away from "mapped everywhere".
+/// again, because "only mapped in Development" is one refactor away from "mapped everywhere"
+/// (PR-TEST-11).
 /// </summary>
 public static class TestEndpoints
 {
     public static IEndpointRouteBuilder MapTestEndpoints(this IEndpointRouteBuilder app)
     {
-        // Wipes every table in TestDataReset and re-seeds. Every E2E test calls it first.
-        app.MapPost("/api/test/reset-database", async (
+        // Puts the stack back to its starting state. Every E2E test calls it first (PR-TEST-14).
+        // Nothing is kept yet; from CAP-03 Phase 2 it clears the live-session store.
+        app.MapPost("/api/test/reset-sessions", (
             IWebHostEnvironment environment,
-            IDbContextFactory<AppDbContext> contexts,
-            Seeder seeder,
-            ILogger<AppDbContext> logger) =>
+            ILogger<Program> logger) =>
         {
             if (!environment.IsDevelopment())
             {
                 return Results.NotFound();
             }
 
-            await using (var db = await contexts.CreateDbContextAsync())
-            {
-                await TestDataReset.ResetAsync(db);
-            }
-            await seeder.SeedAsync(includeDevData: true);
-            logger.LogInformation("E2E database reset");
+            logger.LogInformation("E2E session reset");
             return Results.Ok();
         })
         .AllowAnonymous()

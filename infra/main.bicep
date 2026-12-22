@@ -5,12 +5,12 @@
 //                       apps do (a system-assigned identity is born with the app, too late for its
 //                       first image pull)
 //   registry            Azure Container Registry; the apps pull with AcrPull
-//   sql                 Azure SQL, Entra-only auth; an Entra group is the administrator
-//   storage             blobs (data protection key ring, app files) and queues; no shared keys
 //   keyvault            the app's own third-party secrets
 //   containerapps env   with its logs in the workspace
-//   web app             Blazor Server, external ingress
-//   functions app       background jobs [functions option]
+//   web app             Blazor Server, external ingress, exactly one replica
+//
+// No database and no storage account: a live raffle session exists only in the web app's memory
+// (CAP-03-DEC-09), which is why the web app never runs more than one replica (webMaxReplicas).
 //
 // Deployed by tools/azure-bootstrap.sh, never by hand and never by the deploy workflow. The workflow
 // only updates the apps' images. The bootstrap passes the images that are running, so re-deploying
@@ -18,7 +18,7 @@
 
 targetScope = 'resourceGroup'
 
-@description('Lowercase prefix for every resource name (AZURE_NAME_PREFIX in tools/project.conf; <prefix>-<name> for an ephemeral environment). At most 27, so <prefix>-func fits Container Apps\' 32. Globally unique names (registry, storage, vault) end in a hash of the resource group, so they never collide.')
+@description('Lowercase prefix for every resource name (AZURE_NAME_PREFIX in tools/project.conf; <prefix>-<name> for an ephemeral environment). At most 27, so every <prefix>-<name> fits Container Apps\' 32. Globally unique names (registry, vault) end in a hash of the resource group, so they never collide.')
 @minLength(3)
 @maxLength(27)
 param namePrefix string
@@ -31,16 +31,6 @@ param environmentKind string = 'production'
 
 @description('The web app\'s name (AZURE_WEB_APP).')
 param webAppName string = '${namePrefix}-web'
-
-@description('The database name (AZURE_SQL_DATABASE).')
-param databaseName string
-
-@description('Display name and object id of the Entra group that administers Azure SQL (AZURE_SQL_ADMIN_GROUP).')
-param sqlAdminGroupName string
-param sqlAdminGroupObjectId string
-
-param sqlSkuName string = 'Basic'
-param sqlSkuTier string = 'Basic'
 
 @description('Object id of the maintainer: Key Vault Secrets Officer on the vault.')
 param maintainerObjectId string = ''
@@ -55,6 +45,8 @@ param deployApps bool = true
 param webImage string = ''
 
 param webMinReplicas int = environmentKind == 'production' ? 1 : 0
+@description('Never more than 1: live sessions are held in one process\'s memory, and a second replica would hold half of them (CAP-03-DEC-09; SingleInstanceTests).')
+@maxValue(1)
 param webMaxReplicas int = 1
 
 @description('IPv4 ranges (CIDR) allowed to reach the web app. Empty lets anyone in. To admit only Cloudflare, list its ranges from https://www.cloudflare.com/ips-v4 and set PRODUCTION_URL in tools/project.conf, so the deploy smoke test goes through Cloudflare too.')
@@ -66,14 +58,8 @@ param webPublicUrl string = ''
 @description('The web app\'s custom domains, each with the name of the managed certificate Azure issued for it: [{ name, certificate }]. They must be listed here: a redeploy without them removes them from the app (infra/SETUP.md: Changing the Infrastructure).')
 param webCustomDomains array = []
 
-@description('More web app settings, for an ephemeral environment (ASPNETCORE_ENVIRONMENT=Staging, its seed admin, its banner).')
+@description('More web app settings, for an ephemeral environment (ASPNETCORE_ENVIRONMENT=Staging, its banner).')
 param webExtraSettings array = []
-
-@description('Blob containers. data-protection-keys is required by the web app.')
-param blobContainers array = ['data-protection-keys']
-
-@description('Queues the apps use.')
-param queues array = []
 
 
 var compactPrefix = replace(namePrefix, '-', '')
@@ -103,7 +89,7 @@ var appPrincipalIds = [
   webIdentity.properties.principalId
 ]
 
-// ── Registry, SQL, storage, vault ─────────────────────────────────────────────────────────────────
+// ── Registry, vault ───────────────────────────────────────────────────────────────────────────────
 
 module registry 'modules/registry.bicep' = {
   name: 'registry'
@@ -112,33 +98,6 @@ module registry 'modules/registry.bicep' = {
     location: location
     pullPrincipalIds: appPrincipalIds
     pushPrincipalIds: empty(deployerPrincipalId) ? [] : [deployerPrincipalId]
-  }
-}
-
-module sql 'modules/sql.bicep' = {
-  name: 'sql'
-  params: {
-    serverName: '${namePrefix}-sql-${suffix}'
-    databaseName: databaseName
-    location: location
-    adminGroupName: sqlAdminGroupName
-    adminGroupObjectId: sqlAdminGroupObjectId
-    skuName: sqlSkuName
-    skuTier: sqlSkuTier
-  }
-}
-
-module storage 'modules/storage.bicep' = {
-  name: 'storage'
-  params: {
-    name: '${take(compactPrefix, 11)}${suffix}'
-    location: location
-    containers: concat(blobContainers, [
-    ])
-    queues: queues
-    dataContributorPrincipalIds: [webIdentity.properties.principalId]
-    dataOwnerPrincipalIds: [
-    ]
   }
 }
 
@@ -176,22 +135,13 @@ module containerAppsEnvironment 'modules/container-apps-environment.bicep' = {
   }
 }
 
-// What both apps read. Connection names match the AppHost's resource names (DefaultConnection,
-// blobs, queues), so the same code reads its connections locally and in Azure.
+// What the web app reads from its environment.
 var sharedSettings = [
   { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: monitoring.outputs.insightsConnectionString }
   { name: 'KeyVault__VaultUri', value: keyVault.outputs.uri }
-  { name: 'ConnectionStrings__blobs', value: storage.outputs.blobEndpoint }
-  { name: 'ConnectionStrings__queues', value: storage.outputs.queueEndpoint }
-  // Every SQL statement at Information is most of the console log, and ingestion is billed by the GB.
-  { name: 'Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command', value: 'Warning' }
 ]
 
-// No password: the managed identity signs in, and the Entra admin group gives it its rights.
-func sqlConnection(serverFqdn string, database string, clientId string) string =>
-  'Server=tcp:${serverFqdn},1433;Initial Catalog=${database};Authentication=Active Directory Managed Identity;User Id=${clientId};Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;'
-
-// Using the registry's outputs makes each app wait for the whole registry module, AcrPull
+// Using the registry's outputs makes the app wait for the whole registry module, AcrPull
 // assignments included, so the first image pull is authorized.
 module web 'modules/web-app.bicep' = if (deployApps) {
   name: 'web-app'
@@ -213,9 +163,7 @@ module web 'modules/web-app.bicep' = if (deployApps) {
     }]
     publicUrl: webPublicUrl
     env: concat(sharedSettings, [
-      { name: 'ConnectionStrings__DefaultConnection', value: sqlConnection(sql.outputs.serverFqdn, sql.outputs.databaseName, webIdentity.properties.clientId) }
       { name: 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', value: 'true' }
-      { name: 'DataProtection__BlobContainerUri', value: '${storage.outputs.blobEndpoint}data-protection-keys' }
     ], webExtraSettings)
   }
 }
@@ -225,9 +173,6 @@ module web 'modules/web-app.bicep' = if (deployApps) {
 
 output registryName string = registry.outputs.name
 output registryLoginServer string = registry.outputs.loginServer
-output sqlServerName string = sql.outputs.serverName
-output sqlServerFqdn string = sql.outputs.serverFqdn
-output storageAccountName string = storage.outputs.name
 output keyVaultName string = keyVault.outputs.name
 output insightsName string = monitoring.outputs.insightsName
 output workspaceName string = monitoring.outputs.workspaceName

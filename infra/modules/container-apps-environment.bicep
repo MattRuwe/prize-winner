@@ -1,5 +1,5 @@
 // The Container Apps environment. Its apps' console and system logs go to the Log Analytics
-// workspace: ContainerAppConsoleLogs_CL is the only place a startup failure (a migration throwing
+// workspace: ContainerAppConsoleLogs_CL is the only place a startup failure (something throwing
 // before the host starts) is ever written.
 
 param name string

@@ -14,7 +14,7 @@
 
 The apps run in **single revision mode**. A new revision takes traffic only once it is provisioned
 and running; until then the previous revision keeps serving. So when a new revision crash-loops (a
-migration throws, a setting is missing), users keep getting the old build, the workflow fails at
+startup exception, a setting is missing), users keep getting the old build, the workflow fails at
 `tools/verify-revision.sh`, and nothing is down.
 
 What to do: read why it failed, fix forward, ship again.
@@ -27,9 +27,6 @@ az containerapp revision list -n $APP -g $RG \
 # Why it died: the console log, not the system log (exit 139 there is the symptom, not the cause)
 az containerapp logs show -n $APP -g $RG --revision <rev> --type console --tail 200
 ```
-
-If a migration partially applied, read [MIGRATION-SAFETY.md](MIGRATION-SAFETY.md) before anything
-else.
 
 ## Rolling Back a Build That Is Serving
 
@@ -50,25 +47,11 @@ az containerapp update -n $APP -g $RG --image $ACR.azurecr.io/$AZURE_NAME_PREFIX
 ```
 
 Then fix forward on main. The deploy workflow never redeploys an old commit itself
-(`tools/require-current-commit.sh` refuses: a re-run of an old run would roll production back onto
-a newer schema), so a rollback is always this deliberate, by-hand step.
+(`tools/require-current-commit.sh` refuses: a re-run of an old run would silently roll production
+back), so a rollback is always this deliberate, by-hand step.
 
-**The Functions app** (if the project has one): the same, with `$AZURE_FUNCTIONS_APP` and the
-`-func` repository, and without `--require-traffic`. Roll it back before the web app only if the
-web app's migration is what it can't handle.
-
-## The Database Does Not Roll Back With the Code
-
-Running an older image does **not** undo a migration. That is safe exactly when the migration
-followed [the additive rules](MIGRATION-SAFETY.md): the previous build ignores new tables and
-nullable columns. If it didn't, decide between:
-
-- **Point-in-time restore** of the database to a new name, then point the app at it:
-  `az sql db restore -g $RG -s <server> -n <db> --dest-name <db>-restored --time "<UTC time before the deploy>"`.
-  Downtime, and every write since that time is lost unless you carry it over by hand.
-- **A forward fix**: a new migration that repairs the schema, shipped like any other change.
-
-A forward fix is almost always right. A restore is for data corruption.
+**A rollback ends every live session**, like any deploy: sessions are held in the one replica's
+memory (CAP-03-DEC-09). There is no database, so nothing else needs rolling back.
 
 ## After Any Rollback, Verify
 

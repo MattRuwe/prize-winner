@@ -38,7 +38,8 @@ public static class Extensions
             Predicate = check => check.Tags.Contains("live")
         });
 
-        // Readiness: can it serve, database included. Traffic waits for this: the Container Apps
+        // Readiness: can it serve. There is no database to wait for (CAP-03 plan A18), so it answers
+        // like liveness unless a check tagged "ready" is added. Traffic waits for this: the Container Apps
         // readiness probe, `worktree.sh up`, the E2E shard runner and the deploy smoke test.
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {

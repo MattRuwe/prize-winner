@@ -25,13 +25,6 @@ public sealed record ActivityActor(string? UserId, string? Role)
 /// </summary>
 public static partial class UserActivity
 {
-    public const string SignedIn = "signed-in";
-    public const string SignInFailed = "sign-in-failed";
-    public const string LockedOut = "locked-out";
-    public const string SignedOut = "signed-out";
-    public const string TokenIssued = "token-issued";
-    public const string AccessDenied = "access-denied";
-
     public static void Record(ILogger logger, string action, ActivityActor actor)
     {
         // A list of pairs, not an object: the logging provider turns each pair into its own property.

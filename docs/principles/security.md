@@ -2,85 +2,41 @@
 
 Owner: the product owner
 
-Authorization, sign-in, secrets, sensitive actions, and privacy. The how-to for permissions and the
-traps already paid for are in [`../dev/authorization.md`](../dev/authorization.md).
+Secrets, cookies and tokens, public forms, rendering, and privacy. Pick-a-Name has no accounts or
+sign-in: the browser that creates a session is its host (CAP-03-DEC-01), so the account and
+permission rules are retired below (CAP-03 plan A20).
 
 ---
 
-### PR-SEC-01: Authorization names permissions, never roles
+### PR-SEC-01: Authorization names permissions, never roles (Retired)
 
-**Principle.** Every gate names a permission: `[Authorize(Policy = Permissions.X)]` on a page or
-controller, or a permission check in a service. No `[Authorize(Roles = ...)]`, and no `IsInRole` used
-as a gate.
-
-**Why.** A role is a bundle that changes. A gate written against a role has to be found and edited
-every time a role is added or reshaped, and one missed gate is an escalation or a lockout. A gate
-written against a permission never changes when roles do.
-
-**Applied here.** Permissions are constants in `PickAName.Shared/Constants/Permissions.cs`; roles in
-`Roles.cs`; what each built-in role grants in `Permissions.BuiltInRoles`. A policy is registered for
-every permission. A guard test that fails on a role-named `[Authorize]` (`AuthorizationNamesPermissionsTests`)
-isn't in the template yet; add it with the first page that needs a second role (PR-TEST-13).
-An `IsInRole` that only chooses what to show, behind a gate that already checked a permission, is
-allowed and says so in a comment.
-
-**Discharges.** NF-SEC-02.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
-### PR-SEC-02: "May they do X?" is a permission; "what are they to us?" is a record
+### PR-SEC-02: "May they do X?" is a permission; "what are they to us?" is a record (Retired)
 
-**Principle.** Before writing a check, sort it. Whether someone may do something is a permission.
-What someone is to the business (staff, a customer, a contact) is a relationship stored as a record,
-never inferred from a role.
-
-**Why.** Once customers can define their own roles, "which users are staff" has no answer unless
-something still records the category. Pickers, payroll, directories and reports ask about the
-relationship record; screens and actions ask about permissions.
-
-**Applied here.** Add a relationship entity when a capability needs to know what a person is. A
-permission is never granted just to mark a category of person.
-
-**Discharges.** NF-SEC-03.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
-### PR-SEC-03: A new gated function gets its own permission, declared and granted
+### PR-SEC-03: A new gated function gets its own permission, declared and granted (Retired)
 
-**Principle.** A function only some people should reach gets a new permission, declared in
-`Permissions.cs` and granted in `Permissions.BuiltInRoles` to every built-in role that should have
-it, both halves in the same change. Don't borrow an existing permission because its grants happen to
-match. Start coarse. A permission key is permanent: never rename or remove one that anything gates.
-
-**Why.** A permission declared and granted to nobody is a screen no one can open, and it looks like a
-broken page. A borrowed permission means editing it for one feature silently changes the other.
-Splitting a permission later is safe (everyone who held it gets both halves); merging two is a
-privilege escalation for anyone who held one. Stored role definitions point at keys, so a renamed
-key revokes access silently.
-
-**Applied here.** `Permissions.All` must list every constant; extend `PermissionsTests` so it fails on
-one that's missing. Its tests are named for the acceptance criteria they prove (`AC_02_01_…`).
-
-**Discharges.** NF-SEC-02, NF-AUD-02.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
-### PR-SEC-04: The route authorization snapshot passes before and after an authorization change
+### PR-SEC-04: The route authorization snapshot passes before and after an authorization change (Retired)
 
-**Principle.** `RouteAuthorizationSnapshotTests` records which roles can open each routed page. It
-must pass before a change to authorization and after it, and a deliberate change regenerates the
-snapshot with the diff read line by line and put in the commit message.
-
-**Why.** A net put up after the fall isn't a net. In the app this template came from, the snapshot is
-what let authorization be rewritten from roles to permissions while proving nobody's access changed.
-Every line of a regenerated diff is somebody gaining or losing a screen.
-
-**Applied here.** The snapshot is `tests/PickAName.Tests/Fixtures/route-authorization.json`. To
-regenerate it: `UPDATE_SNAPSHOTS=1 dotnet test --filter RouteAuthorizationSnapshotTests`, then read
-the diff. A policy declared but never registered passes the snapshot and fails at run time, which is why
-an E2E or integration check signs in as each role on the changed routes.
-
-**Discharges.** NF-SEC-02.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
@@ -114,20 +70,11 @@ before doing anything.
 
 ---
 
-### PR-SEC-07: Sign-in refusals look the same, and lockout is on
+### PR-SEC-07: Sign-in refusals look the same, and lockout is on (Retired)
 
-**Principle.** An unknown email, a wrong password, a deactivated account and a locked account get the
-same message and the same redirect, and leave no session cookie. Identity lockout is enabled.
-
-**Why.** Different messages tell an attacker which emails have accounts. In the app this template came
-from, the test audit (PR-TEST-01) found there was no lockout on failed passwords at all.
-
-**Applied here.** `lockoutOnFailure: true` on every password sign-in, browser and token alike, and one
-message constant for every failure (`AccountEndpoints.InvalidCredentialsMessage`); lockout settings in
-configuration (NF-SEC-09). Failed sign-ins emit an activity event with the entered email and no
-actor, and the reason doesn't distinguish the cases (NF-ACT-04).
-
-**Discharges.** NF-SEC-08, NF-SEC-09.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 
@@ -148,22 +95,21 @@ is rendered with raw HTML disabled.
 
 ---
 
-### PR-SEC-09: Sign in and out over HTTP, never from an interactive component
+### PR-SEC-09: Set cookies on HTTP responses, never from an interactive component
 
-**Principle.** Setting or clearing the auth cookie happens in HTTP endpoints under `/api/account/*`.
-An interactive component never calls `SignInAsync` or `SignOutAsync`; it submits a form that posts to
-the endpoint.
+**Principle.** A cookie is set or cleared on an HTTP response: by middleware during the page request,
+or by an HTTP endpoint a page posts to. An interactive component never tries to set one, and never
+reads one; it asks a scoped service that was filled during prerender.
 
 **Why.** An interactive component runs over the circuit's WebSocket, where there's no HTTP response
-to put a cookie on and `HttpContext` is null. The failure shows as `HttpContext is null` or a sign-in
-that silently doesn't stick.
+to put a cookie on and `HttpContext` is null. The failure shows as `HttpContext is null`, or a
+cookie that silently never sticks.
 
-**Applied here.** `Endpoints/AccountEndpoints.cs`. The login page collects the fields with MudBlazor,
-then submits a hidden form through `templateApp.submitForm` in `wwwroot/js/app.js`; antiforgery is
-validated on the post. Clients that aren't a browser (the mobile app, an agent) get a bearer token
-from `/api/auth/token` (`Endpoints/TokenEndpoints.cs`) with the same lockout and the same principal.
+**Applied here.** The host cookie (`pan-host`, CAP-03-BR-03) is issued by
+`Security/HostBrowserMiddleware.cs` on page requests, and handed to the circuit through the scoped
+`HostBrowser` service's persisted state (CAP-03 plan A4, A5). Components ask `HostBrowser`.
 
-**Discharges.** NF-SEC-01.
+**Discharges.** None.
 
 ---
 
@@ -176,7 +122,8 @@ telemetry.
 
 **Why.** A token is a password with a timer. One in a log is a password in a log.
 
-**Applied here.** Prefer Identity's token providers. A custom token is stored hashed.
+**Applied here.** A custom token is stored hashed: the host credential (`pan-host`, 256 random bits,
+CAP-03 plan A4) is kept in the session store only as its SHA-256, and never logged.
 
 **Discharges.** NF-SEC-07, NF-ACT-03.
 
@@ -220,19 +167,11 @@ Query-parameter values named as sensitive are replaced with `[REDACTED]` (NF-ACT
 
 ---
 
-### PR-SEC-13: Copies of production lose their credentials before anything runs on them
+### PR-SEC-13: Copies of production lose their credentials before anything runs on them (Retired)
 
-**Principle.** A local restore or a cloud copy of production has every stored credential blanked by
-a scrub script before an app starts on it, and the script fails if any remain. A new secret column is
-added to the scrub in the same change.
-
-**Why.** A production copy running with production credentials can send real messages and charge
-real cards from a laptop.
-
-**Applied here.** `tools/backup-prod.sh` runs the scrub after import. A guard test fails on a
-credential column the scrub doesn't cover (add it with the first stored credential; PR-TEST-13).
-
-**Discharges.** NF-INT-05, NF-SEC-05.
+**Retired 2026-12-21.** No database or accounts (overview, Known Constraints; CAP-03 plan A20).
+The full rule and its incident are in git history; bring it back, with its guard test, if the
+project ever stores data or adds sign-in.
 
 ---
 

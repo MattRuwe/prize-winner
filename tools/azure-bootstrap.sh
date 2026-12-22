@@ -12,21 +12,20 @@
 # What it does, in order:
 #   1. Checks az and gh are signed in, and finds the GitHub repo from the origin remote
 #   2. Creates the resource group (AZURE_RESOURCE_GROUP in tools/project.conf)
-#   3. Creates the Entra group that administers Azure SQL and adds you to it
-#   4. Creates the deploy identity: an Entra app + service principal with a federated credential
+#   3. Creates the deploy identity: an Entra app + service principal with a federated credential
 #      that trusts ONLY GitHub Actions jobs in this repo's `production` environment. No secret.
-#   5. Creates the `production` environment in GitHub, deployable from main only, and sets its
+#   4. Creates the `production` environment in GitHub, deployable from main only, and sets its
 #      AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_SUBSCRIPTION_ID variables, plus a repository-level
 #      AZURE_CLIENT_ID that the deploy workflow's job-level if can see
-#   6. Adds a ruleset on main: no force pushes, no deletion (tools/require-current-commit.sh rests
+#   5. Adds a ruleset on main: no force pushes, no deletion (tools/require-current-commit.sh rests
 #      on main's history being append-only)
-#   7. Deploys infra/main.bicep without the apps, adds the apps' managed identities to the SQL admin
-#      group, builds the first images in the registry if there are none (az acr build), then deploys
-#      again with the apps. The images already running are passed back in, so a re-run never rolls
+#   6. Deploys infra/main.bicep without the apps, builds the first images in the registry if there
+#      are none (az acr build), then deploys again with the apps. No database and no storage account:
+#      live sessions are held in the web app's memory (CAP-03-DEC-09). The images already running are passed back in, so a re-run never rolls
 #      the code back.
 #
 # Requires: az (signed in to the target subscription, with Owner on it or on the resource group,
-# and the right to create Entra groups and app registrations), gh (signed in, admin on the repo),
+# and the right to create app registrations), gh (signed in, admin on the repo),
 # jq. Works with the Linux az or the Windows az.exe from WSL.
 
 set -uo pipefail
@@ -43,7 +42,7 @@ for arg in "$@"; do
         --plan)   PLAN=true ;;
         --yes|-y) YES=true ;;
         --infra)  INFRA_ONLY=true ;;
-        -h|--help) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+        -h|--help) sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
         *) echo "Unknown argument: $arg (try --help)"; exit 1 ;;
     esac
 done
@@ -88,21 +87,17 @@ echo "  You:            $ME_NAME"
 echo "  GitHub repo:    $REPO"
 echo "  Resource group: $AZURE_RESOURCE_GROUP ($AZURE_LOCATION)"
 echo "  Apps:           $AZURE_WEB_APP$([ "$HAS_FUNCTIONS" = true ] && echo ", $AZURE_FUNCTIONS_APP")"
-echo "  SQL database:   $AZURE_SQL_DATABASE, administered by the Entra group $AZURE_SQL_ADMIN_GROUP"
 echo "  Deploy identity: $DEPLOY_APP_NAME (federated: repo:$REPO:environment:production)"
 echo ""
 
 if [ "$PLAN" = true ]; then
     RG_EXISTS="$(azq group exists -n "$AZURE_RESOURCE_GROUP")"
     echo "Resource group exists: $RG_EXISTS"
-    echo "SQL admin group exists: $([ -n "$(azq ad group list --display-name "$AZURE_SQL_ADMIN_GROUP" --query '[0].id' -o tsv)" ] && echo yes || echo no)"
     echo "Deploy app exists: $([ -n "$(azq ad app list --display-name "$DEPLOY_APP_NAME" --query '[0].appId' -o tsv)" ] && echo yes || echo no)"
     if [ "$RG_EXISTS" = true ]; then
         info "What infra/main.bicep would change (what-if):"
         az deployment group what-if -g "$AZURE_RESOURCE_GROUP" -f infra/main.bicep \
-            -p namePrefix="$AZURE_NAME_PREFIX" databaseName="$AZURE_SQL_DATABASE" \
-               sqlAdminGroupName="$AZURE_SQL_ADMIN_GROUP" sqlAdminGroupObjectId="00000000-0000-0000-0000-000000000000" \
-               deployApps=false
+            -p namePrefix="$AZURE_NAME_PREFIX" deployApps=false
     fi
     exit 0
 fi
@@ -120,23 +115,7 @@ if [ "$(azq group exists -n "$AZURE_RESOURCE_GROUP")" != true ]; then
     az group create -n "$AZURE_RESOURCE_GROUP" -l "$AZURE_LOCATION" -o none || die "could not create the resource group."
 fi
 
-# ── 3. SQL admin group ────────────────────────────────────────────────────────────────────────────
-
-SQL_GROUP_ID="$(azq ad group list --display-name "$AZURE_SQL_ADMIN_GROUP" --query '[0].id' -o tsv)"
-if [ -z "$SQL_GROUP_ID" ]; then
-    info "Creating Entra group $AZURE_SQL_ADMIN_GROUP..."
-    SQL_GROUP_ID="$(azq ad group create --display-name "$AZURE_SQL_ADMIN_GROUP" --mail-nickname "$AZURE_SQL_ADMIN_GROUP" --query id -o tsv)"
-    [ -n "$SQL_GROUP_ID" ] || die "could not create the SQL admin group."
-fi
-add_to_group() {   # add_to_group <object id> <label>
-    if [ "$(azq ad group member check --group "$SQL_GROUP_ID" --member-id "$1" --query value -o tsv)" != true ]; then
-        info "Adding $2 to $AZURE_SQL_ADMIN_GROUP..."
-        az ad group member add --group "$SQL_GROUP_ID" --member-id "$1" -o none 2>/dev/null || warn "could not add $2 to the group; add it by hand."
-    fi
-}
-add_to_group "$ME_ID" "you"
-
-# ── 4. Deploy identity (OIDC, no secret) ──────────────────────────────────────────────────────────
+# ── 3. Deploy identity (OIDC, no secret) ──────────────────────────────────────────────────────────
 
 if [ "$INFRA_ONLY" = false ]; then
     APP_ID="$(azq ad app list --display-name "$DEPLOY_APP_NAME" --query '[0].appId' -o tsv)"
@@ -164,7 +143,7 @@ if [ "$INFRA_ONLY" = false ]; then
         rm -f "$CRED_FILE"
     fi
 
-    # ── 5. GitHub environment and its variables ───────────────────────────────────────────────────
+    # ── 4. GitHub environment and its variables ───────────────────────────────────────────────────
 
     info "Configuring the GitHub 'production' environment (deployable from main only)..."
     gh api -X PUT "repos/$REPO/environments/production" --input - >/dev/null <<'EOF' || die "could not create the GitHub environment."
@@ -184,7 +163,7 @@ EOF
     # federated credential is the only one Azure trusts.
     gh variable set AZURE_CLIENT_ID --body "$APP_ID" -R "$REPO" >/dev/null || die "could not set the repository's AZURE_CLIENT_ID."
 
-    # ── 6. Protect main's history ─────────────────────────────────────────────────────────────────
+    # ── 5. Protect main's history ─────────────────────────────────────────────────────────────────
 
     if ! gh api "repos/$REPO/rulesets" -q '.[].name' 2>/dev/null | grep -qx 'protect-main'; then
         info "Adding the protect-main ruleset (no force push, no deletion)..."
@@ -203,15 +182,12 @@ else
     SP_ID="$([ -n "$APP_ID" ] && azq ad sp show --id "$APP_ID" --query id -o tsv)"
 fi
 
-# ── 7. Infrastructure ─────────────────────────────────────────────────────────────────────────────
+# ── 6. Infrastructure ─────────────────────────────────────────────────────────────────────────────
 
 common_params=(
     namePrefix="$AZURE_NAME_PREFIX"
     location="$AZURE_LOCATION"
     webAppName="$AZURE_WEB_APP"
-    databaseName="$AZURE_SQL_DATABASE"
-    sqlAdminGroupName="$AZURE_SQL_ADMIN_GROUP"
-    sqlAdminGroupObjectId="$SQL_GROUP_ID"
     maintainerObjectId="$ME_ID"
     deployerPrincipalId="${SP_ID:-}"
 )
@@ -227,8 +203,6 @@ OUT="$(deploy "bootstrap-infra" "${common_params[@]}" deployApps=false)"
 [ -n "$OUT" ] || die "the infrastructure deployment failed. See: az deployment group show -g $AZURE_RESOURCE_GROUP -n bootstrap-infra"
 REGISTRY_NAME="$(jq -r .registryName.value <<<"$OUT")"
 REGISTRY="$(jq -r .registryLoginServer.value <<<"$OUT")"
-add_to_group "$(jq -r .webIdentityPrincipalId.value <<<"$OUT")" "the web app's identity"
-[ "$HAS_FUNCTIONS" = true ] && add_to_group "$(jq -r .funcIdentityPrincipalId.value <<<"$OUT")" "the Functions app's identity"
 
 # The image to run: what the app runs now, or a fresh build of HEAD when the app doesn't exist yet.
 # Passing a placeholder would fail the first revision's probes; passing nothing on a re-run would
@@ -258,10 +232,9 @@ FQDN="$(jq -r .webFqdn.value <<<"$OUT")"
 
 echo ""
 ok "Production is up: https://$FQDN"
-echo -e "${C_DIM}  The first start applies every migration; give it a few minutes, then check:${C_OFF}"
+echo -e "${C_DIM}  Give the first revision a few minutes to start, then check:${C_OFF}"
 echo -e "${C_DIM}    ./tools/verify-revision.sh $AZURE_WEB_APP $AZURE_RESOURCE_GROUP ${WEB_IMAGE##*:} --require-traffic${C_OFF}"
 echo -e "${C_DIM}    curl -s https://$FQDN/health/version${C_OFF}"
-echo -e "${C_DIM}  A new identity's SQL rights can take a few minutes to apply; a startup that fails to sign in to SQL retries.${C_OFF}"
 if [ -z "${PRODUCTION_URL:-}" ]; then
     echo ""
     warn "Set PRODUCTION_URL=\"https://$FQDN\" in tools/project.conf (and commit it), so the deploy"

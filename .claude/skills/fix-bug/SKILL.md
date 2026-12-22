@@ -23,8 +23,8 @@ tools/flow.sh new <slug> --type bug --title "<what the user saw>" --next "Find i
 ## 2. Reproduce it
 
 Locally, in a worktree with its own stack (`./tools/worktree.sh new <slug> --start`). If the data
-matters, on a production copy (`./tools/backup-prod.sh`). Write the failing test now, named for the
-rule it breaks.
+matters, note that nothing is stored, so there is no production copy to make. Write the failing
+test now, named for the rule it breaks.
 
 ## 3. Check the spec
 

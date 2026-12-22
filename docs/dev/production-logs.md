@@ -12,7 +12,7 @@ and Application Insights. Nothing fancy, but which table answers which question 
 | Question | Where to look |
 | --- | --- |
 | Did the container die, and why? | `ContainerAppSystemLogs_CL`: exit codes, probe failures, revision events |
-| What did startup print (migrations, seeding)? | `ContainerAppConsoleLogs_CL`: stdout, one row per line |
+| What did startup print? | `ContainerAppConsoleLogs_CL`: stdout, one row per line |
 | Who did what, and when? | `AppTraces` where `Message startswith 'UserActivity'` (see below) |
 | What happened in this request? | `AppTraces` by `correlationId` (the OTel trace id) |
 | Requests, failures, durations | `AppRequests`, `AppExceptions`, `AppDependencies` |
@@ -33,7 +33,7 @@ az monitor app-insights query --app $APPID --offset 48h --analytics-query "reque
 ## Traps
 
 - **Startup lines never reach App Insights.** The Azure Monitor exporter attaches when the host
-  starts, so everything logged before `app.Run()` (migrations, seeding, a startup exception) is in
+  starts, so everything logged before `app.Run()` (a startup exception, say) is in
   `ContainerAppConsoleLogs_CL` only. A startup check somebody must see belongs after the host has
   started.
 - **A startup failure's system log lies about the cause.** Exit code 139 (SIGSEGV) in
@@ -62,7 +62,9 @@ AppRequests | summarize Users = dcount(UserId)   // always 1, at any traffic lev
 That produced one confidently wrong answer to "how many people used the system today": it said one;
 the real number was three.
 
-**Identity is on the app's own activity events,** as custom properties on `AppTraces`:
+**Identity is on the app's own activity events,** as custom properties on `AppTraces`. Pick-a-Name
+has no accounts, so `actorUserId` is empty on its events; CAP-03's events carry `sessionId` instead
+(count distinct `sessionId` for sessions). The query shape is the same:
 
 ```kql
 AppTraces
@@ -90,7 +92,7 @@ AppTraces | where Properties['correlationId'] == '<traceId>' | order by TimeGene
 
 1. The error page shows a reference ID: the request's trace ID.
 2. Query `AppTraces` by that ID, and the user's activity events just before it.
-3. Reproduce locally, on a production copy if the data matters (`./tools/backup-prod.sh`).
+3. Reproduce locally. Nothing is stored, so there is no production data to copy.
 4. Check the spec: is the code wrong, the spec wrong, or the spec silent? If only the product owner
    can answer, ask.
 5. Fix in a worktree. A bug that's live in production ships on its own, ahead of any plan.
@@ -100,7 +102,8 @@ AppTraces | where Properties['correlationId'] == '<traceId>' | order by TimeGene
 
 ## Cold Starts and Lost Webhooks
 
-If the web app is allowed to scale to zero (`webMinReplicas = 0` in `infra/main.bicep`), the first
+Production never scales to zero: live sessions are in memory, and a replica that sleeps ends them
+(CAP-03 plan A3). An ephemeral environment can (`webMinReplicas = 0` in `infra/main.bicep`); then the first
 request wakes it, and a cold start takes ~30 s. Webhook senders that give up after ~15 s (Twilio's
 do) lose whatever arrives meanwhile, with no `AppRequests` row at all. To check whether a missing
 request fell into a cold start:
