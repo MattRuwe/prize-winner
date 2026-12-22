@@ -45,7 +45,7 @@ public class RaffleSessionExpiryTests
     {
         var f = new SessionFixture();
         var s = f.Create();
-        f.Service.TryAddEntrant(s.SessionId, "Ana");
+        f.Enter(s.SessionId, "Ana");
         f.Service.HostAttached(s.SessionId, "tab-1");
         var ended = new List<SessionEnded>();
         f.Service.SubscribeEnded(s.SessionId, ended.Add);

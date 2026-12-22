@@ -45,6 +45,7 @@ public class SessionTestEndpointsTests
         Assert.AreEqual(0, await client.GetFromJsonAsync<int>("/api/test/sessions/count"));
 
         Assert.AreEqual(HttpStatusCode.NotFound, (await client.PostAsync($"/api/test/sessions/{s.SessionId}/expire", null)).StatusCode);
+        // TryEnter answered Ended: still 404 (pre-build review m3).
         Assert.AreEqual(HttpStatusCode.NotFound,
             (await client.PostAsJsonAsync($"/api/test/sessions/{s.SessionId}/entrants", new { name = "Ben" })).StatusCode);
 
@@ -84,6 +85,182 @@ public class SessionTestEndpointsTests
         Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync("/api/test/sessions/k7Qm2xVt9LpR")).StatusCode);
         sessions.ResetAll();
     }
+
+    // CAP-04 plan A17, pre-build review m3: the one-name, names and count bodies, through TryEnter.
+    [TestMethod]
+    public async Task EntrantsTakeANameANameListOrACount()
+    {
+        var client = _app.CreateClient();
+        var sessions = _app.Services.GetRequiredService<RaffleSessionService>();
+        await client.PostAsync("/api/test/reset-sessions", null);
+        var s = sessions.Create(SessionFixture.BrowserA, "Holiday Party 2026").Session!;
+        var url = $"/api/test/sessions/{s.SessionId}/entrants";
+
+        var one = await client.PostAsJsonAsync(url, new { name = "Ana" });
+        Assert.AreEqual(HttpStatusCode.OK, one.StatusCode);
+        var oneBody = await one.Content.ReadFromJsonAsync<SeedReport>();
+        Assert.AreEqual(sessions.Find(s.SessionId)!.Entrants.Single().EntrantId, oneBody!.EntrantId);
+
+        // CAP-04-BR-02: "sam" is "Sam"; every name is tried, and a name refusal is 422.
+        var list = await client.PostAsJsonAsync(url, new { names = new[] { "Sam", "sam", "Ben" } });
+        Assert.AreEqual(HttpStatusCode.UnprocessableEntity, list.StatusCode);
+        var listBody = (await list.Content.ReadFromJsonAsync<SeedReport>())!;
+        CollectionAssert.AreEqual(new[] { "Sam", "Ben" }, listBody.Entered.Select(e => e.Name).ToArray());
+        Assert.HasCount(1, listBody.Refused);
+        Assert.AreEqual(new SeedRefusal("sam", "NameTaken", "Someone here is already using that name. Try adding an initial or a nickname."), listBody.Refused[0]);
+
+        // CAP-04-BR-01: a blank name is refused the same way.
+        var blank = await client.PostAsJsonAsync(url, new { name = "   " });
+        Assert.AreEqual(HttpStatusCode.UnprocessableEntity, blank.StatusCode);
+        Assert.AreEqual("Empty", (await blank.Content.ReadFromJsonAsync<SeedReport>())!.Refused.Single().Outcome);
+
+        // A count enters generated names.
+        var counted = await client.PostAsJsonAsync(url, new { count = 3 });
+        Assert.AreEqual(HttpStatusCode.OK, counted.StatusCode);
+        CollectionAssert.AreEqual(new[] { "Entrant 1", "Entrant 2", "Entrant 3" },
+            (await counted.Content.ReadFromJsonAsync<SeedReport>())!.Entered.Select(e => e.Name).ToArray());
+
+        // GET lists them in join order, connected (the synthetic circuit never drops), none has won.
+        var rows = await client.GetFromJsonAsync<EntrantRow[]>(url);
+        CollectionAssert.AreEqual(new[] { "Ana", "Sam", "Ben", "Entrant 1", "Entrant 2", "Entrant 3" }, rows!.Select(r => r.Name).ToArray());
+        Assert.IsTrue(rows!.All(r => r.Connected && !r.HasWon));
+        CollectionAssert.AreEqual(sessions.Find(s.SessionId)!.Entrants.Select(e => e.EntrantId).ToArray(), rows!.Select(r => r.EntrantId).ToArray());
+
+        // Seeded entrants are attached on "test-<guid>" circuits.
+        var store = _app.Services.GetRequiredService<RaffleSessionStore>();
+        lock (store.Gate)
+        {
+            var circuits = store.Find(s.SessionId)!.Entrants.SelectMany(e => e.Circuits.Keys).ToList();
+            Assert.HasCount(6, circuits);
+            Assert.IsTrue(circuits.All(c => c.StartsWith("test-", StringComparison.Ordinal) && c.Length == 37), string.Join(", ", circuits));
+        }
+
+        // Malformed bodies.
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(url, new { })).StatusCode);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(url, new { name = "Cy", count = 2 })).StatusCode);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(url, new { count = 0 })).StatusCode);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(url, new { names = Array.Empty<string>() })).StatusCode);
+        Assert.AreEqual(6, sessions.Find(s.SessionId)!.EntrantCount);
+
+        // Unknown and ended sessions: 404 for both.
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync("/api/test/sessions/k7Qm2xVt9LpR/entrants")).StatusCode);
+        sessions.End(s.SessionId, SessionFixture.BrowserA);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync(url)).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(url, new { count = 1 })).StatusCode);
+    }
+
+    // CAP-04-BR-04, plan A17: a full session answers 409.
+    [TestMethod]
+    public async Task AFullSessionAnswers409()
+    {
+        using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("App:BaseUrl", TestWebApp.BaseUrl);
+            b.UseSetting("RaffleSessions:MaxEntrants", "10");
+        });
+        var client = app.CreateClient();
+        var s = app.Services.GetRequiredService<RaffleSessionService>().Create(SessionFixture.BrowserA, null).Session!;
+        var url = $"/api/test/sessions/{s.SessionId}/entrants";
+
+        Assert.AreEqual(HttpStatusCode.OK, (await client.PostAsJsonAsync(url, new { count = 9 })).StatusCode);
+        var over = await client.PostAsJsonAsync(url, new { names = new[] { "Ana", "Ben" } });
+
+        Assert.AreEqual(HttpStatusCode.Conflict, over.StatusCode);
+        var body = (await over.Content.ReadFromJsonAsync<SeedReport>())!;
+        CollectionAssert.AreEqual(new[] { "Ana" }, body.Entered.Select(e => e.Name).ToArray());
+        Assert.AreEqual(new SeedRefusal("Ben", "Full",
+            "This session is full, so no more entries can be accepted. You can try again later in case a place opens up."), body.Refused.Single());
+        Assert.AreEqual(10, app.Services.GetRequiredService<RaffleSessionService>().Find(s.SessionId)!.EntrantCount);
+    }
+
+    // CAP-04-UC-03, plan A17
+    [TestMethod]
+    public async Task RemoveDisconnectedRemovesOnlyDisconnectedEntrantsOfAKeepOffSession()
+    {
+        var client = _app.CreateClient();
+        var sessions = _app.Services.GetRequiredService<RaffleSessionService>();
+        await client.PostAsync("/api/test/reset-sessions", null);
+        var off = sessions.Create(SessionFixture.BrowserA, null, keepDisconnectedEntrants: false).Session!;
+        var on = sessions.Create(SessionFixture.BrowserB, null, keepDisconnectedEntrants: true).Session!;
+        foreach (var session in new[] { off, on })
+        {
+            var sam = sessions.TryEnter(session.SessionId, SessionFixture.NewCredential(), "Sam", "sam-" + session.SessionId, _ => { }, _ => { });
+            sessions.TryEnter(session.SessionId, SessionFixture.NewCredential(), "Ana", "ana-" + session.SessionId, _ => { }, _ => { });
+            sessions.EntrantCircuitDown(session.SessionId, sam.EntrantId!, "sam-" + session.SessionId);
+        }
+
+        var removed = await client.PostAsync($"/api/test/sessions/{off.SessionId}/remove-disconnected", null);
+        var kept = await client.PostAsync($"/api/test/sessions/{on.SessionId}/remove-disconnected", null);
+
+        Assert.AreEqual(HttpStatusCode.OK, removed.StatusCode);
+        Assert.AreEqual(1, (await removed.Content.ReadFromJsonAsync<RemovedCount>())!.Removed);
+        Assert.AreEqual(0, (await kept.Content.ReadFromJsonAsync<RemovedCount>())!.Removed);
+        CollectionAssert.AreEqual(new[] { "Ana" }, sessions.Find(off.SessionId)!.EntrantNames.ToArray());
+        CollectionAssert.AreEqual(new[] { "Sam", "Ana" }, sessions.Find(on.SessionId)!.EntrantNames.ToArray());
+        var rows = await client.GetFromJsonAsync<EntrantRow[]>($"/api/test/sessions/{on.SessionId}/entrants");
+        CollectionAssert.AreEqual(new[] { false, true }, rows!.Select(r => r.Connected).ToArray());
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.PostAsync("/api/test/sessions/k7Qm2xVt9LpR/remove-disconnected", null)).StatusCode);
+    }
+
+    // Plan A17: reset-sessions ends nothing and raises nothing, so it disposes the removal timers itself.
+    [TestMethod]
+    public async Task ResetDisposesRemovalTimers()
+    {
+        var client = _app.CreateClient();
+        var sessions = _app.Services.GetRequiredService<RaffleSessionService>();
+        var store = _app.Services.GetRequiredService<RaffleSessionStore>();
+        await client.PostAsync("/api/test/reset-sessions", null);
+        var s = sessions.Create(SessionFixture.BrowserA, null, keepDisconnectedEntrants: false).Session!;
+        var sam = sessions.TryEnter(s.SessionId, SessionFixture.NewCredential(), "Sam", "sam-tab", _ => { }, _ => { });
+        sessions.EntrantCircuitDown(s.SessionId, sam.EntrantId!, "sam-tab");
+        object entrant;
+        lock (store.Gate)
+        {
+            var e = store.Find(s.SessionId)!.Entrants.Single();
+            Assert.IsNotNull(e.RemovalTimer, "fixture: a removal timer is running");
+            entrant = e;
+        }
+
+        Assert.IsTrue((await client.PostAsync("/api/test/reset-sessions", null)).IsSuccessStatusCode);
+
+        lock (store.Gate)
+        {
+            Assert.IsNull(((Entrant)entrant).RemovalTimer);
+            Assert.AreEqual(0, store.EntrantCircuitIndexCount);
+        }
+    }
+
+    // PR-TEST-11: outside Development the CAP-04 test endpoints don't exist.
+    [TestMethod]
+    public async Task TheEntryTestEndpointsAreDevelopmentOnly()
+    {
+        using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Production");
+            b.UseSetting("App:BaseUrl", "https://www.picka.name");
+        });
+        var client = app.CreateClient();
+        var s = app.Services.GetRequiredService<RaffleSessionService>().Create(SessionFixture.BrowserA, null).Session!;
+        var url = $"/api/test/sessions/{s.SessionId}";
+
+        // The routes aren't mapped: a GET finds nothing, and a POST meets only the pages' GET routes.
+        var notThere = new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed };
+        CollectionAssert.Contains(notThere, (await client.PostAsJsonAsync(url + "/entrants", new { name = "Ana" })).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync(url + "/entrants")).StatusCode);
+        CollectionAssert.Contains(notThere, (await client.PostAsync(url + "/remove-disconnected", null)).StatusCode);
+        Assert.AreEqual(0, app.Services.GetRequiredService<RaffleSessionService>().Find(s.SessionId)!.EntrantCount);
+    }
+
+    private sealed record SeedEntry(string Name, string EntrantId);
+
+    private sealed record SeedRefusal(string Name, string Outcome, string? Message);
+
+    private sealed record SeedReport(string? EntrantId, List<SeedEntry> Entered, List<SeedRefusal> Refused);
+
+    private sealed record EntrantRow(string EntrantId, string Name, bool Connected, bool HasWon);
+
+    private sealed record RemovedCount(int Removed);
 
     // Plan A6: a missing App:BaseUrl outside Development stops startup.
     [TestMethod]

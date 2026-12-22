@@ -53,33 +53,6 @@ public static class TestEndpoints
                 : Results.Ok(new SessionSettings(session.KeepDisconnectedEntrants, sessions.IsHostPresent(id) == true));
         });
 
-        // The CAP-04 stand-in: adds a named entrant (CAP-03 plan Phase 2). 409 when the session is
-        // full (CAP-03-BR-11), 404 when it is unknown or ended.
-        group.MapPost("/sessions/{id}/entrants", (
-            string id,
-            AddEntrantRequest request,
-            IWebHostEnvironment environment,
-            RaffleSessionService sessions) =>
-        {
-            if (!environment.IsDevelopment())
-            {
-                return Results.NotFound();
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Name))
-            {
-                return Results.BadRequest();
-            }
-
-            var result = sessions.TryAddEntrant(id, request.Name);
-            return result.Outcome switch
-            {
-                AddEntrantOutcome.Added => Results.Ok(new { entrantId = result.EntrantId }),
-                AddEntrantOutcome.SessionFull => Results.Conflict(),
-                _ => Results.NotFound(),
-            };
-        });
-
         // Ends a session now as if CAP-03-CFG-01 had passed (CAP-03-UC-04; pre-build review m2).
         group.MapPost("/sessions/{id}/expire", (
             string id,
@@ -94,10 +67,11 @@ public static class TestEndpoints
             return sessions.ExpireNow(id) ? Results.Ok() : Results.NotFound();
         });
 
+        // CAP-04 (plan A17): the entrants endpoints, in their own file.
+        app.MapEntryTestEndpoints(group);
+
         return app;
     }
-
-    public sealed record AddEntrantRequest(string? Name);
 
     public sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent);
 }

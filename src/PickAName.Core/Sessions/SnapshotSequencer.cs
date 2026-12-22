@@ -13,16 +13,21 @@ public sealed class SnapshotSequencer
     private bool _ended;
 
     /// <summary>True when this snapshot is newer than every one accepted so far and the session hasn't ended.</summary>
-    public bool Accept(RaffleSessionSnapshot snapshot)
+    public bool Accept(RaffleSessionSnapshot snapshot) => Accept(snapshot.Version);
+
+    /// <summary>
+    /// The same rule by version alone, for an entrant view's <see cref="EntryState"/> (CAP-04 plan A7).
+    /// </summary>
+    public bool Accept(long version)
     {
         lock (_gate)
         {
-            if (_ended || snapshot.Version <= _lastVersion)
+            if (_ended || version <= _lastVersion)
             {
                 return false;
             }
 
-            _lastVersion = snapshot.Version;
+            _lastVersion = version;
             return true;
         }
     }

@@ -11,9 +11,30 @@ public static class SessionMessages
 
     /// <summary>Not shown by any screen (only the host screen offers End); CAP-03-BR-03.</summary>
     public const string NotTheHost = "Only the browser that created this session can end it.";
+}
 
-    /// <summary>CAP-03-BR-11. CAP-04 owns the words the entrant sees.</summary>
-    public const string SessionFull = "This session is full.";
+/// <summary>CAP-04-WARN-01 to WARN-05, in the spec's words, with the configured numbers.</summary>
+public static class EntryMessages
+{
+    /// <summary>CAP-04-WARN-01.</summary>
+    public const string NameEmpty = "Enter your name to join.";
+
+    /// <summary>CAP-04-WARN-02, with the configured CAP-04-CFG-02 value.</summary>
+    public static string NameTooLong(int maxEntrantNameLength) => $"Names can be up to {maxEntrantNameLength} characters.";
+
+    /// <summary>CAP-04-WARN-03.</summary>
+    public const string NameTaken = "Someone here is already using that name. Try adding an initial or a nickname.";
+
+    /// <summary>CAP-04-WARN-04 (CAP-04-BR-04, CAP-03-BR-11).</summary>
+    public const string SessionFull =
+        "This session is full, so no more entries can be accepted. You can try again later in case a place opens up.";
+
+    /// <summary>CAP-04-WARN-05, with the configured CAP-04-CFG-01 value (plan A15).</summary>
+    public static string Removed(int removalDelaySeconds) =>
+        $"You were removed from the drawing because your phone was disconnected for more than {RemovalDelayText.Format(removalDelaySeconds)}. Enter your name to join again.";
+
+    /// <summary>Not shown by any screen: the host screen never offers the form (CAP-04-BR-09).</summary>
+    public const string HostCannotEnter = "The host browser can't enter its own session.";
 }
 
 public enum CreateOutcome
@@ -59,18 +80,87 @@ public sealed record EndSessionResult(EndOutcome Outcome, string? ErrorMessage)
     public bool Success => Outcome == EndOutcome.Ended;
 }
 
-public enum AddEntrantOutcome
+/// <summary>How an entry attempt ended (CAP-04-UC-01, plan A4).</summary>
+public enum EntryOutcome
 {
-    Added,
-    SessionNotFound,
-    /// <summary>CAP-03-BR-11, CAP-03-CFG-02.</summary>
-    SessionFull,
+    /// <summary>The device holds an entry: made now (<see cref="EntryResult.Created"/>) or earlier (CAP-04-BR-03).</summary>
+    Entered,
+    /// <summary>CAP-04-BR-01, WARN-01.</summary>
+    Empty,
+    /// <summary>CAP-04-BR-01, WARN-02.</summary>
+    TooLong,
+    /// <summary>CAP-04-BR-02, WARN-03.</summary>
+    NameTaken,
+    /// <summary>CAP-04-BR-04, WARN-04.</summary>
+    Full,
+    /// <summary>Unknown, malformed or ended: CAP-04-BR-10, CAP-03-WARN-04.</summary>
+    Ended,
+    /// <summary>CAP-04-BR-09: the session's own host browser.</summary>
+    HostCannotEnter,
 }
 
-public sealed record AddEntrantResult(AddEntrantOutcome Outcome, string? ErrorMessage, string? EntrantId)
+/// <summary>
+/// What <see cref="RaffleSessionService.TryEnter"/> did (PR-ARCH-05). On <see cref="EntryOutcome.Entered"/>
+/// the tab's circuit is attached to the entry and subscribed to it; dispose <see cref="Subscription"/>
+/// when the view goes (plan A5).
+/// </summary>
+public sealed record EntryResult(
+    EntryOutcome Outcome,
+    string? ErrorMessage,
+    bool Created,
+    string? EntrantId,
+    EntryState? State,
+    IDisposable? Subscription)
 {
-    public bool Success => Outcome == AddEntrantOutcome.Added;
+    public bool Success => Outcome == EntryOutcome.Entered;
+
+    internal static EntryResult Refused(EntryOutcome outcome, string message) => new(outcome, message, false, null, null, null);
 }
+
+/// <summary>What a join link shows this browser (CAP-04-UC-01 1.alt.1 to 1.alt.3, 1.exc.1; UC-02; plan A4).</summary>
+public enum OpenEntryOutcome
+{
+    /// <summary>CAP-03-WARN-04.</summary>
+    Ended,
+    /// <summary>The session's host browser: the host screen (CAP-04-BR-09).</summary>
+    Host,
+    /// <summary>The device's entry: the entered view (CAP-04-BR-03).</summary>
+    Entered,
+    /// <summary>The entry form; after a removal, with CAP-04-WARN-05 and the previous name (CAP-04-BR-07).</summary>
+    Form,
+}
+
+/// <summary>
+/// The answer to <see cref="RaffleSessionService.OpenEntry"/>. Read-only: nothing is attached or
+/// subscribed (plan A5).
+/// </summary>
+public sealed record OpenEntryResult(
+    OpenEntryOutcome Outcome,
+    string? SessionName,
+    EntryState? State,
+    string? RemovedPreviousName,
+    string? RemovedMessage);
+
+/// <summary>How <see cref="RaffleSessionService.AttachEntry"/> ended (plan A5).</summary>
+public enum AttachEntryOutcome
+{
+    /// <summary>Attached and subscribed.</summary>
+    Entered,
+    /// <summary>The entry was removed in between: the form with CAP-04-WARN-05. Nothing attached.</summary>
+    Removed,
+    /// <summary>The device holds no entry and none was removed: the plain form. Nothing attached.</summary>
+    NoEntry,
+    /// <summary>CAP-03-WARN-04. Nothing attached.</summary>
+    Ended,
+}
+
+public sealed record AttachEntryResult(
+    AttachEntryOutcome Outcome,
+    string? EntrantId,
+    EntryState? State,
+    IDisposable? Subscription,
+    string? RemovedPreviousName,
+    string? RemovedMessage);
 
 /// <summary>What a page shows for a join link (CAP-03-BR-03, BR-07, BR-12; plan A6).</summary>
 public enum ViewerRole

@@ -303,7 +303,7 @@ public class RaffleSessionServiceTests
     {
         var f = new SessionFixture();
         var live = f.Create();
-        f.Service.TryAddEntrant(live.SessionId, "Ana");
+        f.Enter(live.SessionId, "Ana");
         var ended = new List<SessionEnded>();
         var changed = new List<RaffleSessionSnapshot>();
         f.Service.Subscribe(live.SessionId, changed.Add, ended.Add);
@@ -319,7 +319,8 @@ public class RaffleSessionServiceTests
         Assert.IsEmpty(ended);
         Assert.IsEmpty(changed);
         Assert.AreEqual(1, f.Service.LiveSessionCount);
-        Assert.HasCount(1, f.Activity.Events);
+        // The create and Ana's entry (CAP-04-AE-01); nothing for the refused replace.
+        CollectionAssert.AreEqual(new[] { "RaffleSessionCreated", "EntrantJoined" }, f.Activity.Events.Select(e => e.Action).ToArray());
     }
 
     // AC-03-13, CAP-03-BR-04, CAP-03-UC-01 2.alt.1.3
@@ -454,8 +455,8 @@ public class RaffleSessionServiceTests
     {
         var f = new SessionFixture();
         var created = f.Create();
-        f.Service.TryAddEntrant(created.SessionId, "Ana");
-        f.Service.TryAddEntrant(created.SessionId, "Ben");
+        f.Enter(created.SessionId, "Ana");
+        f.Enter(created.SessionId, "Ben");
         var changes = new List<RaffleSessionSnapshot>();
         var held = f.Service.Subscribe(created.SessionId, changes.Add, _ => { }).Snapshot!;
 
@@ -467,8 +468,9 @@ public class RaffleSessionServiceTests
         Assert.AreEqual(0, f.Service.LiveSessionCount);
 
         // Nothing can reach it any more: an entrant is refused and no snapshot is sent.
-        var late = f.Service.TryAddEntrant(created.SessionId, "Cy");
-        Assert.AreEqual(AddEntrantOutcome.SessionNotFound, late.Outcome);
+        var late = f.TryEnter(created.SessionId, "Cy");
+        Assert.AreEqual(EntryOutcome.Ended, late.Outcome);
+        Assert.AreEqual(0, f.EntrantCircuitCount(), "the entrants' circuits went with the session");
         Assert.IsEmpty(changes);
         CollectionAssert.AreEqual(new[] { "Ana", "Ben" }, held.EntrantNames.ToArray(), "a held snapshot doesn't change");
         Assert.AreEqual(3L, held.Version);
@@ -483,13 +485,14 @@ public class RaffleSessionServiceTests
 
         for (var i = 1; i <= 500; i++)
         {
-            Assert.AreEqual(AddEntrantOutcome.Added, f.Service.TryAddEntrant(created.SessionId, "Entrant " + i).Outcome, $"entrant {i}");
+            Assert.AreEqual(EntryOutcome.Entered, f.TryEnter(created.SessionId, "Entrant " + i).Outcome, $"entrant {i}");
         }
 
-        var refused = f.Service.TryAddEntrant(created.SessionId, "Entrant 501");
+        var refused = f.TryEnter(created.SessionId, "Entrant 501");
 
-        Assert.AreEqual(AddEntrantOutcome.SessionFull, refused.Outcome);
-        Assert.AreEqual("This session is full.", refused.ErrorMessage);
+        // CAP-04-WARN-04 is the text the entrant sees (CAP-04-BR-04).
+        Assert.AreEqual(EntryOutcome.Full, refused.Outcome);
+        Assert.AreEqual("This session is full, so no more entries can be accepted. You can try again later in case a place opens up.", refused.ErrorMessage);
         Assert.IsNull(refused.EntrantId);
         var read = f.Service.Find(created.SessionId)!;
         Assert.AreEqual(500, read.EntrantCount);
@@ -506,10 +509,10 @@ public class RaffleSessionServiceTests
         var created = f.Create();
         for (var i = 1; i <= 10; i++)
         {
-            f.Service.TryAddEntrant(created.SessionId, "Entrant " + i);
+            f.Enter(created.SessionId, "Entrant " + i);
         }
 
-        Assert.AreEqual(AddEntrantOutcome.SessionFull, f.Service.TryAddEntrant(created.SessionId, "Entrant 11").Outcome);
+        Assert.AreEqual(EntryOutcome.Full, f.TryEnter(created.SessionId, "Entrant 11").Outcome);
         Assert.AreEqual(10, f.Service.Find(created.SessionId)!.EntrantCount);
     }
 
@@ -526,7 +529,7 @@ public class RaffleSessionServiceTests
         f.Service.Subscribe(created.SessionId, tab2.Add, _ => { });
         f.Service.SubscribeEnded(created.SessionId, phoneEnded.Add);
 
-        var ana = f.Service.TryAddEntrant(created.SessionId, "  Ana ").EntrantId!;
+        var ana = f.Enter(created.SessionId, "  Ana ", circuitId: "ana-phone").EntrantId!;
 
         foreach (var tab in new[] { tab1, tab2 })
         {
@@ -535,7 +538,7 @@ public class RaffleSessionServiceTests
             Assert.AreEqual(new EntrantSnapshot(ana, "Ana", true), tab[0].Entrants.Single());
         }
 
-        Assert.IsTrue(f.Service.SetEntrantConnected(created.SessionId, ana, false));
+        f.Service.EntrantCircuitDown(created.SessionId, ana, "ana-phone");
 
         foreach (var tab in new[] { tab1, tab2 })
         {
@@ -544,11 +547,23 @@ public class RaffleSessionServiceTests
             Assert.AreEqual(new EntrantSnapshot(ana, "Ana", false), tab[1].Entrants.Single());
         }
 
-        // The same state again is no change, and an unknown entrant is refused.
-        Assert.IsTrue(f.Service.SetEntrantConnected(created.SessionId, ana, false));
-        Assert.IsFalse(f.Service.SetEntrantConnected(created.SessionId, "no-such-entrant", true));
+        // The same state again is no change, and an unknown circuit (or a known circuit named with
+        // another entrant) changes nothing.
+        f.Service.EntrantCircuitDown(created.SessionId, ana, "ana-phone");
+        f.Service.EntrantCircuitUp(created.SessionId, ana, "no-such-circuit");
+        f.Service.EntrantCircuitUp(created.SessionId, "no-such-entrant", "ana-phone");
         Assert.HasCount(2, tab1);
         Assert.AreEqual(3L, f.Service.Find(created.SessionId)!.Version);
+
+        // The reconnect is a change too (CAP-03-IF-03).
+        f.Service.EntrantCircuitUp(created.SessionId, ana, "ana-phone");
+        foreach (var tab in new[] { tab1, tab2 })
+        {
+            Assert.HasCount(3, tab);
+            Assert.AreEqual(4L, tab[2].Version);
+            Assert.AreEqual(new EntrantSnapshot(ana, "Ana", true), tab[2].Entrants.Single());
+        }
+
         Assert.IsEmpty(phoneEnded, "an ended-only subscription hears no changes");
     }
 
@@ -570,11 +585,12 @@ public class RaffleSessionServiceTests
             id = "k7Qm2xVt9LpR";
         }
 
-        var result = f.Service.TryAddEntrant(id, "Ana");
+        var result = f.TryEnter(id, "Ana");
 
-        Assert.AreEqual(AddEntrantOutcome.SessionNotFound, result.Outcome);
+        Assert.AreEqual(EntryOutcome.Ended, result.Outcome);
         Assert.AreEqual("This session has ended.", result.ErrorMessage);
         Assert.IsNull(result.EntrantId);
+        Assert.IsNull(result.Subscription);
     }
 
     // CAP-03-IF-02, plan A10 (pre-build review m10)
@@ -586,7 +602,7 @@ public class RaffleSessionServiceTests
         var ended = new List<SessionEnded>();
 
         var result = f.Service.SubscribeEnded(created.SessionId, ended.Add);
-        f.Service.TryAddEntrant(created.SessionId, "Ana");
+        f.Enter(created.SessionId, "Ana");
         f.Service.End(created.SessionId, BrowserA);
 
         Assert.AreEqual("Holiday Party 2026", result.Snapshot!.Name);
@@ -605,7 +621,7 @@ public class RaffleSessionServiceTests
         var result = f.Service.Subscribe(created.SessionId, changes.Add, ended.Add);
 
         result.Subscription!.Dispose();
-        f.Service.TryAddEntrant(created.SessionId, "Ana");
+        f.Enter(created.SessionId, "Ana");
         f.Service.End(created.SessionId, BrowserA);
 
         Assert.IsEmpty(changes);
@@ -624,7 +640,7 @@ public class RaffleSessionServiceTests
             _ => throw new InvalidOperationException("tab gone"));
         f.Service.Subscribe(created.SessionId, changes.Add, ended.Add);
 
-        f.Service.TryAddEntrant(created.SessionId, "Ana");
+        f.Enter(created.SessionId, "Ana");
         var result = f.Service.End(created.SessionId, BrowserA);
 
         Assert.HasCount(1, changes);

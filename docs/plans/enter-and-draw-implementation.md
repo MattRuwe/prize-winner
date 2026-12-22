@@ -1,8 +1,8 @@
 # Implementation Plan — CAP-04 Enter a Raffle and CAP-05 Draw Winners
 
-> **Status: Specified, reviewed (2 rounds); not started** (2026-12-22).
+> **Status: In progress** (2026-12-22): Phase 1 done.
 >
-> - **Phase 1**, the entry engine: Not started
+> - **Phase 1**, the entry engine: Done (2026-12-22; 223 unit pass, CAP-03 E2E 29 pass)
 > - **Phase 2**, the entrant's phone: Not started
 > - **Phase 3**, the draw engine: Not started
 > - **Phase 4**, drawing on the host screen and the winner's phone: Not started
@@ -61,7 +61,7 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Entry engine in Core: name rules (CALC-01), unique names, one entry per device, the entrant limit, entrant presence and the 2-minute removal timer, entrant-scoped updates, EntrantJoined (CAP-04-UC-01 to UC-03, no screen) | Yes, dark | No | Not started |
+| 1 | Entry engine in Core: name rules (CALC-01), unique names, one entry per device, the entrant limit, entrant presence and the 2-minute removal timer, entrant-scoped updates, EntrantJoined (CAP-04-UC-01 to UC-03, no screen) | Yes, dark | No | Done (2026-12-22) |
 | 2 | The entrant's phone: entry form, entered view, return after refresh or lock, removal notice, connection messages, host count and starfield updates; load-test tool (CAP-04-UC-01 to UC-03) | Yes | Yes, on the Azure address | Not started |
 | 3 | Draw engine in Core: eligibility and rounds, the fair pick, the reveal and its landing timer, wins on the entrant's view, removal of winners, WinnerDrawn (CAP-05-UC-01 to UC-03, no screen) | Yes, dark | No | Not started |
 | 4 | Drawing on screen: **Show Winner**, the reveal in the starfield, the overlay, the pool-reset notice, "You are the winner!" on the phone (CAP-05-UC-01 to UC-03) | Yes | Yes, on the Azure address | Not started |
@@ -379,7 +379,8 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
   CAP-03 Phase 3's tests use, and also takes `{ names: [...] }` or `{ count: n }`; it calls `TryEnter`
   once per name with a fresh random credential and a synthetic presence that never disconnects, so
   seeded entrants are Connected and never removed. It answers 409 for a full session as today, and 422
-  with the outcome for a name refusal. `POST /api/test/sessions/{id}/remove-disconnected` removes, now,
+  with the outcome for a name refusal (every name is tried; the body lists `entered` and `refused`,
+  and `entrantId` is the first entered, as the one-name body always answered). `POST /api/test/sessions/{id}/remove-disconnected` removes, now,
   every Disconnected entrant of a session that doesn't keep them, as if CAP-04-CFG-01 had passed (the
   same code path as A6's callback). CAP-03 Phase 3's `GET /api/test/sessions/{id}` gains entrant
   connected flags, wins (entrant name, pool round, draw number, landed), `PoolRound`, the draw state,
@@ -387,6 +388,12 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
   assert "no win recorded" and steer A13's tests without a random-number seam. CAP-03's
   `reset-sessions` (`:21`) clears everything; it ends nothing and raises no events, so it disposes the
   timers itself.
+  **Pre-build review Phase 1 (M1):** CAP-03 Phase 3 owns `GET /api/test/sessions/{id}`. Phase 1 adds a
+  separate Development-only `GET /api/test/sessions/{id}/entrants` answering
+  `[{ "entrantId": "…", "name": "Sam", "connected": true, "hasWon": false }]` in join order (404 for an
+  unknown or ended session); Phase 2's E2E waits for a phone to show as disconnected read it. Phase 3
+  adds wins, `PoolRound`, the draw state, the lockout and the revealing winner's name to whichever
+  endpoint its pre-build review picks.
 - **A18 Load-test a full session before cutover** (PR-OPS-12, PR-BIZ-04; CAP-03-CFG-02; the CAP-03
   plan's Risks row "500 entrant circuits on 0.5 vCPU / 1 GiB"). `tools/load/PickAName.LoadTest/` is a
   small console on Microsoft.Playwright that runs everything in one process on one machine, so every
@@ -430,20 +437,20 @@ Needs: CAP-03 Phase 2 (the store, the service, snapshots, `Subscribe` and `Subsc
 endpoints).
 
 **Reconcile with CAP-03 Phase 2** (on `main` since `8eeedb0`):
-- [ ] The phone's snapshot is `EntryState` (A7); `EntrantSnapshot(EntrantId, Name, IsConnected)`
+- [x] The phone's snapshot is `EntryState` (A7); `EntrantSnapshot(EntrantId, Name, IsConnected)`
       (`src/PickAName.Core/Sessions/RaffleSession.cs:122`) stays the host snapshot's row, unchanged.
-- [ ] `Entrant.DeviceCredentialHash` (`RaffleSession.cs:88`, a plain SHA-256 of the cookie) becomes
+- [x] `Entrant.DeviceCredentialHash` (`RaffleSession.cs:88`, a plain SHA-256 of the cookie) becomes
       `DeviceEntryKey`, the per-session key (A2).
-- [ ] `Entrant` (`RaffleSession.cs:81`) keeps `EntrantId` (GUID), `Name`, `IsConnected` and
+- [x] `Entrant` (`RaffleSession.cs:81`) keeps `EntrantId` (GUID), `Name`, `IsConnected` and
       `DisconnectedSince`, and gains `Sequence`, `NameKey`, `DeviceEntryKey`, the attached circuits, the
       removal timer and its generation, `JoinedAt` (data entity Entrant).
-- [ ] Open entry forms use the existing `SubscribeEnded` (`RaffleSessionService.cs:452`, the ended-only
+- [x] Open entry forms use the existing `SubscribeEnded` (`RaffleSessionService.cs:452`, the ended-only
       `SessionSubscriber` with a null `OnChanged`); no second ended-only mechanism.
-- [ ] `SnapshotSequencer` (`src/PickAName.Core/Sessions/SnapshotSequencer.cs:16` has
+- [x] `SnapshotSequencer` (`src/PickAName.Core/Sessions/SnapshotSequencer.cs:16` has
       `Accept(RaffleSessionSnapshot)`) gains `Accept(long version)` for `EntryState` (A7), with a test.
-- [ ] `SessionActivity` keeps recording through `IActivityRecorder`; tests use
+- [x] `SessionActivity` keeps recording through `IActivityRecorder`; tests use
       `FakeActivityRecorder` (`tests/PickAName.Tests/TestHelpers/FakeActivityRecorder.cs`) (A14).
-- [ ] `TryAddEntrant` (`RaffleSessionService.cs:367`) and `SetEntrantConnected` (`:404`) go, with
+- [x] `TryAddEntrant` (`RaffleSessionService.cs:367`) and `SetEntrantConnected` (`:404`) go, with
       `AddEntrantOutcome` and `AddEntrantResult` (`src/PickAName.Core/Sessions/SessionResults.cs:62`,
       `:70`), once nothing uses them. Their callers move to `TryEnter` (or presence), through a new
       seeding helper `SessionFixture.Enter(sessionId, name, credential = null)` (fresh credential when
@@ -463,17 +470,17 @@ endpoints).
       Phase 3's `DrawView` (Ready, no shown winner) when `Reveal` is deleted there.
 
 **Work:**
-- [ ] `src/PickAName.Core/Sessions/EntrantName.cs` (A3): `Prepare`, returning the kept text and its
+- [x] `src/PickAName.Core/Sessions/EntrantName.cs` (A3): `Prepare`, returning the kept text and its
       length in text elements; `IsEmpty`; `Key` (CAP-04-CALC-01, BR-01, BR-02), with the generated
       full case-fold table `Sessions/CaseFoldFull.cs`.
-- [ ] `Sessions/DeviceEntryKey.cs` (A2): `For(sessionId, credential)`, SHA-256 of
+- [x] `Sessions/DeviceEntryKey.cs` (A2): `For(sessionId, credential)`, SHA-256 of
       `"{sessionId}:{credential}"`, base64url. Never logged.
-- [ ] `RaffleSession` gains the by-name-key and by-device-key dictionaries, `RemovedEntries` (A8), the
+- [x] `RaffleSession` gains the by-name-key and by-device-key dictionaries, `RemovedEntries` (A8), the
       entrant sequence and the per-entrant subscriber lists (A7). The host snapshot keeps CAP-03's
       entrant rows and count.
-- [ ] `Sessions/EntryState.cs` (A7): version, session name, entrant name, `HasWon` (false until
+- [x] `Sessions/EntryState.cs` (A7): version, session name, entrant name, `HasWon` (false until
       Phase 3).
-- [ ] `Sessions/RaffleSessionService.Entry.cs` (A1, A4, A5, A6, A8):
+- [x] `Sessions/RaffleSessionService.Entry.cs` (A1, A4, A5, A6, A8):
       - `OpenEntry(sessionId, browserCredential)` → `Ended`, `Host`, `Entered(EntryState)` or
         `Form(sessionName, removedPreviousName)` (CAP-04-UC-01 1.alt.1 to 1.alt.3 and 1.exc.1, UC-02).
         Read-only: it attaches nothing.
@@ -494,113 +501,134 @@ endpoints).
         notifies the host and that entrant's subscribers (CAP-04-UC-03, BR-11). Phase 3 adds the wins.
       - Ending a session, by every CAP-03 path (host end, replace, expiry), disposes its removal timers
         and calls the per-entrant subscribers as it calls CAP-03's.
-- [ ] `Sessions/RaffleSessionOptions.cs` (CAP-03 Phase 2): `EntrantRemovalDelaySeconds` and
+- [x] `Sessions/RaffleSessionOptions.cs` (CAP-03 Phase 2): `EntrantRemovalDelaySeconds` and
       `MaxEntrantNameLength` (A15), defaults in `src/PickAName.UI/appsettings.json`;
       `Sessions/RemovalDelayText.cs` (A15).
-- [ ] `Sessions/SessionActivity.cs` (CAP-03 Phase 2): `EntrantJoined` (A14).
-- [ ] `src/PickAName.UI/Endpoints/TestEndpoints.cs` (A17): the entrants endpoint through `TryEnter`
-      (one name, names or a count), `remove-disconnected`, the extra fields on `GET /api/test/sessions/{id}`
-      (CAP-03 Phase 3 adds that endpoint; if Phase 1 is built first, it adds the endpoint in the shape
-      CAP-03 Phase 3's pre-build review defined, and CAP-03 Phase 3 builds on it); `reset-sessions` disposes timers.
-- [ ] Test data reset: no tables; `reset-sessions` covers entrants and timers.
-- [ ] Nothing in UI calls the new operations yet, apart from the test endpoints (ships dark,
+- [x] `Sessions/SessionActivity.cs` (CAP-03 Phase 2): `EntrantJoined` (A14).
+- [x] `src/PickAName.UI/Endpoints/TestEndpoints.cs` (A17): the entrants endpoint through `TryEnter`
+      (one name, names or a count), `remove-disconnected`, and `GET /api/test/sessions/{id}/entrants`
+      (pre-build review M1: CAP-03 Phase 3 owns `GET /api/test/sessions/{id}`; Phase 1 doesn't add it);
+      `reset-sessions` disposes timers. The CAP-04 endpoints live in
+      `src/PickAName.UI/Endpoints/EntryTestEndpoints.cs`, mapped from one line in `TestEndpoints.cs`.
+- [x] Test data reset: no tables; `reset-sessions` covers entrants and timers.
+- [x] Nothing in UI calls the new operations yet, apart from the test endpoints (ships dark,
       PR-DEL-12).
 
 **Unit tests** (`tests/PickAName.Tests/Sessions/`, `FakeTimeProvider` from
 Microsoft.Extensions.TimeProvider.Testing 10.3.0, already pinned at `Directory.Packages.props:36`;
 expected values from the spec or hand arithmetic, never from running the code):
-- [ ] `EntrantNameTests.AC_04_04_SpacesAreTrimmedAndRunsCollapsed` ("  Sam   Lee " → "Sam Lee", length 7) — AC-04-04, CALC-01.
-- [ ] `EntrantNameTests.AC_04_05_EmptySpacesAndInvisibleNamesAreEmpty` (null, "", "   ", a tab and a
+- [x] `EntrantNameTests.AC_04_04_SpacesAreTrimmedAndRunsCollapsed` ("  Sam   Lee " → "Sam Lee", length 7) — AC-04-04, CALC-01.
+- [x] `EntrantNameTests.AC_04_05_EmptySpacesAndInvisibleNamesAreEmpty` (null, "", "   ", a tab and a
       line break, U+200B alone, U+200B + space + U+2060, U+3164, U+2800) — AC-04-05.
-- [ ] `EntrantNameTests.AC_04_06_LengthIsCountedInUserPerceivedCharacters` (30 "é" each written as e +
+- [x] `EntrantNameTests.AC_04_06_LengthIsCountedInUserPerceivedCharacters` (30 "é" each written as e +
       U+0301: 30; "👩‍👩‍👧 Mia": 5; "👍🏽": 1) — AC-04-06, CALC-01 step 4.
-- [ ] `EntrantNameTests.CALC_01_LineBreaksTabsAndControlsAreHandled` ("Sam", tab, "Lee" and "Sam",
+- [x] `EntrantNameTests.CALC_01_LineBreaksTabsAndControlsAreHandled` ("Sam", tab, "Lee" and "Sam",
       CR LF, "Lee" → "Sam Lee"; "Sa", U+0007, "m" → "Sam") — CALC-01 step 1.
-- [ ] `EntrantNameTests.AC_04_07_CaseIsIgnored` (Sam, sam, SAM; "ΟΔΥΣΣΕΥΣ" and "οδυσσευς"; "STRASSE",
+- [x] `EntrantNameTests.AC_04_07_CaseIsIgnored` (Sam, sam, SAM; "ΟΔΥΣΣΕΥΣ" and "οδυσσευς"; "STRASSE",
       "Straße" and "STRAẞE"; "ﬁona" and "FIONA") — AC-04-07, DEC-02, CALC-01 step 6.
-- [ ] `EntrantNameTests.CALC_01_FormatCharactersAreIgnoredInTheKey` ("Sam" and "Sa" + U+200B + "m";
+- [x] `EntrantNameTests.CALC_01_FormatCharactersAreIgnoredInTheKey` ("Sam" and "Sa" + U+200B + "m";
       "Sam" and "Sam" + U+2060) — CALC-01 step 6.
-- [ ] `EntrantNameTests.AC_04_08_AccentFormsMatch` ("José" with é as one character; "JOSÉ" with E +
+- [x] `EntrantNameTests.AC_04_08_AccentFormsMatch` ("José" with é as one character; "JOSÉ" with E +
       U+0301) — AC-04-08.
-- [ ] `EntrantNameTests.NearMissesDoNotMatch` ("Jose"/"José", "Sam Lee"/"SamLee", "Sam"/"Sam1") — PR-TEST-04.
-- [ ] `EntrantNameTests.AC_04_11_NoWordListIsApplied` — AC-04-11, DEC-03.
-- [ ] `GlobalizationGuardTests.NoProjectRunsInvariantGlobalization` and `TheGuardCatchesIt` (scans every
+- [x] `EntrantNameTests.NearMissesDoNotMatch` ("Jose"/"José", "Sam Lee"/"SamLee", "Sam"/"Sam1") — PR-TEST-04.
+- [x] `EntrantNameTests.AC_04_11_NoWordListIsApplied` — AC-04-11, DEC-03.
+- [x] `GlobalizationGuardTests.NoProjectRunsInvariantGlobalization` and `TheGuardCatchesIt` (scans every
       `*.csproj`, `Directory.Build.props`, `Directory.Build.targets` and `src/PickAName.UI/Dockerfile` for
       `InvariantGlobalization` and `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT`; a scan floor and a planted
       violation, PR-TEST-12) — A3.
-- [ ] `EntryServiceTests.AC_04_03_AnEntryIsConnectedAndReachesHostSubscribers` (count 1, the name in
+- [x] `EntryServiceTests.AC_04_03_AnEntryIsConnectedAndReachesHostSubscribers` (count 1, the name in
       the host snapshot, version raised, host callback called once) — AC-04-03, BR-11.
-- [ ] `EntryServiceTests.AC_04_05_06_RefusalsShowTheSpecTextAndMakeNothing` (exact WARN-01 and WARN-02
+- [x] `EntryServiceTests.AC_04_05_06_RefusalsShowTheSpecTextAndMakeNothing` (exact WARN-01 and WARN-02
       text, the latter with 30; count 0; no host callback; no AE-01) — AC-04-05, AC-04-06, PR-TEST-03.
-- [ ] `EntryServiceTests.AC_04_07_09_ATakenNameIsRefused` (a connected "Sam"; a disconnected "Sam" in a
+- [x] `EntryServiceTests.AC_04_07_09_ATakenNameIsRefused` (a connected "Sam"; a disconnected "Sam" in a
       keep-on session) — AC-04-07, AC-04-09, BR-02.
-- [ ] `EntryServiceTests.AC_04_10_TwoDevicesRacingForOneNameMakeOneEntry` (two threads, 1,000
+- [x] `EntryServiceTests.AC_04_10_TwoDevicesRacingForOneNameMakeOneEntry` (two threads, 1,000
       iterations: exactly one `Entered` and one `NameTaken` each time) — AC-04-10.
-- [ ] `EntryServiceTests.AC_04_12_ADeviceReturnsToItsEntry` (`OpenEntry` gives `Entered` with the same
+- [x] `EntryServiceTests.AC_04_12_ADeviceReturnsToItsEntry` (`OpenEntry` gives `Entered` with the same
       name; count unchanged) — AC-04-12, UC-02.
-- [ ] `EntryServiceTests.AC_04_13_ASecondSubmissionFromTheSameDeviceReturnsTheFirstEntry` (the same
+- [x] `EntryServiceTests.AC_04_13_ASecondSubmissionFromTheSameDeviceReturnsTheFirstEntry` (the same
       name, then a different one: one entrant, `Created = false`, one AE-01, and the second tab's
       circuit attached to the entry) — AC-04-13, BR-03, A5.
-- [ ] `EntryServiceTests.AC_04_14_AnotherDeviceCannotReachAnEntryByName` — AC-04-14.
-- [ ] `EntryServiceTests.AC_04_15_The500thEntryIsTheLast` (499 entrants: the next is entered; 500: the
+- [x] `EntryServiceTests.AC_04_14_AnotherDeviceCannotReachAnEntryByName` — AC-04-14.
+- [x] `EntryServiceTests.AC_04_15_The500thEntryIsTheLast` (499 entrants: the next is entered; 500: the
       next is refused with WARN-04, count 500) — AC-04-15, BR-04, CAP-03-BR-11.
-- [ ] `EntryServiceTests.AC_04_16_RacingEntriesNeverPassTheLimit` (499 entrants, two threads) — AC-04-16.
-- [ ] `EntryServiceTests.AC_04_17_AFullSessionLetsItsEntrantsReturn` — AC-04-17.
-- [ ] `EntrantPresenceTests.AC_04_18_AKeepOnSessionNeverRemoves` (disconnected, `Advance(1 hour)`:
+- [x] `EntryServiceTests.AC_04_16_RacingEntriesNeverPassTheLimit` (499 entrants, two threads) — AC-04-16.
+- [x] `EntryServiceTests.AC_04_17_AFullSessionLetsItsEntrantsReturn` — AC-04-17.
+- [x] `EntrantPresenceTests.AC_04_18_AKeepOnSessionNeverRemoves` (disconnected, `Advance(1 hour)`:
       still entered, in the count and the names; a reconnect gives `Entered`) — AC-04-18, BR-05.
-- [ ] `EntrantPresenceTests.AC_04_19_AReconnectAt1m59KeepsTheEntrantAndRestartsTheTimer` (down, 1:59,
+- [x] `EntrantPresenceTests.AC_04_19_AReconnectAt1m59KeepsTheEntrantAndRestartsTheTimer` (down, 1:59,
       up, down, 1:59: still entered; one more second: removed) — AC-04-19, BR-06.
-- [ ] `EntrantPresenceTests.AC_04_20_TwoMinutesDisconnectedRemovesAndFreesTheName` (present at
+- [x] `EntrantPresenceTests.AC_04_20_TwoMinutesDisconnectedRemovesAndFreesTheName` (present at
       1:59.999; removed at 2:00, count down, name gone, host callback raised; another device's "Sam" is
       entered) — AC-04-20, BR-06, BR-11.
-- [ ] `EntrantPresenceTests.AC_04_21_ARemovedDeviceSeesItsNameAndReentersAsNew` (`OpenEntry` → `Form`
+- [x] `EntrantPresenceTests.AC_04_21_ARemovedDeviceSeesItsNameAndReentersAsNew` (`OpenEntry` → `Form`
       with "Sam"; `TryEnter` → a new entrant id; AE-01 with reentry = true) — AC-04-21, BR-07.
-- [ ] `EntrantPresenceTests.AC_04_31_TheDelayFollowsConfiguration` (300 s: back at 4:00 still entered;
+- [x] `EntrantPresenceTests.AC_04_31_TheDelayFollowsConfiguration` (300 s: back at 4:00 still entered;
       WARN-05 says "5 minutes") — AC-04-31, CFG-01.
-- [ ] `EntrantPresenceTests.OneConnectedTabKeepsTheEntrantConnected` (two circuits, one down for 10
+- [x] `EntrantPresenceTests.OneConnectedTabKeepsTheEntrantConnected` (two circuits, one down for 10
       minutes) and `LeavingTheEnteredViewCountsAsADisconnect` — A5.
-- [ ] `EntrantPresenceTests.AcrossTheFallBackHourTheDelayIsStillTwoMinutes` (America/Chicago,
+- [x] `EntrantPresenceTests.AcrossTheFallBackHourTheDelayIsStillTwoMinutes` (America/Chicago,
       2026-11-01 at 01:59 local, PR-TEST-04) — BR-06.
-- [ ] `EntrantPresenceTests.TheRemovalTrustsTheGenerationNotTheClock` (the callback invoked directly
+- [x] `EntrantPresenceTests.TheRemovalTrustsTheGenerationNotTheClock` (the callback invoked directly
       at 1:59.990 with the current generation removes the entrant, as a timer firing a little early
       would; invoked with an earlier generation, or after a reconnect, it does nothing) — A6, BR-06.
-- [ ] `EntrantPresenceTests.EndingTheSessionDisposesRemovalTimers` (host end, then `Advance(5 minutes)`:
+- [x] `EntrantPresenceTests.EndingTheSessionDisposesRemovalTimers` (host end, then `Advance(5 minutes)`:
       no callback, no exception, nothing raised) — A6, CAP-03-BR-06.
-- [ ] `EntryConcurrencyTests.RemovalRacingReconnectIsConsistent` (at 2:00 the timer and
+- [x] `EntryConcurrencyTests.RemovalRacingReconnectIsConsistent` (at 2:00 the timer and
       `EntrantCircuitUp` race, many iterations: either entered and Connected with no removal raised, or
       removed with the reconnect ignored; never both) — A1, A6.
-- [ ] `EntryServiceTests.AC_04_23_TheHostBrowserCannotEnterItsOwnSession` (`OpenEntry` → `Host`;
+- [x] `EntryServiceTests.AC_04_23_TheHostBrowserCannotEnterItsOwnSession` (`OpenEntry` → `Host`;
       `TryEnter` → `HostCannotEnter`, count 0) — AC-04-23, BR-09.
-- [ ] `EntryServiceTests.AC_04_24_AHostOfAnotherSessionCanEnter` — AC-04-24, DEC-12.
-- [ ] `EntryServiceTests.AC_04_25_26_EndedOrUnknownSessionsTakeNoEntries` (never existed; ended by the
+- [x] `EntryServiceTests.AC_04_24_AHostOfAnotherSessionCanEnter` — AC-04-24, DEC-12.
+- [x] `EntryServiceTests.AC_04_25_26_EndedOrUnknownSessionsTakeNoEntries` (never existed; ended by the
       host, replaced, expired; `TryEnter` after the end → `Ended`, nothing created) — AC-04-25, AC-04-26, BR-10.
-- [ ] `EntrySubscriptionTests.AnEntrantHearsOnlyItsOwnChangesAndTheEnd` (100 entrants subscribed;
+- [x] `EntrySubscriptionTests.AnEntrantHearsOnlyItsOwnChangesAndTheEnd` (100 entrants subscribed;
       another joins: no entrant callback; one is removed: only its own; the session ends: each once) — A7.
-- [ ] `EntrySubscriptionTests.AnOpenFormHearsTheEnd` — A7, CAP-03-IF-02.
-- [ ] `EntrySubscriptionTests.AttachEntryAttachesAndSubscribesInOneStep` (`Entered` with the state and a
+- [x] `EntrySubscriptionTests.AnOpenFormHearsTheEnd` — A7, CAP-03-IF-02.
+- [x] `EntrySubscriptionTests.AttachEntryAttachesAndSubscribesInOneStep` (`Entered` with the state and a
       live subscription; an entry removed just before → `Removed` with the name, nothing attached; an
       ended session → `Ended`; a removal right after the attach is heard by that subscriber) — A5, m1.
-- [ ] `SnapshotSequencerTests.AcceptByVersionDropsOlderAndEqualVersions` — A7.
-- [ ] `EntrantNameTests.LoneSurrogatesAreDroppedNeverThrown` ("Sam" + a lone high surrogate → "Sam"; a
+- [x] `SnapshotSequencerTests.AcceptByVersionDropsOlderAndEqualVersions` — A7.
+- [x] `EntrantNameTests.LoneSurrogatesAreDroppedNeverThrown` ("Sam" + a lone high surrogate → "Sam"; a
       lone low surrogate alone → empty) and `CaseIsFoldedPerRune` (Deseret "𐐀" and "𐐨" share a key) — A3.
-- [ ] `SessionActivityTests.AC_04_30_EntrantJoinedIsRecordedOnceWithoutNames` (a fake recorder: exact
+- [x] `SessionActivityTests.AC_04_30_EntrantJoinedIsRecordedOnceWithoutNames` (a fake recorder: exact
       properties; no name, credential or key in any value; refusals, a return and a removal record
       nothing) — AC-04-30, DEC-13.
-- [ ] `RaffleSessionOptionsTests`: 29, 30, 1800, 1801 seconds; 9, 10, 60, 61 characters — CFG-01, CFG-02.
-- [ ] `RemovalDelayTextTests` (30 → "30 seconds", 60 → "1 minute", 90 → "90 seconds", 120 →
+- [x] `RaffleSessionOptionsTests`: 29, 30, 1800, 1801 seconds; 9, 10, 60, 61 characters — CFG-01, CFG-02.
+- [x] `RemovalDelayTextTests` (30 → "30 seconds", 60 → "1 minute", 90 → "90 seconds", 120 →
       "2 minutes", 1800 → "30 minutes") — A15, WARN-05.
-- [ ] `DeviceEntryKeyTests.KeysDifferPerSessionAndNeverContainTheCredential` — A2.
+- [x] `DeviceEntryKeyTests.KeysDifferPerSessionAndNeverContainTheCredential` — A2.
+
+**Pre-build review (2026-12-22):**
+- [x] M1: `GET /api/test/sessions/{id}/entrants`, Development only, answers
+      `[{ "entrantId", "name", "connected", "hasWon" }]` in join order, 404 for an unknown or ended
+      session; Phase 2's E2E waits read it (`EntrantsTakeANameANameListOrACount`).
+- [x] M2: entrant presence calls take `(sessionId, entrantId, circuitId)`; entrant circuits have their own
+      index in the store, never the host circuit map, and `HostCircuitClosed` is a no-op for them
+      (`EntrantPresenceTests.HostCircuitCallsIgnoreEntrantCircuits`); an ended, replaced, expired or
+      reset session leaves no entrant circuits, removed entries or timers
+      (`EntrantPresenceTests.AnEndedOrResetSessionLeavesNoEntrantStateBehind`, CAP-03-BR-06).
+- [x] m1: `EntryState` carries `Removed`.
+- [x] m2: `SessionFixture` takes `removalDelaySeconds` and `maxEntrantNameLength`, defaulting to
+      `RaffleSessionOptions`' own defaults.
+- [x] m3: `SessionTestEndpointsTests` covers the `{ names }` and `{ count }` bodies, 422, 409,
+      `remove-disconnected`, `reset-sessions` disposing timers, the Development-only routes and
+      `TryEnter` → `Ended` answering 404. Seeded entrants attach on a synthetic circuit
+      `test-<32 hex digits>` (`EntryTestEndpoints.NewSeedCircuitId`), which never disconnects.
+- [x] m4: `GlobalizationGuardTests` also rejects `-alpine` and plain `-chiseled` base image tags
+      (`-chiseled-extra` is allowed).
+- [x] m5: a repeat `TryEnter` or `AttachEntry` from the same circuit replaces that circuit's
+      subscription on the entry (`EntrySubscriptionTests.ARepeatFromTheSameCircuitReplacesItsSubscription`).
 
 **Integration tests:**
-- [ ] None: there is no SQL Server.
+- [x] None: there is no SQL Server.
 
 **End-to-end tests:**
-- [ ] None: no screen reaches the new operations yet (PR-TEST-09, the change has no surface).
+- [x] None: no screen reaches the new operations yet (PR-TEST-09, the change has no surface).
 
 **Users see:** nothing. **Verify:** on the local stack, `POST /api/test/sessions/{id}/entrants` with
 `{ "names": ["Sam", "sam"] }` reports one entered and one refused, the one-name body
-`{ "name": "Ana" }` still works, and `GET /api/test/sessions/{id}` shows one
-entrant.
+`{ "name": "Ana" }` still works, and `GET /api/test/sessions/{id}/entrants` lists the entrants.
 
 ### Phase 2 — The entrant's phone
 
@@ -1042,6 +1070,24 @@ step 3, done by hand at the Azure address after Phase 4 ships, and repeats none 
   nothing" test (A11); a 400 ms spacing rule on every highlight change; names folded per `Rune` and
   lone surrogates dropped, never thrown (A3); E2E waits until the session endpoint shows a phone
   disconnected before removing it; "Before any code" renumbered.
+
+### Pre-build review Phase 1 (2026-12-22)
+
+No spec change. Plan only:
+- M1: `GET /api/test/sessions/{id}` stays CAP-03 Phase 3's; Phase 1 adds `GET /api/test/sessions/{id}/entrants`
+  (`[{ entrantId, name, connected, hasWon }]`, 404 for unknown or ended), which Phase 2's E2E waits use (A17).
+- M2: entrant presence signatures are `(sessionId, entrantId, circuitId)` for `EntrantDetached`,
+  `EntrantCircuitDown`, `EntrantCircuitUp` and `EntrantCircuitClosed` (and the attach in `TryEnter` and
+  `AttachEntry`); entrant circuits live in their own store index, never in the host circuit map, and
+  `HostCircuitClosed` is a no-op for a circuit that isn't a host's; an ended or reset session leaves no
+  entrant circuits, removed entries or timers (CAP-03-BR-06).
+- m1: `EntryState` includes `Removed` (A7).
+- m2: `SessionFixture` takes the removal delay and the entrant name length, defaulting to the options'.
+- m3: test-endpoint cases for the names and count bodies, 422, `remove-disconnected`, `reset-sessions`
+  disposing timers, Development only, and `TryEnter` → `Ended` answering 404; seeded entrants attach on
+  a synthetic circuit `test-<guid>`.
+- m4: the globalization guard also rejects `-alpine` and plain `-chiseled` base image tags (`-extra` allowed).
+- m5: a repeat `TryEnter` or attach from the same circuit replaces that circuit's subscription (A5).
 
 ## Code map
 

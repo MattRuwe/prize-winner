@@ -12,6 +12,7 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
     public const string CreatedAction = "RaffleSessionCreated";
     public const string EndedAction = "RaffleSessionEnded";
     public const string ExpiredAction = "RaffleSessionExpired";
+    public const string EntrantJoinedAction = "EntrantJoined";
 
     /// <summary>CAP-03-AE-01 (Create).</summary>
     public void Created(RaffleSessionSnapshot session, bool replacedPreviousSession) =>
@@ -31,6 +32,18 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
             new("entrantCount", entrantCount),
             new("winCount", winCount),
             new("endReason", reason.ToString()),
+        ]);
+
+    /// <summary>
+    /// CAP-04-AE-01 (Create): a new entrant only, never a return to an entry; reentry is true for a
+    /// device whose earlier entry was removed (CAP-04-DEC-13, CAP-04 plan A14). No entrant name.
+    /// </summary>
+    public void EntrantJoined(string sessionId, int entrantCount, bool reentry) =>
+        recorder.Record(EntrantJoinedAction, "Create", ActivityOutcome.Success,
+        [
+            new("sessionId", sessionId),
+            new("entrantCount", entrantCount),
+            new("reentry", reentry),
         ]);
 
     /// <summary>CAP-03-AE-03 (SessionLifecycle).</summary>

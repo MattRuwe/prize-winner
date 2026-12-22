@@ -15,7 +15,7 @@ internal interface ISessionExpirySweep
 /// its change under the store's one lock, capturing the snapshot and the subscribers inside, and calls
 /// subscribers and records activity events after releasing it (plan A1, A7). Singleton.
 /// </summary>
-public sealed class RaffleSessionService : ISessionExpirySweep
+public sealed partial class RaffleSessionService : ISessionExpirySweep
 {
     private readonly RaffleSessionStore _store;
     private readonly RaffleSessionOptions _options;
@@ -253,7 +253,10 @@ public sealed class RaffleSessionService : ISessionExpirySweep
     /// <summary>The circuit's connection dropped.</summary>
     public void HostDisconnected(string circuitId) => SetCircuitConnected(circuitId, false);
 
-    /// <summary>The circuit is gone for good.</summary>
+    /// <summary>
+    /// The circuit is gone for good. A circuit that never showed a host screen, an entrant's included,
+    /// isn't in the host index, so this changes nothing for it (CAP-04 pre-build review M2).
+    /// </summary>
     public void HostCircuitClosed(string circuitId)
     {
         lock (_store.Gate)
@@ -357,79 +360,6 @@ public sealed class RaffleSessionService : ISessionExpirySweep
     }
 
     // -----------------------------------------------------------------------------------------
-    // Entrants (CAP-04 adds its rules; plan A16)
-    // -----------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// Adds an entrant, refusing past CAP-03-CFG-02 (CAP-03-BR-11) or for an ended session
-    /// (CAP-03-IF-02). CAP-04 adds name and device rules.
-    /// </summary>
-    public AddEntrantResult TryAddEntrant(string sessionId, string name, string? deviceCredentialHash = null)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Change change;
-        string entrantId;
-        lock (_store.Gate)
-        {
-            var session = SessionIds.IsWellFormed(sessionId) ? _store.Find(sessionId) : null;
-            if (session is null)
-            {
-                return new AddEntrantResult(AddEntrantOutcome.SessionNotFound, SessionMessages.SessionEnded, null);
-            }
-
-            // CAP-03-BR-11: never more than CAP-03-CFG-02 entrants.
-            if (session.Entrants.Count >= _options.MaxEntrants)
-            {
-                return new AddEntrantResult(AddEntrantOutcome.SessionFull, SessionMessages.SessionFull, null);
-            }
-
-            entrantId = Guid.NewGuid().ToString("N");
-            session.Entrants.Add(new Entrant
-            {
-                EntrantId = entrantId,
-                Name = name.Trim(),
-                DeviceCredentialHash = deviceCredentialHash,
-            });
-            change = ChangedLocked(session);
-        }
-
-        Publish(change);
-        return new AddEntrantResult(AddEntrantOutcome.Added, null, entrantId);
-    }
-
-    /// <summary>
-    /// Records an entrant's device connecting or disconnecting (CAP-03-IF-03). Whether a disconnected
-    /// entrant stays in the drawing is CAP-04's rule. Returns false for an unknown session or entrant.
-    /// </summary>
-    public bool SetEntrantConnected(string sessionId, string entrantId, bool isConnected)
-    {
-        Change? change = null;
-        lock (_store.Gate)
-        {
-            var session = SessionIds.IsWellFormed(sessionId) ? _store.Find(sessionId) : null;
-            var entrant = session?.Entrants.Find(e => e.EntrantId == entrantId);
-            if (session is null || entrant is null)
-            {
-                return false;
-            }
-
-            if (entrant.IsConnected != isConnected)
-            {
-                entrant.IsConnected = isConnected;
-                entrant.DisconnectedSince = isConnected ? null : _time.GetTimestamp();
-                change = ChangedLocked(session);
-            }
-        }
-
-        if (change is not null)
-        {
-            Publish(change);
-        }
-
-        return true;
-    }
-
-    // -----------------------------------------------------------------------------------------
     // Subscriptions (plan A7, A10)
     // -----------------------------------------------------------------------------------------
 
@@ -526,6 +456,12 @@ public sealed class RaffleSessionService : ISessionExpirySweep
     {
         lock (_store.Gate)
         {
+            // CAP-04 plan A17: no session ends, so the removal timers are disposed here.
+            foreach (var session in _store.All)
+            {
+                DiscardEntrantsLocked(session);
+            }
+
             _store.Clear();
         }
     }
@@ -555,14 +491,41 @@ public sealed class RaffleSessionService : ISessionExpirySweep
         _store.Remove(session);
         session.Version++;
         var subscribers = session.Subscribers.ToArray();
+
+        // CAP-03-IF-02, CAP-04 plan A7: every entrant's phone hears the end once.
+        var entrySubscribers = session.Entrants.SelectMany(e => e.Subscribers.Values).ToArray();
         var ended = new EndedSession(
             new SessionEnded(session.Id, reason, session.Version),
             subscribers,
+            entrySubscribers,
             session.Entrants.Count,
             session.Wins.Count);
         session.Subscribers.Clear();
         session.HostCircuits.Clear();
+        DiscardEntrantsLocked(session);
         return ended;
+    }
+
+    /// <summary>
+    /// CAP-03-BR-06, CAP-04 plan A6: an ended or reset session's entrants go with their removal
+    /// timers, circuits and subscribers, and the removed-entry records with them (pre-build review M2).
+    /// The store has already dropped the circuits from its index.
+    /// </summary>
+    private static void DiscardEntrantsLocked(RaffleSession session)
+    {
+        foreach (var entrant in session.Entrants)
+        {
+            entrant.RemovalTimer?.Dispose();
+            entrant.RemovalTimer = null;
+            entrant.DisconnectGeneration++;
+            entrant.Circuits.Clear();
+            entrant.Subscribers.Clear();
+        }
+
+        session.Entrants.Clear();
+        session.EntrantsByNameKey.Clear();
+        session.EntrantsByDeviceKey.Clear();
+        session.RemovedEntries.Clear();
     }
 
     private static Change ChangedLocked(RaffleSession session)
@@ -574,11 +537,12 @@ public sealed class RaffleSessionService : ISessionExpirySweep
     private void Publish(EndedSession ended)
     {
         // CAP-03-IF-02: every viewer hears the end; a failing one can't stop the others (plan A7).
-        foreach (var subscriber in ended.Subscribers)
+        var onEnded = ended.Subscribers.Select(s => s.OnEnded).Concat(ended.EntrySubscribers.Select(s => s.OnEnded));
+        foreach (var subscriber in onEnded)
         {
             try
             {
-                subscriber.OnEnded(ended.Notice);
+                subscriber(ended.Notice);
             }
             catch (Exception ex)
             {
@@ -612,7 +576,8 @@ public sealed class RaffleSessionService : ISessionExpirySweep
         }
     }
 
-    private sealed record EndedSession(SessionEnded Notice, SessionSubscriber[] Subscribers, int EntrantCount, int WinCount);
+    private sealed record EndedSession(SessionEnded Notice, SessionSubscriber[] Subscribers, EntrySubscriber[] EntrySubscribers,
+        int EntrantCount, int WinCount);
 
     private sealed record Change(RaffleSessionSnapshot Snapshot, SessionSubscriber[] Subscribers);
 }

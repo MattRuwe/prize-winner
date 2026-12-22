@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PickAName.Core.Sessions;
 
 /// <summary>
-/// CAP-03-CFG-01 to CFG-03, from the <c>RaffleSessions</c> section. A value outside its range stops
+/// CAP-03-CFG-01 to CFG-03 and CAP-04-CFG-01 and CFG-02, from the <c>RaffleSessions</c> section. A value outside its range stops
 /// startup (ValidateOnStart) instead of misbehaving (CAP-03 plan A15).
 /// </summary>
 public sealed class RaffleSessionOptions
@@ -21,4 +21,15 @@ public sealed class RaffleSessionOptions
     /// <summary>CAP-03-CFG-03: the longest session name, in user-perceived characters after trimming.</summary>
     [Range(20, 200)]
     public int MaxNameLength { get; set; } = 60;
+
+    /// <summary>
+    /// CAP-04-CFG-01: how long an entrant's device may be disconnected without a break, in a session
+    /// that doesn't keep disconnected entrants, before the entrant is removed (CAP-04-BR-06).
+    /// </summary>
+    [Range(30, 1800)]
+    public int EntrantRemovalDelaySeconds { get; set; } = 120;
+
+    /// <summary>CAP-04-CFG-02: the longest entrant name, in user-perceived characters after preparing (CAP-04-BR-01).</summary>
+    [Range(10, 60)]
+    public int MaxEntrantNameLength { get; set; } = 30;
 }

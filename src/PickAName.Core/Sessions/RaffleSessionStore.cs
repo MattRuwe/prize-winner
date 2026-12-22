@@ -19,11 +19,19 @@ public sealed class RaffleSessionStore
     /// <summary>Which session each attached host circuit shows (pre-build review m3).</summary>
     private readonly Dictionary<string, string> _sessionIdByCircuit = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Which entry each attached entrant circuit shows (CAP-04 plan A5). Kept apart from the host
+    /// circuit index, so host presence never sees an entrant circuit (pre-build review M2).
+    /// </summary>
+    private readonly Dictionary<string, EntrantCircuit> _entrantByCircuit = new(StringComparer.Ordinal);
+
     internal int Count { get { AssertHeld(); return _byId.Count; } }
 
     internal int HostIndexCount { get { AssertHeld(); return _sessionIdByHostHash.Count; } }
 
     internal int CircuitIndexCount { get { AssertHeld(); return _sessionIdByCircuit.Count; } }
+
+    internal int EntrantCircuitIndexCount { get { AssertHeld(); return _entrantByCircuit.Count; } }
 
     internal IEnumerable<RaffleSession> All { get { AssertHeld(); return _byId.Values; } }
 
@@ -65,6 +73,14 @@ public sealed class RaffleSessionStore
         {
             _sessionIdByCircuit.Remove(circuitId);
         }
+
+        foreach (var entrant in session.Entrants)
+        {
+            foreach (var circuitId in entrant.Circuits.Keys)
+            {
+                _entrantByCircuit.Remove(circuitId);
+            }
+        }
     }
 
     internal RaffleSession? FindByCircuit(string circuitId)
@@ -85,6 +101,25 @@ public sealed class RaffleSessionStore
         _sessionIdByCircuit.Remove(circuitId);
     }
 
+    /// <summary>The entry an entrant circuit is attached to, if any (plan A5).</summary>
+    internal EntrantCircuit? FindEntrantCircuit(string circuitId)
+    {
+        AssertHeld();
+        return _entrantByCircuit.GetValueOrDefault(circuitId);
+    }
+
+    internal void IndexEntrantCircuit(string circuitId, EntrantCircuit entry)
+    {
+        AssertHeld();
+        _entrantByCircuit[circuitId] = entry;
+    }
+
+    internal void UnindexEntrantCircuit(string circuitId)
+    {
+        AssertHeld();
+        _entrantByCircuit.Remove(circuitId);
+    }
+
     /// <summary>The E2E reset (PR-TEST-14): everything goes, as in a restart.</summary>
     internal void Clear()
     {
@@ -92,6 +127,7 @@ public sealed class RaffleSessionStore
         _byId.Clear();
         _sessionIdByHostHash.Clear();
         _sessionIdByCircuit.Clear();
+        _entrantByCircuit.Clear();
     }
 
     /// <summary>A programmer error, so it throws (PR-ARCH-05): every caller must hold the one lock (plan A1).</summary>
@@ -103,3 +139,6 @@ public sealed class RaffleSessionStore
         }
     }
 }
+
+/// <summary>An attached entrant circuit's entry (plan A5).</summary>
+internal sealed record EntrantCircuit(RaffleSession Session, Entrant Entrant);

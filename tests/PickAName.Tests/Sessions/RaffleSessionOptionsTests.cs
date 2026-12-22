@@ -22,6 +22,15 @@ public class RaffleSessionOptionsTests
     [DataRow("MaxNameLength", 20, true)]
     [DataRow("MaxNameLength", 200, true)]
     [DataRow("MaxNameLength", 201, false)]
+    // CAP-04-CFG-01 [30, 1800] seconds, CFG-02 [10, 60] characters.
+    [DataRow("EntrantRemovalDelaySeconds", 29, false)]
+    [DataRow("EntrantRemovalDelaySeconds", 30, true)]
+    [DataRow("EntrantRemovalDelaySeconds", 1800, true)]
+    [DataRow("EntrantRemovalDelaySeconds", 1801, false)]
+    [DataRow("MaxEntrantNameLength", 9, false)]
+    [DataRow("MaxEntrantNameLength", 10, true)]
+    [DataRow("MaxEntrantNameLength", 60, true)]
+    [DataRow("MaxEntrantNameLength", 61, false)]
     public void RangesAreEnforcedAtStartup(string key, int value, bool valid)
     {
         using var provider = CoreServices.Build(new Dictionary<string, string?>
@@ -44,7 +53,8 @@ public class RaffleSessionOptionsTests
         }
     }
 
-    // CAP-03-CFG-01 to CFG-03 defaults: 30 minutes, 500 entrants, 60 characters.
+    // CAP-03-CFG-01 to CFG-03 defaults: 30 minutes, 500 entrants, 60 characters; CAP-04-CFG-01 and
+    // CFG-02: 2 minutes, 30 characters.
     [TestMethod]
     public void DefaultsAreTheSpecsValues()
     {
@@ -55,5 +65,18 @@ public class RaffleSessionOptionsTests
         Assert.AreEqual(30, options.HostAbsenceLimitMinutes);
         Assert.AreEqual(500, options.MaxEntrants);
         Assert.AreEqual(60, options.MaxNameLength);
+        Assert.AreEqual(120, options.EntrantRemovalDelaySeconds);
+        Assert.AreEqual(30, options.MaxEntrantNameLength);
+    }
+
+    // CAP-04-CFG-01 and CFG-02: the deployed defaults in appsettings.json are the spec's.
+    [TestMethod]
+    public void TheAppSettingsCarryTheSpecsEntryDefaults()
+    {
+        var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot.Path, "src/PickAName.UI/appsettings.json")));
+        var section = json.RootElement.GetProperty("RaffleSessions");
+
+        Assert.AreEqual(120, section.GetProperty("EntrantRemovalDelaySeconds").GetInt32());
+        Assert.AreEqual(30, section.GetProperty("MaxEntrantNameLength").GetInt32());
     }
 }
