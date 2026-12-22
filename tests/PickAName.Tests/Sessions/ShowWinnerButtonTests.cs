@@ -50,6 +50,8 @@ public class ShowWinnerButtonTests
     [DataRow(DrawOutcome.Locked, true)]
     [DataRow(DrawOutcome.Ended, false)]
     [DataRow(DrawOutcome.NotHost, true)]
+    // CAP-03-BR-14: a stale tab's press while the session is enlarged; CanDraw is false there.
+    [DataRow(DrawOutcome.QrEnlarged, false)]
     public void AC_05_10_29_ARefusedDrawLeavesTheButtonAsCanDrawSays(DrawOutcome outcome, bool canDraw)
     {
         var answered = ShowWinnerButtonState.Pressed(versionOnScreen: 5).Answered(outcome, versionOnScreen: 5);

@@ -17,6 +17,7 @@ public class WinnerRemovalTests
     {
         var f = new SessionFixture();
         var s = f.Create(keepDisconnectedEntrants: false);
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         var sam = f.Enter(s.SessionId, "Sam", circuitId: "sam-tab");
         f.Picks.Next(1);
@@ -45,6 +46,7 @@ public class WinnerRemovalTests
     {
         var f = new SessionFixture();
         var s = f.Create(keepDisconnectedEntrants: false);
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         var samHeard = new List<EntryState>();
         var sam = f.Enter(s.SessionId, "Sam", circuitId: "sam-tab", onChanged: samHeard.Add);
@@ -80,6 +82,7 @@ public class WinnerRemovalTests
     {
         var f = new SessionFixture();
         var s = f.Create(keepDisconnectedEntrants: false);
+        f.Shrink(s.SessionId);
         var ana = f.Enter(s.SessionId, "Ana", circuitId: "ana-tab");
         var ben = f.Enter(s.SessionId, "Ben");
         f.Picks.Next(0, 0);
@@ -106,6 +109,7 @@ public class WinnerRemovalTests
     {
         var f = new SessionFixture();
         var s = f.Create(keepDisconnectedEntrants: false);
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         var samPhone = SessionFixture.NewCredential();
         var sam = f.Enter(s.SessionId, "Sam", samPhone, "sam-tab");
@@ -136,6 +140,7 @@ public class WinnerRemovalTests
     {
         var f = new SessionFixture();
         var s = f.Create(keepDisconnectedEntrants: false);
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         var ben = f.Enter(s.SessionId, "Ben", circuitId: "ben-tab");
         f.Picks.Next(0);

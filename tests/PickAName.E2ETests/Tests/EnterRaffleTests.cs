@@ -526,6 +526,9 @@ public class EnterRaffleTests : PlaywrightTestBase
         await Expect(phone.EnteredName).ToHaveTextAsync(markup);
         await Expect(phone.Root.Locator("b")).ToHaveCountAsync(0);
         await host.WaitForStarfieldNameAsync(markup, 15000);
+        // CAP-03-BR-14: the enlarged QR view's list, where a new session opens, shows it literally too.
+        await Expect(host.EntrantListNames).ToHaveTextAsync(new[] { markup });
+        await Expect(host.EntrantList.Locator("b")).ToHaveCountAsync(0);
     }
 
     [TestMethod]

@@ -184,6 +184,27 @@ public enum DrawOutcome
     Locked,
     /// <summary>Unknown, malformed or ended (CAP-05-BR-10).</summary>
     Ended,
+    /// <summary>The session is in the enlarged QR view (CAP-03-BR-14, CAP-05-BR-06; big-qr plan A3).</summary>
+    QrEnlarged,
+}
+
+/// <summary>How a switch between the enlarged QR view and the standard view ended (CAP-03-UC-05; big-qr plan A2).</summary>
+public enum QrViewOutcome
+{
+    /// <summary>The session is in the requested view now, switched or already there.</summary>
+    Applied,
+    /// <summary>Unknown, malformed or ended (CAP-03-BR-07).</summary>
+    SessionNotFound,
+    /// <summary>Not the session's host browser, or no credential (CAP-03-BR-03).</summary>
+    NotTheHost,
+    /// <summary>Enlarge while a reveal plays (CAP-03-UC-05 5.alt.1, CAP-05-BR-07).</summary>
+    RevealInProgress,
+}
+
+/// <summary>What <see cref="RaffleSessionService.SetQrEnlarged"/> did (PR-ARCH-05). A refusal changes nothing and shows no message.</summary>
+public sealed record QrViewResult(QrViewOutcome Outcome)
+{
+    public bool Success => Outcome == QrViewOutcome.Applied;
 }
 
 /// <summary>What <see cref="RaffleSessionService.Draw"/> did (PR-ARCH-05). The winner isn't in it (CAP-05-BR-07).</summary>

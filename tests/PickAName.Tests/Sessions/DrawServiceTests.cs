@@ -28,6 +28,7 @@ public class DrawServiceTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         var host = new List<RaffleSessionSnapshot>();
         f.Service.Subscribe(s.SessionId, host.Add, _ => { });
         Assert.IsFalse(f.DrawView(s.SessionId).CanDraw);
@@ -37,7 +38,8 @@ public class DrawServiceTests
         Assert.AreEqual(new DrawResult(DrawOutcome.NoEntrants, null), result);
         Assert.IsFalse(result.Success);
         var read = f.Service.Find(s.SessionId)!;
-        Assert.AreEqual(1L, read.Version, "a refusal changes nothing");
+        // Version 1 at creation, 2 after the shrink (CAP-03-UC-05); the refused draw adds nothing.
+        Assert.AreEqual(2L, read.Version, "a refusal changes nothing");
         Assert.AreEqual(new DrawView(DrawState.Ready, 0, null, null, false, false), read.Draw);
         Assert.AreEqual(0, read.WinCount);
         Assert.IsEmpty(WinsOf(f, s.SessionId));
@@ -56,6 +58,7 @@ public class DrawServiceTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         var ben = f.Enter(s.SessionId, "Ben");
         f.Enter(s.SessionId, "Cy");
@@ -106,6 +109,7 @@ public class DrawServiceTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         var ana = f.Enter(s.SessionId, "Ana");
         var ben = f.Enter(s.SessionId, "Ben");
         var cy = f.Enter(s.SessionId, "Cy");
@@ -130,6 +134,7 @@ public class DrawServiceTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         var ana = f.Enter(s.SessionId, "Ana");
         var ben = f.Enter(s.SessionId, "Ben");
         f.Picks.Next(0, 0, 1);
@@ -167,6 +172,7 @@ public class DrawServiceTests
         // the second draw starts round 2.
         var g = new SessionFixture();
         var solo = g.Create();
+        g.Shrink(solo.SessionId);
         var sam = g.Enter(solo.SessionId, "Sam");
         g.Picks.Next(0, 0);
         g.Draw(solo.SessionId);
@@ -191,6 +197,7 @@ public class DrawServiceTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         f.Picks.Next(0, 0);
         f.Draw(s.SessionId);
@@ -219,6 +226,7 @@ public class DrawServiceTests
     {
         var f = new SessionFixture();
         var s = f.Create(keepDisconnectedEntrants: true);
+        f.Shrink(s.SessionId);
         var phone = SessionFixture.NewCredential();
         var sam = f.Enter(s.SessionId, "Sam", phone, "sam-tab");
         f.Service.EntrantCircuitClosed(s.SessionId, sam.EntrantId!, "sam-tab");
@@ -237,12 +245,41 @@ public class DrawServiceTests
         Assert.IsTrue(back.State!.HasWon);
     }
 
+    // CAP-03-BR-14, CAP-05-BR-06, big-qr plan A3: no draw while the session is in the enlarged QR view,
+    // whatever else allows it; refused before anything is picked, so nothing changes. Shrinking allows it.
+    [TestMethod]
+    public void DrawIsRefusedWhileEnlarged()
+    {
+        var f = new SessionFixture();
+        var s = f.Create();
+        f.Enter(s.SessionId, "Ana");
+        var host = new List<RaffleSessionSnapshot>();
+        f.Service.Subscribe(s.SessionId, host.Add, _ => { });
+
+        Assert.AreEqual(new DrawResult(DrawOutcome.QrEnlarged, null), f.Service.Draw(s.SessionId, SessionFixture.BrowserA));
+        // Version 1, 2 after Ana's entry; the refused draw adds nothing.
+        Assert.AreEqual(2L, f.Service.Find(s.SessionId)!.Version);
+        Assert.IsFalse(f.DrawView(s.SessionId).CanDraw);
+        Assert.IsEmpty(WinsOf(f, s.SessionId));
+        Assert.IsEmpty(host);
+        Assert.IsEmpty(f.Picks.Counts);
+        Assert.IsEmpty(f.Activity.Named("WinnerDrawn"));
+
+        f.Shrink(s.SessionId);
+        Assert.IsTrue(f.DrawView(s.SessionId).CanDraw);
+        f.Service.SetQrEnlarged(s.SessionId, SessionFixture.BrowserA, enlarged: true);
+        Assert.IsFalse(f.DrawView(s.SessionId).CanDraw, "enlarged again");
+        Assert.AreEqual(DrawOutcome.QrEnlarged, f.Service.Draw(s.SessionId, SessionFixture.BrowserA).Outcome);
+        Assert.IsEmpty(WinsOf(f, s.SessionId));
+    }
+
     // AC-05-22, CAP-05-BR-01; pre-build review Phase 3, m4: no credential is never the host's.
     [TestMethod]
     public void AC_05_22_OnlyTheHostCanDraw()
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         var anaPhone = SessionFixture.NewCredential();
         f.Enter(s.SessionId, "Ana", anaPhone);
         var version = f.Service.Find(s.SessionId)!.Version;
@@ -266,6 +303,7 @@ public class DrawServiceTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         f.Service.End(s.SessionId, SessionFixture.BrowserA);
 

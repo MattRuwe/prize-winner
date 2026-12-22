@@ -103,6 +103,13 @@ public static class TestApi
         (await SettingsAsync(sessionId))?.KeepDisconnectedEntrants;
 
     /// <summary>
+    /// A live session's view (data entity qrEnlarged, CAP-03-BR-13): true in the enlarged QR view, or null
+    /// when it isn't live. For AC-03-34's server check.
+    /// </summary>
+    public static async Task<bool?> QrEnlargedAsync(string sessionId) =>
+        (await SettingsAsync(sessionId))?.QrEnlarged;
+
+    /// <summary>
     /// Waits until a host tab does (or doesn't) hold the session open (CAP-03-BR-05; pre-build review
     /// M2). Polls the server, which no locator can see, up to the timeout, like Expect does.
     /// </summary>
@@ -191,7 +198,7 @@ public static class TestApi
     public static async Task<int> WinnerCountAsync(string sessionId) =>
         (await EntrantsAsync(sessionId))?.Count(r => r.HasWon) ?? 0;
 
-    private sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent);
+    private sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent, bool QrEnlarged);
 
     private sealed record RemovedCount(int Removed);
 

@@ -13,7 +13,10 @@
    created the session (CAP-03-BR-03, Join.razor), and only once interactive. The canvas is in the markup
    at all times, so the starfield never waits for a render that shows it (pre-build review Phase 3, M4).
    There is no control for the keep-disconnected setting (CAP-03-BR-02, AC-03-05). CAP-05 adds Show Winner,
-   the reveal in the starfield, the winner overlay and CAP-05-WARN-01 (CAP-03 UI table, Host screen row). *@
+   the reveal in the starfield, the winner overlay and CAP-05-WARN-01 (CAP-03 UI table, Host screen row).
+   CAP-03-UC-05: two layouts from the session's view (snapshot.QrEnlarged, CAP-03-BR-13), switched by the
+   class on the host-screen div through body:has() in app.css (big-qr plan A5). The enlarged QR view hides
+   the sky's canvas and the overlay with CSS and leaves both in the page. *@
 <div class="starfield-container sky" aria-hidden="true">
     <canvas id="@CanvasId"></canvas>
 </div>
@@ -34,9 +37,41 @@
     {
         <MudText Typo="Typo.body1" data-testid="connecting">Connecting…</MudText>
     }
+    else if (_snapshot.QrEnlarged)
+    {
+        @* CAP-03-BR-14, DEC-20, DEC-21: the enlarged QR view. A grid with no page scroll: the session name on
+           one line (the full name in its title), the heading, the QR code as large as fits with the join link
+           under it, then the count, Shrink QR code and End session in one row. No Show Winner, no
+           CAP-05-WARN-01 (big-qr plan A5, A6). *@
+        <div class="host-screen host-enlarged" data-testid="host-screen" data-draw-state="@_snapshot.Draw.State">
+            @if (_snapshot.Name is not null)
+            {
+                <MudText Typo="Typo.h2" HtmlTag="h1" Class="host-session-name" title="@_snapshot.Name" data-testid="session-name">@_snapshot.Name</MudText>
+            }
+            <h2 class="qr-heading">Scan QR code to join.</h2>
+            <div class="qr-cell">
+                <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
+                <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
+            </div>
+            <div class="enlarged-footer">
+                <p class="entrant-count">Entrants: <span class="entrant-count-number" data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
+                @if (_snapshot.EntrantCount == 0)
+                {
+                    <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code to enter.</p>
+                }
+                <div class="host-controls">
+                    @* CAP-03-UC-05 step 3, CAP-03-DEC-19. *@
+                    <MudButton OnClick="() => SetQrEnlarged(false)" Variant="Variant.Outlined" Color="Color.Primary"
+                               Class="qr-view-toggle" data-testid="shrink-qr">Shrink QR code</MudButton>
+                    <MudButton OnClick="ConfirmEndAsync" Variant="Variant.Text" Color="Color.Secondary" Class="end-session"
+                               data-testid="end-session">End session</MudButton>
+                </div>
+            </div>
+        </div>
+    }
     else
     {
-        <div class="host-screen" data-testid="host-screen" data-draw-state="@_snapshot.Draw.State">
+        <div class="host-screen host-standard" data-testid="host-screen" data-draw-state="@_snapshot.Draw.State">
             @* AC-03-02: no name line when the session has no name. *@
             @if (_snapshot.Name is not null)
             {
@@ -47,6 +82,11 @@
                 <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
                 <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
             </div>
+            @* CAP-03-UC-05 step 5: back to the enlarged QR view for late arrivals; not while a reveal plays
+               (5.alt.1, CAP-05-BR-07). *@
+            <MudButton OnClick="() => SetQrEnlarged(true)" Disabled="@(_snapshot.Draw.State == DrawState.Revealing)"
+                       Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="qr-view-toggle enlarge-qr"
+                       data-testid="enlarge-qr">Enlarge QR code</MudButton>
             <p class="entrant-count">Entrants: <span class="entrant-count-number" data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
             @if (_snapshot.EntrantCount == 0)
             {
@@ -71,6 +111,22 @@
         </div>
     }
 </div>
+
+@if (!_ended && _snapshot is { QrEnlarged: true } listed)
+{
+    @* CAP-03-BR-14, AC-03-29, AC-03-30: the entrants' names as a list over the sky, newest first. The
+       snapshot holds them in join order, so they render reversed; the oldest that don't fit are cut off by
+       the layout, and nothing scrolls (big-qr plan A4). Outside the aria-hidden sky, so screen readers
+       reach it; keyed by entrant, so a join adds one element (plan A5). Razor text, so a name is never
+       markup (CAP-04-BR-12, PR-SEC-08). *@
+    <ol class="entrant-list" data-testid="entrant-list">
+        @for (var i = listed.Entrants.Count - 1; i >= 0; i--)
+        {
+            var entrant = listed.Entrants[i];
+            <li @key="entrant.EntrantId" class="entrant-list-name" data-testid="entrant-list-name">@entrant.Name</li>
+        }
+    </ol>
+}
 
 @code {
     private const string CanvasId = "starfieldCanvas";
@@ -309,6 +365,34 @@
         if (!result.Success)
         {
             Logger.LogInformation("Show Winner refused: {Outcome}", result.Outcome);
+        }
+    }
+
+    /// <summary>
+    /// CAP-03-UC-05 steps 3 and 5: Shrink QR code and Enlarge QR code, with this browser's credential
+    /// (CAP-03-BR-03). Every host tab, this one included, follows the snapshot the switch publishes
+    /// (CAP-03-BR-13). With the connection down the click never reaches here, and CAP-03-WARN-05 shows
+    /// (UC-05 3.exc.1, ReconnectModal.razor). A refusal (another browser, a reveal started in another tab,
+    /// an ended session) shows no message; the tab follows the next snapshot (big-qr plan A6).
+    /// </summary>
+    private void SetQrEnlarged(bool enlarged)
+    {
+        if (_snapshot is null)
+        {
+            return;
+        }
+
+        // CAP-03 pre-build review Phase 3, M1: never call the service with an empty credential.
+        if (!HostBrowser.HasCredential)
+        {
+            Navigation.Refresh(forceReload: true);
+            return;
+        }
+
+        var result = Sessions.SetQrEnlarged(SessionId, HostBrowser.Credential!, enlarged);
+        if (!result.Success)
+        {
+            Logger.LogInformation("QR view switch refused: {Outcome}", result.Outcome);
         }
     }
 

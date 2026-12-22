@@ -234,7 +234,9 @@ namespace PickAName.LoadTest
 
         /// <summary>
         /// Plan A18: the host page reports each name the first time it appears in the starfield, through an
-        /// exposed function, so the time is taken on this process's clock. It polls every 50 ms.
+        /// exposed function, so the time is taken on this process's clock. It polls every 50 ms. While the
+        /// session is in the enlarged QR view (where a new session opens, CAP-03-BR-13) the names are read
+        /// from its list, which the room sees, not from the hidden starfield (big-qr plan A7).
         /// </summary>
         private async Task WatchStarfieldAsync(IPage hostPage)
         {
@@ -252,7 +254,11 @@ namespace PickAName.LoadTest
                 () => {
                   const seen = new Set();
                   setInterval(() => {
-                    for (const name of window.starfield.currentNames()) {
+                    const list = document.querySelector('[data-testid=entrant-list]');
+                    const names = list
+                      ? Array.from(list.querySelectorAll('[data-testid=entrant-list-name]'), e => e.textContent)
+                      : window.starfield.currentNames();
+                    for (const name of names) {
                       if (!seen.has(name)) { seen.add(name); window.__loadSeen(name); }
                     }
                   }, 50);
@@ -272,6 +278,13 @@ namespace PickAName.LoadTest
             Report("Pressing Show Winner...");
             try
             {
+                // CAP-03-BR-14: no Show Winner in the enlarged QR view; shrink it first (big-qr plan A7).
+                var shrink = hostPage.GetByTestId("shrink-qr");
+                if (await shrink.CountAsync() > 0)
+                {
+                    await shrink.ClickAsync();
+                }
+
                 var button = hostPage.GetByTestId("show-winner");
                 await Assertions.Expect(button).ToBeEnabledAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
                 var pressed = _clock.Elapsed;

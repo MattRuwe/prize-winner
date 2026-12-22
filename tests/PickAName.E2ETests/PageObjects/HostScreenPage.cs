@@ -21,6 +21,21 @@ public sealed class HostScreenPage(IPage page)
 
     public ILocator EndSession => Root.GetByTestId("end-session");
 
+    /// <summary>Shrink QR code, in the enlarged QR view (CAP-03-UC-05 step 3).</summary>
+    public ILocator ShrinkQr => Root.GetByTestId("shrink-qr");
+
+    /// <summary>Enlarge QR code, under the QR panel in the standard view (CAP-03-UC-05 step 5).</summary>
+    public ILocator EnlargeQr => Root.GetByTestId("enlarge-qr");
+
+    /// <summary>The enlarged QR view's name list, newest first (CAP-03-BR-14). Outside the rail, so page-level.</summary>
+    public ILocator EntrantList => page.GetByTestId("entrant-list");
+
+    /// <summary>The names in <see cref="EntrantList"/>, in the order shown.</summary>
+    public ILocator EntrantListNames => EntrantList.GetByTestId("entrant-list-name");
+
+    /// <summary>The starfield's canvas: in the page in both views, shown only in the standard view.</summary>
+    public ILocator Starfield => page.Locator("#starfieldCanvas");
+
     /// <summary>Show Winner (CAP-05-UC-01).</summary>
     public ILocator ShowWinner => Root.GetByTestId("show-winner");
 
@@ -49,6 +64,56 @@ public sealed class HostScreenPage(IPage page)
     {
         await Assertions.Expect(JoinLink).ToBeVisibleAsync();
         return (await JoinLink.TextContentAsync())!.Trim();
+    }
+
+    /// <summary>
+    /// Waits until this tab shows the enlarged QR view (CAP-03-BR-14): Shrink QR code, the name list, no
+    /// Show Winner, no starfield.
+    /// </summary>
+    public async Task ExpectEnlargedAsync(float? timeoutMs = null)
+    {
+        await Assertions.Expect(Root).ToHaveClassAsync(new Regex(@"\bhost-enlarged\b"), new() { Timeout = timeoutMs });
+        await Assertions.Expect(ShrinkQr).ToBeVisibleAsync(new() { Timeout = timeoutMs });
+        await Assertions.Expect(EntrantList).ToHaveCountAsync(1, new() { Timeout = timeoutMs });
+        await Assertions.Expect(ShowWinner).ToHaveCountAsync(0, new() { Timeout = timeoutMs });
+        await Assertions.Expect(EnlargeQr).ToHaveCountAsync(0, new() { Timeout = timeoutMs });
+        await Assertions.Expect(Starfield).ToBeHiddenAsync(new() { Timeout = timeoutMs });
+    }
+
+    /// <summary>
+    /// Waits until this tab shows the standard view (CAP-03-UC-05 step 4): the starfield, Show Winner and
+    /// Enlarge QR code, no name list.
+    /// </summary>
+    public async Task ExpectStandardAsync(float? timeoutMs = null)
+    {
+        await Assertions.Expect(Root).ToHaveClassAsync(new Regex(@"\bhost-standard\b"), new() { Timeout = timeoutMs });
+        await Assertions.Expect(EnlargeQr).ToBeVisibleAsync(new() { Timeout = timeoutMs });
+        await Assertions.Expect(ShowWinner).ToBeVisibleAsync(new() { Timeout = timeoutMs });
+        await Assertions.Expect(ShrinkQr).ToHaveCountAsync(0, new() { Timeout = timeoutMs });
+        await Assertions.Expect(EntrantList).ToHaveCountAsync(0, new() { Timeout = timeoutMs });
+        await Assertions.Expect(Starfield).ToBeVisibleAsync(new() { Timeout = timeoutMs });
+    }
+
+    /// <summary>Presses Shrink QR code and returns once this tab shows the standard view (CAP-03-UC-05 steps 3, 4).</summary>
+    public async Task ShrinkQrAsync()
+    {
+        await ShrinkQr.ClickAsync();
+        await ExpectStandardAsync();
+    }
+
+    /// <summary>Presses Enlarge QR code and returns once this tab shows the enlarged QR view (CAP-03-UC-05 step 5).</summary>
+    public async Task EnlargeQrAsync()
+    {
+        await Assertions.Expect(EnlargeQr).ToBeEnabledAsync();
+        await EnlargeQr.ClickAsync();
+        await ExpectEnlargedAsync();
+    }
+
+    /// <summary>The QR code's rendered width in CSS pixels, read once the view has settled.</summary>
+    public async Task<double> QrWidthAsync()
+    {
+        await Assertions.Expect(QrCode).ToBeVisibleAsync();
+        return (await QrCode.BoundingBoxAsync())!.Width;
     }
 
     /// <summary>Opens the End session confirm (CAP-03-WARN-02).</summary>

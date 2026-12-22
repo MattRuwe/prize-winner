@@ -113,47 +113,47 @@ code as it stands then (Phase 7 reviewer prompt).
 
 Needs: nothing.
 
-- [ ] `RaffleSession.QrEnlarged` (default true) and `RaffleSessionSnapshot.QrEnlarged`; `ToSnapshot` copies it (`src/PickAName.Core/Sessions/RaffleSession.cs:130`, `:239`) — CAP-03-BR-13, A1
-- [ ] `CanDraw` requires `!QrEnlarged` (`RaffleSession.cs:117`); `Draw` refuses with `DrawOutcome.QrEnlarged` (`RaffleSessionService.Draw.cs:44`, `SessionResults.cs:173`) — CAP-03-BR-14, A3
-- [ ] `SetQrEnlarged` with `QrViewResult`/`QrViewOutcome` in `SessionResults.cs` — CAP-03-UC-05, A2
-- [ ] `HostScreen.razor`: view class on the `host-screen` div (line 39), Shrink/Enlarge buttons, the name list, draw controls and overlay only in the standard view (lines 21–70) — CAP-03-BR-14, A5, A6
-- [ ] `wwwroot/app.css`: the enlarged rail grid and QR cell (A5), `image-rendering: pixelated` on `.qr-image` (`app.css:160`), `.entrant-list` columns clipped, phone layout; the white app-bar rule (`app.css:266`) gets `:not(:has(.host-enlarged))` — AC-03-28, AC-03-30, PR-UI-01
+- [x] `RaffleSession.QrEnlarged` (default true) and `RaffleSessionSnapshot.QrEnlarged`; `ToSnapshot` copies it (`src/PickAName.Core/Sessions/RaffleSession.cs:130`, `:239`) — CAP-03-BR-13, A1
+- [x] `CanDraw` requires `!QrEnlarged` (`RaffleSession.cs:117`); `Draw` refuses with `DrawOutcome.QrEnlarged` (`RaffleSessionService.Draw.cs:44`, `SessionResults.cs:173`) — CAP-03-BR-14, A3
+- [x] `SetQrEnlarged` with `QrViewResult`/`QrViewOutcome` in `SessionResults.cs` — CAP-03-UC-05, A2
+- [x] `HostScreen.razor`: view class on the `host-screen` div (line 39), Shrink/Enlarge buttons, the name list, draw controls and overlay only in the standard view (lines 21–70) — CAP-03-BR-14, A5, A6
+- [x] `wwwroot/app.css`: the enlarged rail grid and QR cell (A5), `image-rendering: pixelated` on `.qr-image` (`app.css:160`), `.entrant-list` columns clipped, phone layout; the white app-bar rule (`app.css:266`) gets `:not(:has(.host-enlarged))` — AC-03-28, AC-03-30, PR-UI-01
 - [ ] Spec traceability: CAP-03 status back to Implemented, overview row, once shipped
-- [ ] Existing unit and web-host draw tests (round 1, M1): `SessionFixture` (`tests/PickAName.Tests/TestHelpers/SessionFixture.cs:63`) gets `Shrink(sessionId)`; `DrawServiceTests`, `DrawConcurrencyTests`, `EntrantPresenceTests`, `LockoutTests`, `RevealTests`, `SessionActivityTests`, `WinnerRemovalTests` call it after creating, and `Web/DrawTestEndpointsTests.cs:44`, `Web/SessionTestEndpointsTests.cs:227` shrink before drawing. Shrinking is never the fixture's default, so a BR-13 regression still shows
-- [ ] `/api/test/sessions/{id}` (`TestEndpoints.cs:43`) returns `qrEnlarged`, for AC-03-34's server check; `Web/SessionTestEndpointsTests.cs:72-80` expects it
-- [ ] Other existing tests: `RaffleSessionConcurrencyTests.cs:150-152` builds a snapshot positionally (add the argument); `SessionTestEndpointsTests.cs:230` also draws and shrinks first; `ShowWinnerButtonTests` gets a `DrawOutcome.QrEnlarged` row and the `ShowWinnerButtonState` doc comment names it
-- [ ] `HostScreenPage.EntrantList` is a page-level locator (the list is outside the rail)
-- [ ] Test data reset: nothing new (the field lives on the session, which `/api/test/reset-sessions` discards, `TestEndpoints.cs:21`)
-- [ ] E2E page object `HostScreenPage`: `ShrinkQr`, `EnlargeQr`, `EntrantList` locators and `ShrinkQrAsync()`; draw tests (`DrawWinnersTests.cs`) and every test that presses Show Winner shrink first
-- [ ] Load test `tools/load/PickAName.LoadTest/Program.cs`: the arrival probe reads the list while enlarged (A7, lines 251–260); press **Shrink QR code** before drawing (line 275)
+- [x] Existing unit and web-host draw tests (round 1, M1): `SessionFixture` (`tests/PickAName.Tests/TestHelpers/SessionFixture.cs:63`) gets `Shrink(sessionId)`; `DrawServiceTests`, `DrawConcurrencyTests`, `EntrantPresenceTests`, `LockoutTests`, `RevealTests`, `SessionActivityTests`, `WinnerRemovalTests` call it after creating, and `Web/DrawTestEndpointsTests.cs:44`, `Web/SessionTestEndpointsTests.cs:227` shrink before drawing. Shrinking is never the fixture's default, so a BR-13 regression still shows
+- [x] `/api/test/sessions/{id}` (`TestEndpoints.cs:43`) returns `qrEnlarged`, for AC-03-34's server check; `Web/SessionTestEndpointsTests.cs:72-80` expects it
+- [x] Other existing tests: `RaffleSessionConcurrencyTests.cs:150-152` builds a snapshot positionally (add the argument); `SessionTestEndpointsTests.cs:230` also draws and shrinks first; `ShowWinnerButtonTests` gets a `DrawOutcome.QrEnlarged` row and the `ShowWinnerButtonState` doc comment names it
+- [x] `HostScreenPage.EntrantList` is a page-level locator (the list is outside the rail)
+- [x] Test data reset: nothing new (the field lives on the session, which `/api/test/reset-sessions` discards, `TestEndpoints.cs:21`)
+- [x] E2E page object `HostScreenPage`: `ShrinkQr`, `EnlargeQr`, `EntrantList` locators and `ShrinkQrAsync()`; draw tests (`DrawWinnersTests.cs`) and every test that presses Show Winner shrink first
+- [x] Load test `tools/load/PickAName.LoadTest/Program.cs`: the arrival probe reads the list while enlarged (A7, lines 251–260); press **Shrink QR code** before drawing (line 275)
 
 **Unit tests** (expected values from the spec or hand arithmetic, never from running the code):
-- [ ] `QrViewTests.AC_03_28_ANewSessionStartsEnlargedAndCannotDraw` — AC-03-28, BR-13, BR-14
-- [ ] `QrViewTests.AC_03_31_ShrinkPublishesOneNewSnapshotToEveryHostTab` — AC-03-31
-- [ ] `QrViewTests.AC_03_31_ShrinkThenEnlargeRoundTrips` — AC-03-31
-- [ ] `QrViewTests.AC_03_32_ANewSubscriberGetsTheCurrentView` — AC-03-32
-- [ ] `QrViewTests.AC_03_33_EnlargeIsRefusedDuringAReveal` — AC-03-33, UC-05 5.alt.1
-- [ ] `QrViewTests.AC_03_33_TheShownWinnerSurvivesEnlargeAndShrink` — AC-03-33
-- [ ] `QrViewTests.OnlyTheHostCanSwitch` and `AnEndedSessionRefusesASwitch` — BR-03
-- [ ] `QrViewTests.ASwitchToTheCurrentViewChangesNothing` — A2
-- [ ] `QrViewTests.AC_03_35_ASwitchSendsNothingToEntrants` — AC-03-35
-- [ ] `DrawServiceTests.DrawIsRefusedWhileEnlarged` — BR-14, A3
-- [ ] `QrViewTests.ASwitchEmitsNoActivityEvent` — DEC-19
+- [x] `QrViewTests.AC_03_28_ANewSessionStartsEnlargedAndCannotDraw` — AC-03-28, BR-13, BR-14
+- [x] `QrViewTests.AC_03_31_ShrinkPublishesOneNewSnapshotToEveryHostTab` — AC-03-31
+- [x] `QrViewTests.AC_03_31_ShrinkThenEnlargeRoundTrips` — AC-03-31
+- [x] `QrViewTests.AC_03_32_ANewSubscriberGetsTheCurrentView` — AC-03-32
+- [x] `QrViewTests.AC_03_33_EnlargeIsRefusedDuringAReveal` — AC-03-33, UC-05 5.alt.1
+- [x] `QrViewTests.AC_03_33_TheShownWinnerSurvivesEnlargeAndShrink` — AC-03-33
+- [x] `QrViewTests.OnlyTheHostCanSwitch` and `AnEndedSessionRefusesASwitch` — BR-03
+- [x] `QrViewTests.ASwitchToTheCurrentViewChangesNothing` — A2
+- [x] `QrViewTests.AC_03_35_ASwitchSendsNothingToEntrants` — AC-03-35
+- [x] `DrawServiceTests.DrawIsRefusedWhileEnlarged` — BR-14, A3
+- [x] `QrViewTests.ASwitchEmitsNoActivityEvent` — DEC-19
 
 **Integration tests:**
-- [ ] None: nothing is stored and nothing needs Docker (in-process web host tests run with the unit tests).
+- [x] None: nothing is stored and nothing needs Docker (in-process web host tests run with the unit tests).
 
 **End-to-end tests** (`QrViewTests` in `tests/PickAName.E2ETests/Tests/`):
-- [ ] `AC_03_28_ANewSessionOpensEnlarged` — AC-03-28 (at 1440×900, QR width at least twice the standard view's, measured in the same tab after shrinking)
-- [ ] `AC_03_29_NamesListNewestFirstWithinTwoSeconds` — AC-03-29 (removal through the keep-off session and the test clock, as AC-04-20 does)
-- [ ] `AC_03_30_EverythingFitsWithFiveHundredNames` — AC-03-30 at 1366×768, 1024×768 and 375×667, with a 60-character name (entrants seeded through the test endpoint): no page scroll, Shrink and End in view
-- [ ] `EnterRaffleTests.AC_04_29` also checks the enlarged view's list shows the name literally — AC-04-29
-- [ ] `AC_03_31_EveryHostTabFollowsShrinkAndEnlarge` — AC-03-31
-- [ ] `AC_03_32_RefreshKeepsTheView` — AC-03-32
-- [ ] `AC_03_33_EnlargeWaitsForTheRevealAndTheOverlayReturns` — AC-03-33
-- [ ] `AC_03_34_ShrinkWithTheConnectionDownShowsWarn05` — AC-03-34 (and `TestApi` shows the session still enlarged)
-- [ ] `AC_03_35_ThePhoneDoesNotChange` — AC-03-35
-- [ ] `HostSessionTests.HomeCreateFormAndHostScreenFitEveryWidth` covers both views
+- [x] `AC_03_28_ANewSessionOpensEnlarged` — AC-03-28 (at 1440×900, QR width at least twice the standard view's, measured in the same tab after shrinking)
+- [x] `AC_03_29_NamesListNewestFirstWithinTwoSeconds` — AC-03-29 (removal through the keep-off session and the test clock, as AC-04-20 does)
+- [x] `AC_03_30_EverythingFitsWithFiveHundredNames` — AC-03-30 at 1366×768, 1024×768 and 375×667, with a 60-character name (entrants seeded through the test endpoint): no page scroll, Shrink and End in view
+- [x] `EnterRaffleTests.AC_04_29` also checks the enlarged view's list shows the name literally — AC-04-29
+- [x] `AC_03_31_EveryHostTabFollowsShrinkAndEnlarge` — AC-03-31
+- [x] `AC_03_32_RefreshKeepsTheView` — AC-03-32
+- [x] `AC_03_33_EnlargeWaitsForTheRevealAndTheOverlayReturns` — AC-03-33
+- [x] `AC_03_34_ShrinkWithTheConnectionDownShowsWarn05` — AC-03-34 (and `TestApi` shows the session still enlarged)
+- [x] `AC_03_35_ThePhoneDoesNotChange` — AC-03-35
+- [x] `HostSessionTests.HomeCreateFormAndHostScreenFitEveryWidth` covers both views
 
 **Users see:** a new session opens with a big QR code and a growing list of names; Shrink QR code
 brings back today's screen. **Verify in production:** `verify-revision`; the load test with 500

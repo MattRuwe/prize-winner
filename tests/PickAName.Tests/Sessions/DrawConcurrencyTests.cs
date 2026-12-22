@@ -15,6 +15,7 @@ public class DrawConcurrencyTests
         {
             var f = new SessionFixture();
             var s = f.Create();
+            f.Shrink(s.SessionId);
             f.Enter(s.SessionId, "Ana");
             f.Enter(s.SessionId, "Ben");
             f.Picks.Next(1);
@@ -44,6 +45,7 @@ public class DrawConcurrencyTests
         {
             var f = new SessionFixture();
             var s = f.Create(keepDisconnectedEntrants: false);
+            f.Shrink(s.SessionId);
             f.Enter(s.SessionId, "Ana");
             var samHeard = new List<EntryState>();
             var sam = f.Enter(s.SessionId, "Sam", circuitId: "sam-tab", onChanged: e => { lock (samHeard) { samHeard.Add(e); } });

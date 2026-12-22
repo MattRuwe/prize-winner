@@ -163,6 +163,7 @@ public class SessionActivityTests
         var f = new SessionFixture();
         var s = f.Create();
         var id = s.SessionId;
+        f.Shrink(id);
 
         // Refused: no entrants, another browser, no credential, an ended session.
         f.Service.Draw(id, SessionFixture.BrowserA);

@@ -38,8 +38,9 @@ public static class TestEndpoints
             environment.IsDevelopment() ? Results.Ok(sessions.LiveSessionCount) : Results.NotFound());
 
         // One live session's fixed setting, for the E2E checks of CAP-03-BR-02 (AC-03-01, AC-03-05;
-        // pre-build review Phase 3, M3), and whether a host tab holds it open now (CAP-03-BR-05; M2).
-        // Never the name: nothing reads it here.
+        // pre-build review Phase 3, M3), whether a host tab holds it open now (CAP-03-BR-05; M2), and
+        // which view it is in (CAP-03-BR-13, for AC-03-34's server check; big-qr plan Phase 1). Never
+        // the name: nothing reads it here.
         group.MapGet("/sessions/{id}", (string id, IWebHostEnvironment environment, RaffleSessionService sessions) =>
         {
             if (!environment.IsDevelopment())
@@ -50,7 +51,7 @@ public static class TestEndpoints
             var session = sessions.Find(id);
             return session is null
                 ? Results.NotFound()
-                : Results.Ok(new SessionSettings(session.KeepDisconnectedEntrants, sessions.IsHostPresent(id) == true));
+                : Results.Ok(new SessionSettings(session.KeepDisconnectedEntrants, sessions.IsHostPresent(id) == true, session.QrEnlarged));
         });
 
         // Ends a session now as if CAP-03-CFG-01 had passed (CAP-03-UC-04; pre-build review m2).
@@ -74,5 +75,5 @@ public static class TestEndpoints
         return app;
     }
 
-    public sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent);
+    public sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent, bool QrEnlarged);
 }

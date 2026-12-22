@@ -41,6 +41,13 @@ public sealed partial class RaffleSessionService
                 return new DrawResult(DrawOutcome.NotHost, null);
             }
 
+            // CAP-03-BR-14, CAP-05-BR-06: no draw while the session is in the enlarged QR view, checked
+            // before anything is picked, so a stale tab's press changes nothing (big-qr plan A3).
+            if (session.QrEnlarged)
+            {
+                return new DrawResult(DrawOutcome.QrEnlarged, null);
+            }
+
             // CAP-05-BR-06: entrants, Ready, and (BR-13) the lockout over; a refusal changes nothing.
             if (session.Entrants.Count == 0)
             {

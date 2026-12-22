@@ -17,6 +17,7 @@ public class LockoutTests
     {
         var f = new SessionFixture(lockoutSeconds: lockoutSeconds);
         var s = f.Create(keepDisconnectedEntrants: keepDisconnectedEntrants);
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana", circuitId: "ana-tab");
         f.Enter(s.SessionId, "Ben");
         var host = new List<RaffleSessionSnapshot>();

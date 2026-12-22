@@ -282,6 +282,7 @@ public class EntrantPresenceTests
         f.Enter(id, "Di", circuitId: "di-tab");
         f.Service.EntrantCircuitDown(id, f.Service.Find(id)!.Entrants.Single(e => e.Name == "Di").EntrantId, "di-tab");
         f.Picks.Next(0);
+        f.Shrink(id);
         f.Draw(id);
         if (draw == "locked")
         {

@@ -6,7 +6,8 @@ namespace PickAName.UI.Components.Sessions;
 /// Whether **Show Winner** is enabled in this tab (CAP-05-BR-06, BR-13; plan Phase 4; pre-build review
 /// Phase 4, m2). The session decides through CanDraw; the tab adds only that a press is held from the
 /// click until a newer snapshot shows its effect. A refused draw (RevealInProgress, NoEntrants, Locked,
-/// Ended, NotHost) lets go at once, so a lost race never leaves the button dead.
+/// Ended, NotHost, QrEnlarged from a stale tab, CAP-03-BR-14) lets go at once, so a lost race never leaves
+/// the button dead.
 /// </summary>
 /// <param name="Pending">A press is waiting for the snapshot that shows it.</param>
 /// <param name="PressedAtVersion">The version on screen at the press.</param>

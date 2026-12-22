@@ -31,6 +31,8 @@ public class DrawTestEndpointsTests
         var client = app.CreateClient();
         var sessions = app.Services.GetRequiredService<RaffleSessionService>();
         var s = sessions.Create(SessionFixture.BrowserA, "Holiday Party 2026").Session!;
+        // CAP-03-BR-14: a new session is enlarged, where no draw is allowed; the host shrinks it first.
+        Assert.AreEqual(QrViewOutcome.Applied, sessions.SetQrEnlarged(s.SessionId, SessionFixture.BrowserA, enlarged: false).Outcome);
         var url = $"/api/test/sessions/{s.SessionId}/draw";
 
         Assert.AreEqual(

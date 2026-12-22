@@ -563,11 +563,24 @@ public partial class HostSessionTests : PlaywrightTestBase
         await ExpectReachableAsync(form.CreateButton);
         await ExpectNoHorizontalScrollAsync();
 
+        // CAP-03-BR-14: the enlarged QR view, as a new session opens, then the standard view.
         var host = await form.CreateAsync(HolidayParty);
+        await host.ExpectEnlargedAsync();
         await ExpectReachableAsync(host.SessionName);
         await ExpectReachableAsync(host.QrCode);
         await ExpectReachableAsync(host.JoinLink);
         await ExpectReachableAsync(host.EntrantCount);
+        await ExpectReachableAsync(host.ShrinkQr);
+        await ExpectReachableAsync(host.EndSession);
+        await ExpectNoHorizontalScrollAsync();
+
+        await host.ShrinkQrAsync();
+        await ExpectReachableAsync(host.SessionName);
+        await ExpectReachableAsync(host.QrCode);
+        await ExpectReachableAsync(host.JoinLink);
+        await ExpectReachableAsync(host.EnlargeQr);
+        await ExpectReachableAsync(host.EntrantCount);
+        await ExpectReachableAsync(host.ShowWinner);
         await ExpectReachableAsync(host.EndSession);
         await ExpectNoHorizontalScrollAsync();
 

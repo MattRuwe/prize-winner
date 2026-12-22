@@ -55,7 +55,8 @@ public class SessionTestEndpointsTests
     }
 
     // AC-03-01, AC-03-05 (pre-build review Phase 3, M3): the E2E suite reads a session's fixed setting
-    // here, and whether a host tab holds it open (CAP-03-BR-05, M2), and never its name.
+    // here, whether a host tab holds it open (CAP-03-BR-05, M2) and which view it is in (CAP-03-BR-13,
+    // for AC-03-34; big-qr plan Phase 1), and never its name.
     [TestMethod]
     public async Task ASessionsKeepSettingIsReadableAndItsNameIsNot()
     {
@@ -69,15 +70,20 @@ public class SessionTestEndpointsTests
         var droppedBody = await client.GetStringAsync($"/api/test/sessions/{dropped.SessionId}");
 
         // Data entity hostAbsentSince: set at creation, so no host tab is present yet.
-        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":false}", keptBody);
-        Assert.AreEqual("{\"keepDisconnectedEntrants\":false,\"hostPresent\":false}", droppedBody);
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":false,\"qrEnlarged\":true}", keptBody);
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":false,\"hostPresent\":false,\"qrEnlarged\":true}", droppedBody);
 
         // CAP-03-BR-05: a host tab attaching stops the timer; its connection dropping starts it again.
         Assert.AreEqual(HostAttachResult.Attached, sessions.HostAttached(kept.SessionId, "circuit-1"));
-        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":true}",
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":true,\"qrEnlarged\":true}",
             await client.GetStringAsync($"/api/test/sessions/{kept.SessionId}"));
         sessions.HostDisconnected("circuit-1");
-        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":false}",
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":false,\"qrEnlarged\":true}",
+            await client.GetStringAsync($"/api/test/sessions/{kept.SessionId}"));
+
+        // CAP-03-BR-13: a new session is enlarged (above); after Shrink QR code it is in the standard view.
+        Assert.AreEqual(QrViewOutcome.Applied, sessions.SetQrEnlarged(kept.SessionId, SessionFixture.BrowserA, enlarged: false).Outcome);
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":false,\"qrEnlarged\":false}",
             await client.GetStringAsync($"/api/test/sessions/{kept.SessionId}"));
 
         sessions.End(kept.SessionId, SessionFixture.BrowserA);
@@ -223,10 +229,13 @@ public class SessionTestEndpointsTests
             entrant = e;
         }
 
-        // A reveal in one session (its landing timer), a landed draw in another (its unlock timer).
+        // A reveal in one session (its landing timer), a landed draw in another (its unlock timer). Each is
+        // shrunk first: no draw in the enlarged QR view (CAP-03-BR-14).
+        sessions.SetQrEnlarged(s.SessionId, SessionFixture.BrowserA, enlarged: false);
         Assert.AreEqual(DrawOutcome.Started, sessions.Draw(s.SessionId, SessionFixture.BrowserA).Outcome);
         var locked = sessions.Create(SessionFixture.BrowserB, null).Session!;
         sessions.TryEnter(locked.SessionId, SessionFixture.NewCredential(), "Ana", "ana-tab", _ => { }, _ => { });
+        sessions.SetQrEnlarged(locked.SessionId, SessionFixture.BrowserB, enlarged: false);
         Assert.AreEqual(DrawOutcome.Started, sessions.Draw(locked.SessionId, SessionFixture.BrowserB).Outcome);
         Assert.IsTrue(sessions.LandIfStillRevealing(new RaffleSessionService.DrawTicket(locked.SessionId, 1)));
         object revealing;

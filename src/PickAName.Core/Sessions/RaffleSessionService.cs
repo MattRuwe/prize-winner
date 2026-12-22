@@ -194,6 +194,54 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         return new EndSessionResult(EndOutcome.Ended, null);
     }
 
+    /// <summary>
+    /// CAP-03-UC-05: the host shows the enlarged QR view (<paramref name="enlarged"/> true) or the
+    /// standard view on every host tab (big-qr plan A2). Under the lock like <see cref="End"/>: an
+    /// unknown or ended session and another browser are refused (CAP-03-BR-03, BR-07); enlarging while a
+    /// reveal plays is refused (UC-05 5.alt.1); asking for the view the session is already in changes
+    /// nothing and publishes nothing. A switch bumps the version, so every host tab follows it
+    /// (CAP-03-BR-13), and tells no entrant's phone anything (AC-03-35). No activity event (CAP-03-DEC-19).
+    /// </summary>
+    public QrViewResult SetQrEnlarged(string? sessionId, string? hostCredential, bool enlarged)
+    {
+        if (!SessionIds.IsWellFormed(sessionId))
+        {
+            return new QrViewResult(QrViewOutcome.SessionNotFound);
+        }
+
+        var hostHash = string.IsNullOrEmpty(hostCredential) ? null : HostCredential.Hash(hostCredential);
+        Change change;
+        lock (_store.Gate)
+        {
+            var session = _store.Find(sessionId!);
+            if (session is null)
+            {
+                return new QrViewResult(QrViewOutcome.SessionNotFound);
+            }
+
+            if (!string.Equals(session.HostCredentialHash, hostHash, StringComparison.Ordinal))
+            {
+                return new QrViewResult(QrViewOutcome.NotTheHost);
+            }
+
+            if (session.QrEnlarged == enlarged)
+            {
+                return new QrViewResult(QrViewOutcome.Applied);
+            }
+
+            if (enlarged && session.DrawState == DrawState.Revealing)
+            {
+                return new QrViewResult(QrViewOutcome.RevealInProgress);
+            }
+
+            session.QrEnlarged = enlarged;
+            change = ChangedLocked(session);
+        }
+
+        Publish(change);
+        return new QrViewResult(QrViewOutcome.Applied);
+    }
+
     // -----------------------------------------------------------------------------------------
     // Host presence (CAP-03-BR-05, plan A8)
     // -----------------------------------------------------------------------------------------

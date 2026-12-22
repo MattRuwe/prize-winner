@@ -81,6 +81,14 @@ public sealed class SessionFixture
 
     public int LockoutSeconds { get; }
 
+    /// <summary>
+    /// The host switches the session to the standard view, which must succeed (CAP-03-UC-05 step 3). A new
+    /// session starts enlarged (CAP-03-BR-13), where no draw is allowed (BR-14), so a test that draws calls
+    /// this after creating. It is never the fixture's default, so a regression of BR-13 still shows.
+    /// </summary>
+    public void Shrink(string sessionId, string credential = BrowserA) =>
+        Assert.AreEqual(QrViewOutcome.Applied, Service.SetQrEnlarged(sessionId, credential, enlarged: false).Outcome, "Fixture shrink failed");
+
     /// <summary>The host tabs' view of the draw, from a fresh read.</summary>
     public DrawView DrawView(string sessionId) => Service.Find(sessionId)!.Draw;
 

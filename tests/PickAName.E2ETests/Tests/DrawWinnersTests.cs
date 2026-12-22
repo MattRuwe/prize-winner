@@ -9,7 +9,8 @@ namespace PickAName.E2ETests.Tests;
 /// is the host; another tab of it is another host tab; each phone is its own browser. The winner is read
 /// from the overlay or the Development draw endpoint (plan A17), never assumed. The rules themselves
 /// (the pick, the pool, the timers, the starfield mapping) are unit-tested; a test that draws again
-/// waits for Show Winner to re-enable after the 2-second lockout (CAP-05-CFG-02).
+/// waits for Show Winner to re-enable after the 2-second lockout (CAP-05-CFG-02). A new session opens in
+/// the enlarged QR view, where Show Winner isn't offered (CAP-03-BR-14), so every test shrinks it first.
 /// </summary>
 [TestClass]
 public class DrawWinnersTests : PlaywrightTestBase
@@ -527,6 +528,7 @@ public class DrawWinnersTests : PlaywrightTestBase
         var form = new CreateSessionPage(Page);
         await form.OpenAsync();
         var host = await form.CreateAsync(name, keepDisconnectedEntrants);
+        await host.ShrinkQrAsync();
         await host.WaitForStarfieldRunningAsync();
         return host;
     }

@@ -112,9 +112,17 @@ internal sealed class RaffleSession
     public ITimer? UnlockTimer { get; set; }
 
     /// <summary>
-    /// CAP-05-BR-06: at least one current entrant, Ready, and the post-landing lockout over (BR-13).
+    /// Data entity RaffleSession.qrEnlarged: which view every host tab shows, the enlarged QR view (true)
+    /// or the standard view (false). A new session starts enlarged (CAP-03-BR-13, DEC-18); only the host
+    /// changes it (CAP-03-UC-05; big-qr plan A1).
     /// </summary>
-    public bool CanDraw => Entrants.Count > 0 && DrawState == DrawState.Ready && LockoutDrawNumber is null;
+    public bool QrEnlarged { get; set; } = true;
+
+    /// <summary>
+    /// CAP-05-BR-06: at least one current entrant, Ready, the post-landing lockout over (BR-13), and the
+    /// standard view (CAP-03-BR-14; big-qr plan A3).
+    /// </summary>
+    public bool CanDraw => Entrants.Count > 0 && DrawState == DrawState.Ready && LockoutDrawNumber is null && !QrEnlarged;
 
     /// <summary>CAP-03-AE-02, AE-03 and the snapshot's winCount: wins whose reveal landed (plan A14).</summary>
     public int LandedWinCount => Wins.Count(w => w.Landed);
@@ -135,7 +143,8 @@ internal sealed class RaffleSession
         Version,
         Entrants.Select(e => new EntrantSnapshot(e.EntrantId, e.Name, e.IsConnected)).ToArray(),
         LandedWinCount,
-        DrawViewLocked());
+        DrawViewLocked(),
+        QrEnlarged);
 
     /// <summary>
     /// Plan A10: what the host tabs show of the draw. The winner's name is in it only once landed
@@ -244,7 +253,8 @@ public sealed record RaffleSessionSnapshot(
     long Version,
     IReadOnlyList<EntrantSnapshot> Entrants,
     int WinCount,
-    DrawView Draw)
+    DrawView Draw,
+    bool QrEnlarged)
 {
     public int EntrantCount => Entrants.Count;
 

@@ -18,6 +18,7 @@ public class RevealTests
     {
         var f = new SessionFixture(revealSeconds: revealSeconds);
         var s = f.Create();
+        f.Shrink(s.SessionId);
         List<EntryState> anaHeard = [], benHeard = [], cyHeard = [];
         var anaPhone = SessionFixture.NewCredential();
         var benPhone = SessionFixture.NewCredential();
@@ -229,6 +230,7 @@ public class RevealTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         var heard = new List<EntryState>();
         var ended = new List<SessionEnded>();
         var phone = SessionFixture.NewCredential();
@@ -275,6 +277,7 @@ public class RevealTests
     {
         var f = new SessionFixture();
         var s = f.Create();
+        f.Shrink(s.SessionId);
         f.Enter(s.SessionId, "Ana");
         f.Picks.Next(0);
         f.Draw(s.SessionId);
