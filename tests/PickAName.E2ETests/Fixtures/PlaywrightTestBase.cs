@@ -9,8 +9,12 @@ public abstract class PlaywrightTestBase
     private IPlaywright? _playwright;
     private IBrowser? _browser;
     private IBrowserContext? _context;
+    private readonly List<IBrowserContext> _otherDevices = [];
 
     protected IPage Page { get; private set; } = null!;
+
+    /// <summary>The test's browser. A second page in it is another tab of the same browser.</summary>
+    protected IBrowserContext Context => _context!;
 
     protected static string BaseUrl => TestConfig.BaseUrl;
 
@@ -27,14 +31,41 @@ public abstract class PlaywrightTestBase
         _playwright = await Microsoft.Playwright.Playwright.CreateAsync();
         _browser = await _playwright.Chromium.LaunchAsync(new() { Headless = TestConfig.Headless });
         _context = await _browser.NewContextAsync(new() { ViewportSize = new() { Width = 1440, Height = 900 } });
-        Page = await _context.NewPageAsync();
-        Page.Console += (_, message) => Console.WriteLine($"[browser {message.Type}] {message.Text}");
-        Page.PageError += (_, error) => Console.WriteLine($"[browser error] {error}");
+        Page = await NewTabAsync();
+    }
+
+    /// <summary>Another tab of the test's browser: same cookies, same localStorage.</summary>
+    protected async Task<IPage> NewTabAsync()
+    {
+        var page = await _context!.NewPageAsync();
+        Log(page, "tab");
+        return page;
+    }
+
+    /// <summary>
+    /// A page in a separate browser context: another browser or device, with its own cookies and
+    /// localStorage. Closed with the test (CAP-03 pre-build review Phase 3, m6).
+    /// </summary>
+    protected async Task<IPage> NewDeviceAsync()
+    {
+        var context = await _browser!.NewContextAsync(new() { ViewportSize = new() { Width = 1440, Height = 900 } });
+        _otherDevices.Add(context);
+        var page = await context.NewPageAsync();
+        Log(page, "device");
+        return page;
+    }
+
+    private static void Log(IPage page, string label)
+    {
+        page.Console += (_, message) => Console.WriteLine($"[{label} {message.Type}] {message.Text}");
+        page.PageError += (_, error) => Console.WriteLine($"[{label} error] {error}");
     }
 
     [TestCleanup]
     public async Task CleanupAsync()
     {
+        foreach (var device in _otherDevices) await device.CloseAsync();
+        _otherDevices.Clear();
         if (_context is not null) await _context.CloseAsync();
         if (_browser is not null) await _browser.CloseAsync();
         _playwright?.Dispose();

@@ -501,6 +501,24 @@ public sealed class RaffleSessionService : ISessionExpirySweep
     }
 
     /// <summary>
+    /// Whether a host tab is connected to this session now, that is, its absence timer is stopped
+    /// (CAP-03-BR-05); null when the session isn't live. For the Development test endpoint, so E2E can
+    /// see presence come back after a circuit resume (CAP-03 pre-build review Phase 3, M2).
+    /// </summary>
+    public bool? IsHostPresent(string? sessionId)
+    {
+        if (!SessionIds.IsWellFormed(sessionId))
+        {
+            return null;
+        }
+
+        lock (_store.Gate)
+        {
+            return _store.Find(sessionId!) is { } session ? session.HostAbsentSince is null : null;
+        }
+    }
+
+    /// <summary>
     /// The E2E reset (PR-TEST-14): every session goes, with no event, standing in for a restart
     /// (CAP-03-BR-10).
     /// </summary>

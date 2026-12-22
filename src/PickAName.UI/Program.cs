@@ -1,8 +1,11 @@
 using Azure.Identity;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor.Services;
 using PickAName.Core;
 using PickAName.UI.Components;
 using PickAName.UI.Endpoints;
+using PickAName.UI.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,12 +27,29 @@ builder.Services.AddCoreServices();
 // ---------------------------------------------------------------------------------------------
 // UI
 // ---------------------------------------------------------------------------------------------
-builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents()
+    // CAP-03 plan A5: the host credential read during prerender is carried into the circuit.
+    .RegisterPersistentService<HostBrowser>(RenderMode.InteractiveServer);
 builder.Services.AddMudServices();
 builder.Services.AddHttpContextAccessor();
 
+// CAP-03-BR-03, BR-05 (plan A5, A8): the host browser, and host presence from the circuit. The circuit
+// handler is registered once as itself, and CircuitHandler maps to that registration (pre-build
+// review Phase 3, m1).
+builder.Services.AddScoped<HostBrowser>();
+builder.Services.AddScoped<CircuitIdentity>();
+builder.Services.AddScoped<HostPresenceCircuitHandler>();
+builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<HostPresenceCircuitHandler>());
+
 
 var app = builder.Build();
+
+// Plan A24: one hostname, first in the pipeline. Off in Development, where the stack has its own ports.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseMiddleware<CanonicalHostMiddleware>();
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -52,6 +72,9 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+
+// CAP-03-BR-03 (plan A4): the host cookie, on component page requests only.
+app.UseMiddleware<HostBrowserMiddleware>();
 
 app.UseAntiforgery();
 

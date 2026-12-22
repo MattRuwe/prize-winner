@@ -1,9 +1,81 @@
 @page "/"
+@rendermode InteractiveServer
+@inject RaffleSessionService Sessions
+@inject HostBrowser HostBrowser
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Pick-a-Name</PageTitle>
 
-@* Static words only for now (PR-PROD-13); CAP-03 Phase 3 adds Let's Get Started. *@
-<div data-testid="home">
+@* The home page (CAP-03 UI table, Home row). It never shows the host screen (CAP-03-DEC-11, plan A21). *@
+@* data-interactive: "yes" once the circuit has rendered the page, so a test can wait for it. *@
+<div data-testid="home" class="home" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
     <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true">Pick-a-Name</MudText>
-    <MudText Typo="Typo.body1">Easily enroll and select winners during your events!</MudText>
+    <MudText Typo="Typo.body1" Class="mb-6">Easily enroll and select winners during your events!</MudText>
+
+    @if (_hosted is not null)
+    {
+        @* CAP-03-UC-01 2.alt.1.1: WARN-03 in place of Let's Get Started. *@
+        <AlreadyHostingNotice SessionId="@_hosted.SessionId" SessionName="@_hosted.Name" />
+    }
+    else
+    {
+        @* CAP-03-UC-02 2.alt.1: the session this browser hosted ended while it was away. *@
+        @if (_showEnded)
+        {
+            <SessionEndedNotice />
+        }
+        <MudButton Href="/new" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                   data-testid="get-started">Let's Get Started</MudButton>
+    }
 </div>
+
+@code {
+    private RaffleSessionSnapshot? _hosted;
+    private bool _showEnded;
+
+    protected override void OnInitialized()
+    {
+        // Pre-build review Phase 3, M1: a circuit that never received this browser's credential reloads.
+        if (!HostBrowser.HasCredential)
+        {
+            if (RendererInfo.IsInteractive)
+            {
+                Navigation.Refresh(forceReload: true);
+            }
+
+            return;
+        }
+
+        // CAP-03-BR-04: the browser's one live session, if any.
+        _hosted = Sessions.FindForHost(HostBrowser.Credential!);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !HostBrowser.HasCredential)
+        {
+            return;
+        }
+
+        try
+        {
+            // Plan A10: the decision is HostedSessionNotice's; the browser only keeps the id.
+            var stored = await JS.InvokeAsync<string?>("pickaname.hostedSession.get");
+            var decision = HostedSessionNotice.Decide(stored, Sessions.Find(stored) is not null, _hosted is not null);
+            if (decision.ClearStoredId)
+            {
+                await JS.InvokeVoidAsync("pickaname.hostedSession.clearIf", stored);
+            }
+
+            if (decision.ShowEnded)
+            {
+                _showEnded = true;
+                StateHasChanged();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

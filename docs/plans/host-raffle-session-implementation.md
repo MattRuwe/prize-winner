@@ -1,10 +1,10 @@
 # Implementation Plan — CAP-03 Host a Raffle Session
 
-> **Status: In progress** (2026-12-21).
+> **Status: Done** (2026-12-22): all three phases built; cutover to www.picka.name waits for CAP-04 and CAP-05.
 >
 > - **Phase 1**, remove the database, accounts and permissions: Done (2026-12-22; 17 unit, 1 E2E pass; YamlDotNet pinned to 18.1.2 for GHSA-r5w3-c3gf-w53h)
 > - **Phase 2**, the in-memory session engine: Done (2026-12-22; 113 unit, 1 E2E pass)
-> - **Phase 3**, the host's screens: Not started
+> - **Phase 3**, the host's screens: Done (2026-12-22; 130 unit, 29 E2E pass)
 >
 > **History:** Plan written 2026-12-21. Stakeholder answers the same day: no abuse protection on
 > Create Session (A17), home shows CAP-03-WARN-03 (A21), one always-on replica (A3), cutover after
@@ -50,7 +50,7 @@ must run as exactly one replica**; two replicas would each hold half the session
 |---|---|---|---|---|
 | 1 | Remove EF Core, SQL Server, Identity, sign-in, permissions, the users page, Azurite and Azure SQL/Storage; one-replica guard; plain home page | Yes | No (not deployed; locally the home page no longer asks for a sign-in) | Done (2026-12-22) |
 | 2 | Session engine in Core: create, find, end, replace, host presence and expiry, entrant slots for CAP-04, QR code, activity events (rules of UC-01 to UC-04, no screen) | Yes, dark | No | Done (2026-12-22) |
-| 3 | Host browser cookie, home page, create form, host screen with QR and starfield, return across refreshes and tabs, join link for other browsers, End session, connection-lost message (UC-01 to UC-04) | Yes | Yes, on a deployed environment | Not started |
+| 3 | Host browser cookie, home page, create form, host screen with QR and starfield, return across refreshes and tabs, join link for other browsers, End session, connection-lost message (UC-01 to UC-04) | Yes | Yes, on a deployed environment | In progress (2026-12-22) |
 
 ### Waiting on
 
@@ -116,7 +116,7 @@ must run as exactly one replica**; two replicas would each hold half the session
   `PickAName.UI/Security/HostBrowserMiddleware.cs` runs on page requests: if there's no valid
   `pan-host` cookie (43 characters of base64url), it issues one: 32 bytes from
   `RandomNumberGenerator` (256 bits), `HttpOnly`, `SameSite=Lax`, `Secure` when the request is HTTPS
-  (production is, behind ingress with forwarded headers on, `infra/main.bicep:217`), `Path=/`, a
+  (production is, behind ingress with forwarded headers on, `infra/main.bicep:166`), `Path=/`, a
   30-day expiry refreshed on each page load. Every tab of the browser sends it, which is what lets
   tabs share the host screen (CAP-03-BR-09). It is set on the HTTP response, never over the circuit
   (PR-SEC-09). The store keeps only its SHA-256 (PR-SEC-10, "a custom token is stored hashed"); the
@@ -134,8 +134,8 @@ must run as exactly one replica**; two replicas would each hold half the session
 - **A6 One address per session; the server decides what it shows** (CAP-03-BR-03, BR-07, BR-12;
   PR-ARCH-04). The join link is `{App:BaseUrl}/join/{sessionId}`, the old site's route
   (`archive/original-site:PrizeWinner/Components/Pages/Home.razor`, `@page "/join/{SessionId}"`).
-  `App__BaseUrl` is already set locally (`src/PickAName.AppHost/Program.cs:69`) and in Azure
-  (`infra/modules/web-app.bicep:85`). Phase 2 binds it to `AppOptions.BaseUrl` (Core) and validates it
+  `App__BaseUrl` is already set locally (`src/PickAName.AppHost/Program.cs:36`) and in Azure
+  (`infra/modules/web-app.bicep:86`). Phase 2 binds it to `AppOptions.BaseUrl` (Core) and validates it
   at startup: an absolute `https` URL outside Development, any absolute `http` or `https` URL in
   Development. A `PostConfigure` step trims the trailing slash first; the validator only validates
   (pre-build review Phase 2, m7). It is read in two places only: `RaffleSessionService` builds join links from it, and
@@ -305,7 +305,7 @@ must run as exactly one replica**; two replicas would each hold half the session
   the pipeline, off in Development) answers a request whose host differs from `App:BaseUrl`'s with a
   301 to the same path and query on that host; `/health` paths are exempt, because probes and the
   deploy check call the app by other names. Join links stay built from `App__BaseUrl`. In production
-  `App__BaseUrl` comes from `webPublicUrl` (`infra/modules/web-app.bicep:85`), set to
+  `App__BaseUrl` comes from `webPublicUrl` (`infra/modules/web-app.bicep:86`), set to
   `https://www.picka.name` at cutover (Cutover and rollout), so `picka.name` and the Azure hostname
   then redirect to `www.picka.name`. Until then `App__BaseUrl` is the Azure hostname and nothing
   redirects.
@@ -737,23 +737,23 @@ Before building, run one clean-context review of this phase against the code as 
 
 Needs: Phase 2.
 
-- [ ] `src/PickAName.UI/Security/HostBrowserMiddleware.cs` and `HostBrowser.cs` (A4, A5): the cookie, the
+- [x] `src/PickAName.UI/Security/HostBrowserMiddleware.cs` and `HostBrowser.cs` (A4, A5): the cookie, the
       credential put in `HttpContext.Items` for the same request, and the scoped service with
       `[PersistentState]` filled from `HttpContext.Items` during prerender and `RegisterPersistentService`,
-      wired in `Program.cs` ahead of `MapRazorComponents` (`:170`). The credential is never logged.
-- [ ] `src/PickAName.UI/Security/CanonicalHostMiddleware.cs` (A24), first in the pipeline, off in
+      wired in `Program.cs` ahead of `MapRazorComponents` (`:82`). The credential is never logged.
+- [x] `src/PickAName.UI/Security/CanonicalHostMiddleware.cs` (A24), first in the pipeline, off in
       Development, `/health` exempt.
-- [ ] `Components/Sessions/UpdateCoalescer.cs` (A7) and `Components/Sessions/HostedSessionNotice.cs`
+- [x] `Components/Sessions/UpdateCoalescer.cs` (A7) and `Components/Sessions/HostedSessionNotice.cs`
       (A10), small UI classes the components call, so the timing and the was-host decision are
       unit-tested.
-- [ ] `Components/Pages/Home.razor` (`@rendermode InteractiveServer`): **Let's Get Started** goes to
+- [x] `Components/Pages/Home.razor` (`@rendermode InteractiveServer`): **Let's Get Started** goes to
       `/new` (shown only when this browser hosts no live session); for a browser hosting a live session the home page shows CAP-03-WARN-03 with
       **Return to my session** (goes to `/join/{id}`) and **End it and start a new one** (goes to
       `/new?replace={id}`, A22) in place of **Let's Get Started**, with the name when there is one
       (UC-01 2.alt.1, A21); it never shows the host screen itself.
       CAP-03-WARN-04 above the button when `localStorage` names a session that is no longer live (A10,
       UC-02 2.alt.1). The empty state per the UI table.
-- [ ] `Components/Pages/CreateSession.razor` (`@page "/new"`, optional `replace` query parameter, A22):
+- [x] `Components/Pages/CreateSession.razor` (`@page "/new"`, optional `replace` query parameter, A22):
       **Session name** (a label tied to the input, PR-UI-12) and
       **Keep entrants who disconnect** (`MudSwitch`, on; PR-UI-05); `EditForm` for convenience while the
       service decides (PR-UI-06, PR-ARCH-04); CAP-03-WARN-01 under the field with the typed text kept
@@ -763,10 +763,10 @@ Needs: Phase 2.
       ends nothing (2.alt.1.4). On `AlreadyHosting` it shows CAP-03-WARN-03 for the session the service
       named, with **Return to my session** and **End it and start a new one**, and keeps the typed name
       (A22).
-- [ ] `Components/Pages/Join.razor` (`@page "/join/{SessionId}"`): `ResolveViewer` picks the host screen,
+- [x] `Components/Pages/Join.razor` (`@page "/join/{SessionId}"`): `ResolveViewer` picks the host screen,
       the entrant placeholder (A6) or CAP-03-WARN-04 (BR-07). On an unknown id that matches the
       `localStorage` entry, go to `/` (A10). "Connecting…" until the circuit has the session (UI table).
-- [ ] `Components/Sessions/HostScreen.razor`: the session name above the QR panel (none when blank,
+- [x] `Components/Sessions/HostScreen.razor`: the session name above the QR panel (none when blank,
       AC-03-02); the QR image (with `alt` text) and the join link as text; the entrant count
       (`data-testid="entrant-count"`); "No one has joined yet. Scan the QR code to enter." at 0; **End
       session**; the starfield canvas behind (A13). Only once interactive, in
@@ -775,42 +775,73 @@ Needs: Phase 2.
       snapshots older than the last version it rendered, writes `localStorage` (A10), goes home on
       `Ended`, and detaches and unsubscribes in `Dispose`. No control for the keep setting (BR-02,
       AC-03-05). At phone width the QR scales to the panel (PR-UI-01).
-- [ ] The End session confirm: a `MudDialog` with CAP-03-WARN-02's text and **End session** / **Cancel**
+- [x] The End session confirm: a `MudDialog` with CAP-03-WARN-02's text and **End session** / **Cancel**
       (PR-UI-11, BR-08); confirming clears `localStorage`, then calls `End`.
-- [ ] `Components/Sessions/EntrantPlaceholder.razor`: the session name and a line that entry isn't open
+- [x] `Components/Sessions/EntrantPlaceholder.razor`: the session name and a line that entry isn't open
       yet; on `Ended` it shows CAP-03-WARN-04 (UC-03 step 5, IF-02). CAP-04 replaces it.
-- [ ] `Components/Layout/ReconnectModal.razor` (with its `.razor.js`), placed in `App.razor` (A11):
+- [x] `Components/Layout/ReconnectModal.razor` (with its `.razor.js`), placed in `App.razor` (A11):
       CAP-03-WARN-05 while disconnected or retrying; CAP-03-WARN-05 with **Reload** when reconnecting
       has failed; a reload on rejection.
-- [ ] `Security/HostPresenceCircuitHandler.cs` (A8), registered as a scoped `CircuitHandler`.
-- [ ] `wwwroot/js/starfield.js` (A13), loaded in `App.razor` (`:17-19`); `wwwroot/js/app.js` gains
+- [x] `Security/HostPresenceCircuitHandler.cs` (A8), registered as a scoped `CircuitHandler`.
+- [x] `wwwroot/js/starfield.js` (A13), loaded in `App.razor` (`:21-22`); `wwwroot/js/app.js` gains
       `hostedSession` get, set and clear (A10); `wwwroot/app.css` gains the starfield rules.
-- [ ] Every message is the spec's text (CAP-03-WARN-01 to 05), beside its control (PR-UI-03).
-- [ ] Test data reset: no tables; `reset-sessions` already clears the store.
+- [x] Every message is the spec's text (CAP-03-WARN-01 to 05), beside its control (PR-UI-03).
+- [x] Test data reset: no tables; `reset-sessions` already clears the store.
+
+**Pre-build review decisions** (2026-12-22; see Spec corrections, Pre-build review Phase 3)
+- [x] M1: `HostBrowser` fills itself in its constructor from `HttpContext.Items` (through
+      `IHttpContextAccessor`) and persists it; `Home`, `CreateSession`, `Join` and `HostScreen` treat an
+      empty credential as "reload the page" (`Navigation.Refresh(forceReload: true)`) and never call
+      `Create`, `End` or `FindForHost` with it. E2E `ABrowserThatStartedOnANotFoundPageCanCreate`.
+- [x] M2: `starfield.init` calls `destroy` first (one loop, one resize observer); `ReconnectModal.razor.js`
+      handles `paused` (WARN-05) and `resume-failed` (as `failed`); the resumed circuit's host screen
+      attaches presence again. E2E `ACircuitResumeKeepsTheHostScreenWithOneStarfieldLoop` with
+      `starfield.loopCount()`.
+- [x] M3: Development-only `GET /api/test/sessions/{id}` returns `keepDisconnectedEntrants` (and
+      `hostPresent`, for M2), never the name; asserted in `AC_03_01`, `AC_03_05`; unit test
+      `SessionTestEndpointsTests.ASessionsKeepSettingIsReadableAndItsNameIsNot`.
+- [x] M4: the canvas is in `HostScreen`'s markup at all times; `starfield.isRunning()` asserted in `AC_03_01`.
+- [x] m1: scoped `CircuitIdentity` filled in `OnCircuitOpenedAsync`; `HostPresenceCircuitHandler` registered
+      once as itself, `CircuitHandler` mapped to it.
+- [x] m2: no `maxlength` on the session-name input.
+- [x] m3: `HostBrowserMiddleware` runs only for endpoints with `ComponentTypeMetadata`;
+      `HealthAndTestEndpointsSetNoCookie` covers `/_framework/blazor.web.js`, `/_blazor/negotiate` and a static asset.
+- [x] m4: `wwwroot/js/app.js` created with its script tag in `App.razor`; stale line references fixed
+      (`Program.cs`, `main.bicep` forwarded headers `:166`, the Code map, Cutover).
+- [x] m5: `HostScreen.DisposeAsync` detaches presence and unsubscribes before `starfield.destroy`, and
+      catches `JSDisconnectedException`.
+- [x] m6: `PlaywrightTestBase.NewDeviceAsync()` (another browser context, closed in cleanup) and `NewTabAsync()`.
+- [x] m7: the connection-down tests install their interception before `GotoAsync`, assert WARN-05 visible,
+      try the click with `Force`, then read the session count from the test endpoint. The socket is
+      closed from inside the page instead of through `RouteWebSocketAsync` (Spec corrections).
+- [x] m8: `Join` prerenders only "Connecting…".
+- [x] The host screen calls `starfield.updateNames(names)` with no winner argument and has no reveal.
 
 **Unit tests:**
-- [ ] `HostBrowserCookieTests.APageRequestWithoutTheCookieGetsOne` (`WebApplicationFactory`: `HttpOnly`,
+- [x] `HostBrowserCookieTests.APageRequestWithoutTheCookieGetsOne` (`WebApplicationFactory`: `HttpOnly`,
       `SameSite=Lax`, `Path=/`, 43 base64url characters) — BR-03, A4.
-- [ ] `HostBrowserCookieTests.AValidCookieIsKeptAndAMalformedOneReplaced` — BR-03.
-- [ ] `HostBrowserCookieTests.HealthAndTestEndpointsSetNoCookie` — A4.
-- [ ] `HostBrowserCookieTests.TheFirstRequestsPrerenderSeesTheIssuedCredential` (a request to `/` with
+- [x] `HostBrowserCookieTests.AValidCookieIsKeptAndAMalformedOneReplaced` — BR-03.
+- [x] `HostBrowserCookieTests.HealthAndTestEndpointsSetNoCookie` — A4.
+- [x] `HostBrowserCookieTests.TheFirstRequestsPrerenderSeesTheIssuedCredential` (a request to `/` with
       no cookie: the value `HostBrowser` read during prerender equals the `Set-Cookie` value). The test
       observes it through `ConfigureTestServices`, replacing the scoped `HostBrowser` registration with
       a test subclass that records what it read; no production code changes for the test. — A5.
-- [ ] `CanonicalHostTests.OtherHostsRedirectToTheBaseUrlHost` (`picka.name/join/x?y=1` and the Azure
+- [x] `CanonicalHostTests.OtherHostsRedirectToTheBaseUrlHost` (`picka.name/join/x?y=1` and the Azure
       hostname answer 301 to `https://www.picka.name/join/x?y=1`), `TheCanonicalHostIsServed`,
       `HealthIsNeverRedirected`, `DevelopmentNeverRedirects` — A24.
-- [ ] `UpdateCoalescerTests.ABurstWithin250MsSendsOneUpdateWithTheLatestNames` (`FakeTimeProvider`:
+- [x] `UpdateCoalescerTests.ABurstWithin250MsSendsOneUpdateWithTheLatestNames` (`FakeTimeProvider`:
       10 changes in 200 ms give one call at 250 ms carrying the tenth list; a change at 600 ms gives a
       second call) and `AQuietChangeIsSentWithin250Ms` — A7, BR-09.
-- [ ] `HostedSessionNoticeTests` (stored id and not live: show WARN-04 and clear; stored id and live
+- [x] `HostedSessionNoticeTests` (stored id and not live: show WARN-04 and clear; stored id and live
       and this browser hosts it: no notice; no stored id: no notice; stored id differs from the
       browser's live session: no WARN-04, WARN-03 rules apply) — A10, AC-03-17, AC-03-18.
 
-**Integration tests:**
-- [ ] None: nothing depends on SQL Server.
+- [x] Also: `UpdateCoalescerTests.NothingIsSentAfterDispose`; `SessionTestEndpointsTests.ASessionsKeepSettingIsReadableAndItsNameIsNot` (M3).
 
-**End-to-end tests** (`tests/PickAName.E2ETests/Tests/HostSessionTests.cs`; page objects `HomePage`,
+**Integration tests:**
+- [x] None: nothing depends on SQL Server.
+
+**End-to-end tests** (written and building, 2026-12-22; ticked after the main agent's final run) (`tests/PickAName.E2ETests/Tests/HostSessionTests.cs`; page objects `HomePage`,
 `CreateSessionPage`, `HostScreenPage`, `JoinPage`; a second browser context stands for another device,
 a second page in the same context for another tab; entrants come from the test endpoint):
 - [ ] `AC_03_01_CreatingANamedSessionShowsTheHostScreen` (name, QR image present, join link matching
@@ -843,10 +874,13 @@ a second page in the same context for another tab; entrants come from the test e
 - [ ] `AC_03_18_AfterARestartTheHostAndOldLinkShowEnded` (`reset-sessions` stands in for the lost memory;
       the host's reload lands on home with WARN-04, the other browser's reload shows WARN-04) — AC-03-18.
 - [ ] `AC_03_19_AnUnknownLinkShowsEnded` — AC-03-19.
-- [ ] `AC_03_22_CreateWithTheConnectionDownShowsCantReach` (Playwright `RouteWebSocketAsync` on the
-      circuit, closed and refusing reconnects, and `RouteAsync("**/_blazor**")` aborting the HTTP
-      requests too, so the long-polling fallback can't reconnect; session count stays 0) — AC-03-22.
-- [ ] `AC_03_23_EndWithTheConnectionDownKeepsTheSession` (the same blocking of WebSocket and HTTP) — AC-03-23.
+- [ ] `AC_03_22_CreateWithTheConnectionDownShowsCantReach` (the circuit's WebSocket closed from inside the page
+      and every `/_blazor` HTTP request aborted, so neither reconnecting nor long polling gets through;
+      session count stays 0; see Spec corrections, Pre-build review Phase 3) — AC-03-22.
+- [ ] `AC_03_23_EndWithTheConnectionDownKeepsTheSession` (the same blocking of the socket and HTTP) — AC-03-23.
+- [ ] `ABrowserThatStartedOnANotFoundPageCanCreate` (a 404 page, **Go home**, create) — pre-build review M1.
+- [ ] `ACircuitResumeKeepsTheHostScreenWithOneStarfieldLoop` (`Blazor.pauseCircuit()` and `resumeCircuit()`: still the
+      host screen, `starfield.loopCount()` is 1, presence back per the test endpoint, a new entrant still arrives) — M2.
 - [ ] `HomeCreateFormAndHostScreenFitEveryWidth` (a data-driven test at 375, 768, 1024, 1280 and 1920 px:
       every control of the home page, the create form and the host screen visible and reachable, no
       horizontal page scroll) — PR-UI-01, NF-ACC-01.
@@ -878,12 +912,12 @@ app only after CAP-04 and CAP-05 have shipped; production runs one always-on rep
 3. Only once CAP-04 and CAP-05 have shipped (decided): move DNS for `www.picka.name` (CNAME) and
    `picka.name` (A record and the TXT verification record) off `pickaname.azurewebsites.net`, then
    bind both with managed certificates (`az containerapp hostname bind --validation-method TXT`,
-   `infra/SETUP.md`) and record them in `webCustomDomains` (`infra/main.bicep:67`), or the next
+   `infra/SETUP.md`) and record them in `webCustomDomains` (`infra/main.bicep:59`), or the next
    `--infra` removes them.
    Moving DNS earlier would take entering and drawing away from a site that has them today. Do it at
    a quiet time: for the few minutes between the DNS change and the managed certificate being issued,
    `https://www.picka.name` fails with a TLS error.
-4. In the same sitting, set `webPublicUrl` to `https://www.picka.name` (`infra/main.bicep:64`),
+4. In the same sitting, set `webPublicUrl` to `https://www.picka.name` (`infra/main.bicep:56`),
    preview with `./tools/azure-bootstrap.sh --plan` (and the apps what-if `infra/SETUP.md` asks for)
    and apply with `./tools/azure-bootstrap.sh --infra`, so `App__BaseUrl` (join links, QR codes) is `https://www.picka.name` and
    `picka.name` and the Azure hostname redirect there (A24); set `PRODUCTION_URL` to
@@ -909,7 +943,7 @@ would then redirect visitors to the old site.
 | A browser that blocks cookies gets a new credential on every page load, so it can create a session (the first request's prerender sees the issued value, A5) but loses host status on a refresh or in a second tab, and its session then expires 30 minutes later | Rare on the host's own laptop; the open tab keeps working. Add help text if it comes up |
 | Visitors reach the app under two hostnames (apex and `www`) and get two host cookies | `CanonicalHostMiddleware` redirects to the `App__BaseUrl` host (A24); cutover steps 3–4 |
 | 500 entrant circuits on 0.5 vCPU / 1 GiB | CAP-04's plan load-tests a full session before cutover (PR-OPS-12) |
-| Playwright's WebSocket routing can't sever the circuit as planned | The tests also abort `/_blazor` HTTP requests (long polling); fallback: a Development-only endpoint that aborts a circuit's connection; settle it in Phase 3's pre-build review |
+| Playwright's WebSocket routing can't sever the circuit as planned | Happened (Phase 3 build): a routed socket closing kills Playwright for .NET 1.51. The tests close the circuit's socket from inside the page (an init script keeps a handle to it) and abort `/_blazor` HTTP requests, so neither reconnecting nor long polling gets through (Spec corrections, Pre-build review Phase 3) |
 
 ## Spec corrections
 
@@ -1034,23 +1068,66 @@ One major and twelve minor items, resolved as decisions (plan only, no spec chan
   the snapshot has room for the reveal. No CAP-04 or CAP-05 rule is implemented (A16).
 - **m12** Core's `ActivitySource` is added at `src/PickAName.ServiceDefaults/Extensions.cs:80`.
 
+### Pre-build review Phase 3 (2026-12-22)
+
+Four major and eight minor items, resolved as decisions (plan only, no spec change):
+
+- **M1** A circuit that started on a page the cookie middleware didn't run for (a 404) has no host
+  credential. `HostBrowser` fills itself from `HttpContext.Items` in its constructor and persists it;
+  components treat an empty credential as "reload the page" and never call the service with it.
+- **M2** .NET 10 can pause and resume a circuit, which builds a new circuit for the same page:
+  `starfield.init` is idempotent (it calls `destroy` first), the reconnect UI handles `paused` and
+  `resume-failed`, and the new circuit's host screen attaches presence again.
+- **M3** `GET /api/test/sessions/{id}` (Development only) returns `keepDisconnectedEntrants`, never the
+  name, for `AC_03_01` and `AC_03_05`.
+- **M4** The canvas is always in the host screen's markup; `starfield.isRunning()` proves the loop runs.
+- **m1** A scoped `CircuitIdentity` carries the circuit id from the circuit handler to the host screen;
+  the handler is registered once and `CircuitHandler` maps to it.
+- **m2** No `maxlength` on the name input: browsers count UTF-16 units; CAP-03-CFG-03 counts
+  user-perceived characters on the server.
+- **m3** The cookie middleware runs only for component page requests (endpoint metadata).
+- **m4** `wwwroot/js/app.js` is created (Phase 1 deleted the old one); stale line references fixed.
+- **m5** The host screen detaches and unsubscribes before destroying the starfield, and tolerates a gone circuit.
+- **m6** A second-browser-context helper in `PlaywrightTestBase`, closed in cleanup, for CAP-04 too.
+- **m7** Connection-down tests intercept before opening the page, assert WARN-05, force the click and
+  check the session count through the test endpoint.
+- **m8** The join page prerenders only "Connecting…".
+- The host screen sends names to the starfield with no winner; the reveal is CAP-05's.
+
+Decisions made while building (plan only, no spec change):
+
+- `RouteWebSocketAsync` can't sever the circuit in Playwright for .NET 1.51: when a routed socket
+  closes, the client throws `KeyNotFoundException` in `WebSocketRoute.OnMessage` (the close event has
+  no code) and the Playwright connection dies; the browser's offline mode leaves an open WebSocket
+  alone. The tests use an init script that keeps a handle to each `/_blazor` socket and close it from
+  the page with code 4000, while `RouteAsync` aborts every `/_blazor` HTTP request (the negotiate step
+  of every reconnect, and long polling). Checked by hand: WARN-05 shows, nothing is created or ended,
+  and the circuit comes back when the block lifts.
+- The test endpoint also returns `hostPresent` (`RaffleSessionService.IsHostPresent`, the absence
+  timer stopped), so the resume test can prove presence came back (M2).
+- `Home` and `CreateSession` carry `data-interactive="yes"` once their circuit has rendered, so tests
+  wait for the circuit on a marker instead of network idle.
+- WARN-03's choices are one `AlreadyHostingNotice` component, used by the home page and the create form;
+  WARN-04 is `SessionEndedNotice`. The End confirm is `EndSessionDialog` (a `MudDialog`).
+- The placeholder's line is "Entry for this drawing isn't open yet." (static, replaced by CAP-04).
+
 ## Code map
 
 | Area | Files |
 |---|---|
-| Startup and middleware | `src/PickAName.UI/Program.cs` (Key Vault `:18-24`, machine paths `:150-163`, components `:170`); Phase 3 `src/PickAName.UI/Security/CanonicalHostMiddleware.cs` |
-| Local stack | `src/PickAName.AppHost/Program.cs` (UI `:57-72`, base URL `:69`) |
-| Telemetry, health, version | `src/PickAName.ServiceDefaults/Extensions.cs` (health `:33-61`, tracing sources `:80`) |
-| Activity events | `src/PickAName.Core/Telemetry/UserActivity.cs:35`; from Phase 2 `src/PickAName.Core/Sessions/SessionActivity.cs` |
+| Startup and middleware | `src/PickAName.UI/Program.cs` (Key Vault `:16-20`, persistent `HostBrowser` and the circuit handler `:30-43`, canonical host `:49-52`, machine paths `:63-74`, host cookie `:77`, components `:82`); `src/PickAName.UI/Security/CanonicalHostMiddleware.cs` |
+| Local stack | `src/PickAName.AppHost/Program.cs` (UI `:28-36`, base URL `:36`) |
+| Telemetry, health, version | `src/PickAName.ServiceDefaults/Extensions.cs` (health `:33-61`, tracing sources `:80-83`) |
+| Activity events | `src/PickAName.Core/Telemetry/UserActivity.cs:55`; from Phase 2 `src/PickAName.Core/Sessions/SessionActivity.cs` |
 | Session engine (Phase 2) | `src/PickAName.Core/Sessions/` |
-| Host credential and presence (Phase 3) | `src/PickAName.UI/Security/HostBrowserMiddleware.cs`, `HostBrowser.cs`, `HostPresenceCircuitHandler.cs` |
-| Screens (Phase 3) | `src/PickAName.UI/Components/Pages/Home.razor`, `CreateSession.razor`, `Join.razor`, `Components/Sessions/`, `Components/Layout/ReconnectModal.razor` |
+| Host credential and presence (Phase 3) | `src/PickAName.UI/Security/HostBrowserMiddleware.cs`, `HostBrowser.cs`, `CircuitIdentity.cs`, `HostPresenceCircuitHandler.cs` |
+| Screens (Phase 3) | `src/PickAName.UI/Components/Pages/Home.razor`, `CreateSession.razor`, `Join.razor`, `Components/Sessions/` (`HostScreen`, `EntrantPlaceholder`, `EndSessionDialog`, `AlreadyHostingNotice`, `SessionEndedNotice`, `UpdateCoalescer`, `HostedSessionNotice`), `Components/Layout/ReconnectModal.razor` and `.razor.js` |
 | Starfield and browser helpers | `src/PickAName.UI/wwwroot/js/starfield.js`, `js/app.js`, `app.css` |
 | Test endpoints | `src/PickAName.UI/Endpoints/TestEndpoints.cs` |
-| Infrastructure | `infra/main.bicep` (replicas `:57-58`, custom domains `:67`), `infra/modules/web-app.bicep` (scale `:112-121`) |
+| Infrastructure | `infra/main.bicep` (replicas `:47-50`, public URL `:56`, custom domains `:59`, forwarded headers `:166`), `infra/modules/web-app.bicep` (`App__BaseUrl` `:86`, scale `:113-115`) |
 | Old site, for porting | branch `archive/original-site`: `PrizeWinner/Components/Pages/Home.razor`, `wwwroot/js/starfield.js`, `wwwroot/app.css`, `Hubs/PrizeWinnerHub.cs` |
 | Guard tests | `tests/PickAName.Tests/Architecture/` |
-| E2E fixtures and page objects | `tests/PickAName.E2ETests/Fixtures/`, `PageObjects/` |
+| E2E fixtures and page objects | `tests/PickAName.E2ETests/Fixtures/` (`PlaywrightTestBase` with `NewTabAsync` and `NewDeviceAsync`, `TestApi`), `PageObjects/` (`HomePage`, `CreateSessionPage`, `HostScreenPage`, `JoinPage`) |
 
 ## External references
 

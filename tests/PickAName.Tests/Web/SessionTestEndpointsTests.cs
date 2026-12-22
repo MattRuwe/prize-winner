@@ -53,6 +53,38 @@ public class SessionTestEndpointsTests
         Assert.AreEqual(0, await client.GetFromJsonAsync<int>("/api/test/sessions/count"));
     }
 
+    // AC-03-01, AC-03-05 (pre-build review Phase 3, M3): the E2E suite reads a session's fixed setting
+    // here, and whether a host tab holds it open (CAP-03-BR-05, M2), and never its name.
+    [TestMethod]
+    public async Task ASessionsKeepSettingIsReadableAndItsNameIsNot()
+    {
+        var client = _app.CreateClient();
+        var sessions = _app.Services.GetRequiredService<RaffleSessionService>();
+        sessions.ResetAll();
+        var kept = sessions.Create(SessionFixture.BrowserA, "Holiday Party 2026").Session!;
+        var dropped = sessions.Create(SessionFixture.BrowserB, "Team Lunch", keepDisconnectedEntrants: false).Session!;
+
+        var keptBody = await client.GetStringAsync($"/api/test/sessions/{kept.SessionId}");
+        var droppedBody = await client.GetStringAsync($"/api/test/sessions/{dropped.SessionId}");
+
+        // Data entity hostAbsentSince: set at creation, so no host tab is present yet.
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":false}", keptBody);
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":false,\"hostPresent\":false}", droppedBody);
+
+        // CAP-03-BR-05: a host tab attaching stops the timer; its connection dropping starts it again.
+        Assert.AreEqual(HostAttachResult.Attached, sessions.HostAttached(kept.SessionId, "circuit-1"));
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":true}",
+            await client.GetStringAsync($"/api/test/sessions/{kept.SessionId}"));
+        sessions.HostDisconnected("circuit-1");
+        Assert.AreEqual("{\"keepDisconnectedEntrants\":true,\"hostPresent\":false}",
+            await client.GetStringAsync($"/api/test/sessions/{kept.SessionId}"));
+
+        sessions.End(kept.SessionId, SessionFixture.BrowserA);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync($"/api/test/sessions/{kept.SessionId}")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync("/api/test/sessions/k7Qm2xVt9LpR")).StatusCode);
+        sessions.ResetAll();
+    }
+
     // Plan A6: a missing App:BaseUrl outside Development stops startup.
     [TestMethod]
     public void TheAppRefusesToStartWithoutABaseUrl()

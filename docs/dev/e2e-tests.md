@@ -176,6 +176,28 @@ If all three hold, the click never became one. Two known causes:
   Watch the circuit's traffic to tell "the click never fired" from "the call failed", and confirm
   outcomes through a test endpoint rather than the DOM.
 
+## Cutting the Circuit Off
+
+To test what a page does when the server can't be reached (CAP-03-WARN-05), the circuit's WebSocket
+has to close and every reconnect has to fail. `HostSessionTests.CircuitConnection` shows the way that
+works: an init script keeps a handle to each `/_blazor` WebSocket the page opens, the test closes it
+from inside the page with code 4000 (SignalR treats any code but 1000 as a lost connection), and
+`Page.RouteAsync` aborts every `/_blazor` HTTP request, which stops the negotiate step that starts
+every reconnect and the long-polling fallback. Install both before `GotoAsync`.
+
+Two things that look right and don't work:
+
+- `Page.RouteWebSocketAsync` with `ConnectToServer`: in Playwright for .NET 1.51, when a routed socket
+  closes, the client throws `KeyNotFoundException` in `WebSocketRoute.OnMessage` and the whole
+  Playwright connection dies. Browsers also refuse close code 1011 from script (only 1000 and
+  3000-4999).
+- `Context.SetOfflineAsync(true)`: Chromium's offline mode leaves an open WebSocket alone, so the
+  circuit never notices.
+
+The reconnect dialog opens with `showModal()`, so the page behind it is inert: assert the warning is
+visible, click with `Force` to try anyway, then confirm through a test endpoint that nothing reached
+the server.
+
 ## A Failure Only Playwright Sees May Be Anti-Abuse Throttling
 
 An automated browser repeating a flow at machine speed trips bot checks, captchas and fraud scoring

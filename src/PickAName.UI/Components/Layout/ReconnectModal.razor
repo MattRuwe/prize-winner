@@ -1,0 +1,10 @@
+@* Replaces Blazor's default reconnect UI (plan A11; CAP-03-UC-01 5.exc.1, UC-03 4.exc.1, WARN-05).
+   Blazor finds this dialog by its id and reports each connection state to it; ReconnectModal.razor.js
+   decides what shows. The dialog is modal (showModal), so while it is open a click can't reach the
+   page and nothing is created or ended. Static: it must work exactly when the circuit doesn't. *@
+<script type="module" src="@Assets["Components/Layout/ReconnectModal.razor.js"]"></script>
+
+<dialog id="components-reconnect-modal" class="reconnect-modal" data-nosnippet data-testid="reconnect-modal">
+    <p class="reconnect-message" role="alert" data-testid="reconnect-message">Can't reach Pick-a-Name right now. Check your connection and try again.</p>
+    <button type="button" id="components-reconnect-reload" class="reconnect-reload" data-testid="reconnect-reload">Reload</button>
+</dialog>

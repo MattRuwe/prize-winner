@@ -1,0 +1,19 @@
+@* CAP-03-BR-08, CAP-03-WARN-02 (PR-UI-11): the confirm names what will be lost. *@
+<MudDialog>
+    <DialogContent>
+        <MudText data-testid="end-warning">End this session? Everyone who entered will be removed and the winners cleared. This can't be undone.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="end-cancel">Cancel</MudButton>
+        <MudButton OnClick="Confirm" Variant="Variant.Filled" Color="Color.Error" data-testid="end-confirm">End session</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    // CAP-03-UC-03 3.alt.1: cancel changes nothing.
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm() => MudDialog.Close(DialogResult.Ok(true));
+}

@@ -37,6 +37,22 @@ public static class TestEndpoints
         group.MapGet("/sessions/count", (IWebHostEnvironment environment, RaffleSessionService sessions) =>
             environment.IsDevelopment() ? Results.Ok(sessions.LiveSessionCount) : Results.NotFound());
 
+        // One live session's fixed setting, for the E2E checks of CAP-03-BR-02 (AC-03-01, AC-03-05;
+        // pre-build review Phase 3, M3), and whether a host tab holds it open now (CAP-03-BR-05; M2).
+        // Never the name: nothing reads it here.
+        group.MapGet("/sessions/{id}", (string id, IWebHostEnvironment environment, RaffleSessionService sessions) =>
+        {
+            if (!environment.IsDevelopment())
+            {
+                return Results.NotFound();
+            }
+
+            var session = sessions.Find(id);
+            return session is null
+                ? Results.NotFound()
+                : Results.Ok(new SessionSettings(session.KeepDisconnectedEntrants, sessions.IsHostPresent(id) == true));
+        });
+
         // The CAP-04 stand-in: adds a named entrant (CAP-03 plan Phase 2). 409 when the session is
         // full (CAP-03-BR-11), 404 when it is unknown or ended.
         group.MapPost("/sessions/{id}/entrants", (
@@ -82,4 +98,6 @@ public static class TestEndpoints
     }
 
     public sealed record AddEntrantRequest(string? Name);
+
+    public sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent);
 }

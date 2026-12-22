@@ -1,0 +1,153 @@
+@page "/new"
+@rendermode InteractiveServer
+@inject RaffleSessionService Sessions
+@inject HostBrowser HostBrowser
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Create a session - Pick-a-Name</PageTitle>
+
+@* The create form (CAP-03-UC-01 steps 2 to 5; the UI table's Create session row). The form is for
+   convenience; the service decides (PR-UI-06, PR-ARCH-04). In replace mode (?replace={id}, plan A22)
+   the old session ends only when Create Session succeeds (CAP-03-DEC-12); leaving the form ends nothing
+   (UC-01 2.alt.1.4). *@
+@* data-interactive: "yes" once the circuit has rendered the form; typing before that is lost. *@
+<div data-testid="create-session" class="create-session mx-auto" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
+    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Create a new session</MudText>
+
+    <EditForm Model="_form" OnSubmit="CreateAsync">
+        @* No maxlength: browsers count UTF-16 units, and the server counts user-perceived characters
+           (CAP-03-BR-01, CFG-03; pre-build review Phase 3, m2). *@
+        <MudTextField T="string" @bind-Value="_form.Name" Label="Session name" Variant="Variant.Outlined"
+                      Immediate="true" InputId="session-name" data-testid="session-name-input" />
+        @if (_nameError is not null)
+        {
+            @* CAP-03-WARN-01 under the field; what the host typed stays (UC-01 3.exc.1, PR-UI-03). *@
+            <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-1" role="alert" data-testid="name-error">@_nameError</MudText>
+        }
+
+        @* CAP-03-BR-02: chosen here only, on by default. *@
+        <MudSwitch T="bool" @bind-Value="_form.KeepDisconnectedEntrants" Label="Keep entrants who disconnect"
+                   Color="Color.Primary" Class="mt-4" data-testid="keep-switch" />
+
+        @if (_alreadyHostingId is not null)
+        {
+            @* UC-01 5.alt.1: nothing was created or ended; WARN-03 for the session this browser hosts now. *@
+            <div class="mt-4">
+                <AlreadyHostingNotice SessionId="@_alreadyHostingId" SessionName="@_alreadyHostingName" />
+            </div>
+        }
+
+        <div class="mt-6">
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                       Disabled="_busy" data-testid="create-button">
+                @if (_busy)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                Create Session
+            </MudButton>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    /// <summary>The session CAP-03-WARN-03 named when the host chose End it and start a new one (A22).</summary>
+    [SupplyParameterFromQuery(Name = "replace")] public string? Replace { get; set; }
+
+    private readonly CreateSessionForm _form = new();
+    private string? _nameError;
+    private string? _alreadyHostingId;
+    private string? _alreadyHostingName;
+    private string? _replaceShown;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        // Pre-build review Phase 3, M1: a circuit that never received this browser's credential reloads.
+        if (RendererInfo.IsInteractive && !HostBrowser.HasCredential)
+        {
+            Navigation.Refresh(forceReload: true);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        // "End it and start a new one" from this form reopens it for that session; the typed name stays.
+        if (_replaceShown != Replace)
+        {
+            _replaceShown = Replace;
+            _alreadyHostingId = null;
+            _alreadyHostingName = null;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        if (!HostBrowser.HasCredential)
+        {
+            Navigation.Refresh(forceReload: true);
+            return;
+        }
+
+        _busy = true;
+        _nameError = null;
+        _alreadyHostingId = null;
+        _alreadyHostingName = null;
+        var replace = SessionIds.IsWellFormed(Replace) ? Replace : null;
+
+        try
+        {
+            // Plan A10: forget the session being replaced before it ends, so its host tabs going home
+            // show no CAP-03-WARN-04 for it.
+            if (replace is not null)
+            {
+                await JS.InvokeVoidAsync("pickaname.hostedSession.clearIf", replace);
+            }
+
+            var result = Sessions.Create(HostBrowser.Credential!, _form.Name, _form.KeepDisconnectedEntrants, replace);
+            switch (result.Outcome)
+            {
+                case CreateOutcome.Created:
+                    // UC-01 step 5: this tab shows the host screen, at the session's one address.
+                    Navigation.NavigateTo($"/join/{result.Session!.SessionId}");
+                    return;
+
+                case CreateOutcome.NameTooLong:
+                    // CAP-03-WARN-01; nothing was ended (AC-03-25), so the replaced session is remembered again.
+                    _nameError = result.ErrorMessage;
+                    if (replace is not null)
+                    {
+                        await JS.InvokeVoidAsync("pickaname.hostedSession.set", replace);
+                    }
+
+                    break;
+
+                case CreateOutcome.AlreadyHosting:
+                    // UC-01 5.alt.1, AC-03-26.
+                    _alreadyHostingId = result.HostedSessionId;
+                    _alreadyHostingName = result.HostedSessionName;
+                    break;
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        _busy = false;
+    }
+
+    private sealed class CreateSessionForm
+    {
+        public string? Name { get; set; }
+
+        /// <summary>CAP-03-BR-02: on by default.</summary>
+        public bool KeepDisconnectedEntrants { get; set; } = true;
+    }
+}

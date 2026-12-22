@@ -1,0 +1,68 @@
+using System.Text.RegularExpressions;
+using PickAName.E2ETests.Fixtures;
+
+namespace PickAName.E2ETests.PageObjects;
+
+/// <summary>The create form at <c>/new</c> (CAP-03-UC-01 steps 2 to 5).</summary>
+public sealed partial class CreateSessionPage(IPage page)
+{
+    public ILocator Root => page.GetByTestId("create-session");
+
+    public ILocator NameInput => page.GetByLabel("Session name");
+
+    public ILocator KeepSwitch => page.GetByLabel("Keep entrants who disconnect");
+
+    public ILocator CreateButton => page.GetByTestId("create-button");
+
+    /// <summary>CAP-03-WARN-01 under the name field.</summary>
+    public ILocator NameError => page.GetByTestId("name-error");
+
+    /// <summary>CAP-03-WARN-03 after Create Session (UC-01 5.alt.1).</summary>
+    public ILocator AlreadyHosting => Root.GetByTestId("already-hosting");
+
+    public ILocator AlreadyHostingMessage => Root.GetByTestId("already-hosting-message");
+
+    [GeneratedRegex(@"/join/[A-Za-z0-9]{12}$")]
+    public static partial Regex HostScreenUrl();
+
+    public async Task OpenAsync(string? replaceSessionId = null)
+    {
+        var query = replaceSessionId is null ? "" : $"?replace={replaceSessionId}";
+        await page.GotoAsync($"{TestConfig.BaseUrl}/new{query}");
+        await WaitInteractiveAsync();
+    }
+
+    /// <summary>Waits for the circuit: keystrokes before it attaches are lost.</summary>
+    public Task WaitInteractiveAsync() =>
+        Assertions.Expect(Root).ToHaveAttributeAsync("data-interactive", "yes");
+
+    /// <summary>Types the name and sets the switch, without creating.</summary>
+    public async Task FillAsync(string? name, bool keepDisconnectedEntrants = true)
+    {
+        await NameInput.FillAsync(name ?? "");
+        await Assertions.Expect(NameInput).ToHaveValueAsync(name ?? "");
+        if (!keepDisconnectedEntrants)
+        {
+            await KeepSwitch.SetCheckedAsync(false);
+            await Assertions.Expect(KeepSwitch).Not.ToBeCheckedAsync();
+        }
+    }
+
+    /// <summary>Creates a session and returns once this tab shows its host screen.</summary>
+    public async Task<HostScreenPage> CreateAsync(string? name, bool keepDisconnectedEntrants = true)
+    {
+        await FillAsync(name, keepDisconnectedEntrants);
+        await CreateButton.ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(HostScreenUrl());
+        var host = new HostScreenPage(page);
+        await Assertions.Expect(host.Root).ToBeVisibleAsync();
+        return host;
+    }
+
+    /// <summary>Presses Create Session expecting a refusal: the page stays on the form.</summary>
+    public async Task SubmitExpectingRefusalAsync(string? name)
+    {
+        await FillAsync(name);
+        await CreateButton.ClickAsync();
+    }
+}

@@ -1,0 +1,23 @@
+@* CAP-03-WARN-03 with its two choices (CAP-03-UC-01 2.alt.1, 5.alt.1; CAP-03-DEC-11, DEC-12; plan A21,
+   A22). Return goes to the join link, which shows this browser the host screen; End it and start a new
+   one only opens the form in replace mode: the old session ends when the new one is created. *@
+<div data-testid="already-hosting" class="already-hosting">
+    <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="already-hosting-message">@Message</MudAlert>
+    <div class="d-flex flex-wrap gap-3 justify-center">
+        <MudButton Href="@($"/join/{SessionId}")" Variant="Variant.Filled" Color="Color.Primary"
+                   data-testid="return-to-session">Return to my session</MudButton>
+        <MudButton Href="@($"/new?replace={SessionId}")" Variant="Variant.Outlined" Color="Color.Primary"
+                   data-testid="end-and-start-new">End it and start a new one</MudButton>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string SessionId { get; set; } = "";
+
+    [Parameter] public string? SessionName { get; set; }
+
+    // CAP-03-WARN-03's two wordings: with and without the session's name.
+    private string Message => SessionName is null
+        ? "You already have a session running."
+        : $"You already have a session running: {SessionName}.";
+}

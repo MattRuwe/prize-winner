@@ -14,8 +14,12 @@
 
 <body>
     <Routes />
+    <ReconnectModal />
     <script src="_framework/blazor.web.js"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+    @* CAP-03 plan A10, A13: the hosted-session helper and the host screen's starfield. *@
+    <script src="@Assets["js/app.js"]"></script>
+    <script src="@Assets["js/starfield.js"]"></script>
 </body>
 
 </html>

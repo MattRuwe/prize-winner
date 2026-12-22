@@ -1,0 +1,102 @@
+@page "/join/{SessionId}"
+@rendermode InteractiveServer
+@inject RaffleSessionService Sessions
+@inject HostBrowser HostBrowser
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Pick-a-Name</PageTitle>
+
+@* One address per session; the server decides what it shows (plan A6): the host screen to the browser
+   that created the session (CAP-03-BR-03, BR-12, UC-02 1.alt.1), the entrant experience to every other
+   browser (UC-02 2.exc.1; a placeholder until CAP-04), CAP-03-WARN-04 for an ended or unknown id
+   (CAP-03-BR-07). Prerender shows only "Connecting…", so no browser sees a flash of the host screen
+   (pre-build review Phase 3, m8). *@
+<div data-testid="join-page">
+    @switch (_view)
+    {
+        case JoinView.Host:
+            <HostScreen @key="SessionId" SessionId="@SessionId" />
+            break;
+        case JoinView.Entrant:
+            <EntrantPlaceholder @key="SessionId" SessionId="@SessionId" />
+            break;
+        case JoinView.Ended:
+            <div class="join-message"><SessionEndedNotice /></div>
+            break;
+        default:
+            <div class="join-message"><MudText Typo="Typo.body1" data-testid="connecting">Connecting…</MudText></div>
+            break;
+    }
+</div>
+
+@code {
+    private enum JoinView
+    {
+        Connecting,
+        Host,
+        Entrant,
+        Ended,
+    }
+
+    [Parameter] public string SessionId { get; set; } = "";
+
+    private JoinView _view;
+    private string? _resolvedFor;
+    private bool _checkStoredId;
+
+    protected override void OnParametersSet()
+    {
+        if (!RendererInfo.IsInteractive || _resolvedFor == SessionId)
+        {
+            return;
+        }
+
+        // Pre-build review Phase 3, M1: a circuit that never received this browser's credential reloads.
+        if (!HostBrowser.HasCredential)
+        {
+            Navigation.Refresh(forceReload: true);
+            return;
+        }
+
+        _resolvedFor = SessionId;
+        var role = Sessions.ResolveViewer(SessionId, HostBrowser.Credential);
+        _view = role switch
+        {
+            ViewerRole.Host => JoinView.Host,
+            ViewerRole.Entrant => JoinView.Entrant,
+            _ => JoinView.Connecting,
+        };
+
+        // Plan A10: an ended id this browser hosted sends it home, where it sees CAP-03-WARN-04.
+        _checkStoredId = role == ViewerRole.Ended;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_checkStoredId)
+        {
+            return;
+        }
+
+        _checkStoredId = false;
+        string? stored;
+        try
+        {
+            stored = await JS.InvokeAsync<string?>("pickaname.hostedSession.get");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (string.Equals(stored, SessionId, StringComparison.Ordinal))
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        _view = JoinView.Ended;
+        StateHasChanged();
+    }
+}
