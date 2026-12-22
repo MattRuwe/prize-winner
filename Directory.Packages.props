@@ -29,8 +29,19 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.3.0" />
     <PackageVersion Include="MudBlazor" Version="9.1.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="QR codes">
+    <!-- CAP-03 plan A12. MIT. PngByteQRCode writes the PNG itself; nothing here touches
+         System.Drawing, though QRCoder's net8.0 dependency group still brings System.Drawing.Common
+         (MIT) in transitively, unused. -->
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
 
   <ItemGroup Label="Azure">
@@ -55,6 +66,10 @@
     <PackageVersion Include="Microsoft.Playwright" Version="1.51.0" />
     <PackageVersion Include="Microsoft.Playwright.MSTest" Version="1.51.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <!-- Test only: read the QR code back out of the PNG (CAP-03 plan A12). Apache-2.0. -->
+    <PackageVersion Include="ZXing.Net" Version="0.16.11" />
+    <!-- Test only: decode the PNG's pixels in pure C#. MIT or Unlicense. -->
+    <PackageVersion Include="StbImageSharp" Version="2.30.16" />
   </ItemGroup>
 
 </Project>

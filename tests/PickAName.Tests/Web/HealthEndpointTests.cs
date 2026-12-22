@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using PickAName.Tests.TestHelpers;
 
 namespace PickAName.Tests.Web;
 
@@ -14,7 +15,7 @@ public class HealthEndpointTests
     private static WebApplicationFactory<Program> _app = null!;
 
     [ClassInitialize]
-    public static void StartApp(TestContext _) => _app = new WebApplicationFactory<Program>();
+    public static void StartApp(TestContext _) => _app = TestWebApp.Create();
 
     [ClassCleanup]
     public static void StopApp() => _app.Dispose();

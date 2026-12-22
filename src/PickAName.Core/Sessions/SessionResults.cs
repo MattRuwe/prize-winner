@@ -1,0 +1,101 @@
+namespace PickAName.Core.Sessions;
+
+/// <summary>The messages the session engine returns, in the spec's words where the spec has them.</summary>
+public static class SessionMessages
+{
+    /// <summary>CAP-03-WARN-01, with the configured CAP-03-CFG-03 value.</summary>
+    public static string NameTooLong(int maxNameLength) => $"Session names can be up to {maxNameLength} characters.";
+
+    /// <summary>CAP-03-WARN-04.</summary>
+    public const string SessionEnded = "This session has ended.";
+
+    /// <summary>Not shown by any screen (only the host screen offers End); CAP-03-BR-03.</summary>
+    public const string NotTheHost = "Only the browser that created this session can end it.";
+
+    /// <summary>CAP-03-BR-11. CAP-04 owns the words the entrant sees.</summary>
+    public const string SessionFull = "This session is full.";
+}
+
+public enum CreateOutcome
+{
+    Created,
+    /// <summary>CAP-03-BR-01, CAP-03-WARN-01.</summary>
+    NameTooLong,
+    /// <summary>CAP-03-BR-04, UC-01 5.alt.1: the browser hosts another live session (plan A22).</summary>
+    AlreadyHosting,
+}
+
+/// <summary>What <see cref="RaffleSessionService.Create"/> did (PR-ARCH-05).</summary>
+public sealed record CreateSessionResult(
+    CreateOutcome Outcome,
+    string? ErrorMessage,
+    RaffleSessionSnapshot? Session,
+    string? HostedSessionId,
+    string? HostedSessionName)
+{
+    public bool Success => Outcome == CreateOutcome.Created;
+
+    internal static CreateSessionResult Created(RaffleSessionSnapshot session) =>
+        new(CreateOutcome.Created, null, session, null, null);
+
+    internal static CreateSessionResult NameTooLong(int max) =>
+        new(CreateOutcome.NameTooLong, SessionMessages.NameTooLong(max), null, null, null);
+
+    internal static CreateSessionResult AlreadyHosting(string sessionId, string? name) =>
+        new(CreateOutcome.AlreadyHosting, null, null, sessionId, name);
+}
+
+public enum EndOutcome
+{
+    Ended,
+    /// <summary>Unknown, malformed or already ended (CAP-03-BR-07).</summary>
+    SessionNotFound,
+    /// <summary>Another browser (CAP-03-BR-03).</summary>
+    NotTheHost,
+}
+
+public sealed record EndSessionResult(EndOutcome Outcome, string? ErrorMessage)
+{
+    public bool Success => Outcome == EndOutcome.Ended;
+}
+
+public enum AddEntrantOutcome
+{
+    Added,
+    SessionNotFound,
+    /// <summary>CAP-03-BR-11, CAP-03-CFG-02.</summary>
+    SessionFull,
+}
+
+public sealed record AddEntrantResult(AddEntrantOutcome Outcome, string? ErrorMessage, string? EntrantId)
+{
+    public bool Success => Outcome == AddEntrantOutcome.Added;
+}
+
+/// <summary>What a page shows for a join link (CAP-03-BR-03, BR-07, BR-12; plan A6).</summary>
+public enum ViewerRole
+{
+    Host,
+    Entrant,
+    /// <summary>Unknown, malformed or ended: CAP-03-WARN-04.</summary>
+    Ended,
+}
+
+/// <summary>The answer to a host tab attaching to presence (plan A8, pre-build review m3).</summary>
+public enum HostAttachResult
+{
+    Attached,
+    /// <summary>The session is gone; nothing was attached, and the tab should show CAP-03-WARN-04.</summary>
+    SessionEnded,
+}
+
+/// <summary>
+/// The answer to <see cref="RaffleSessionService.Subscribe"/>: the current snapshot and a subscription
+/// to dispose, or, when the session has already ended, neither (plan A7).
+/// </summary>
+public sealed record SubscribeResult(RaffleSessionSnapshot? Snapshot, IDisposable? Subscription)
+{
+    public bool IsEnded => Snapshot is null;
+
+    internal static readonly SubscribeResult Ended = new(null, null);
+}

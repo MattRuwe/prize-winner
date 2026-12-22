@@ -78,6 +78,9 @@ public static class Extensions
                 .AddRuntimeInstrumentation())
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
+                // Core's source (PickAName.Core.Telemetry.CoreTelemetry): activity events raised by
+                // circuit events and the expiry timer start their trace there (CAP-03 plan A14).
+                .AddSource("PickAName.Core")
                 .AddAspNetCoreInstrumentation(options =>
                     // Health probes every few seconds would drown the traces that matter.
                     options.Filter = context => !context.Request.Path.StartsWithSegments("/health"))

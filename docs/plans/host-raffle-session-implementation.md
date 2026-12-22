@@ -3,7 +3,7 @@
 > **Status: In progress** (2026-12-21).
 >
 > - **Phase 1**, remove the database, accounts and permissions: Done (2026-12-22; 17 unit, 1 E2E pass; YamlDotNet pinned to 18.1.2 for GHSA-r5w3-c3gf-w53h)
-> - **Phase 2**, the in-memory session engine: Not started
+> - **Phase 2**, the in-memory session engine: Done (2026-12-22; 113 unit, 1 E2E pass)
 > - **Phase 3**, the host's screens: Not started
 >
 > **History:** Plan written 2026-12-21. Stakeholder answers the same day: no abuse protection on
@@ -49,7 +49,7 @@ must run as exactly one replica**; two replicas would each hold half the session
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
 | 1 | Remove EF Core, SQL Server, Identity, sign-in, permissions, the users page, Azurite and Azure SQL/Storage; one-replica guard; plain home page | Yes | No (not deployed; locally the home page no longer asks for a sign-in) | Done (2026-12-22) |
-| 2 | Session engine in Core: create, find, end, replace, host presence and expiry, entrant slots for CAP-04, QR code, activity events (rules of UC-01 to UC-04, no screen) | Yes, dark | No | Not started |
+| 2 | Session engine in Core: create, find, end, replace, host presence and expiry, entrant slots for CAP-04, QR code, activity events (rules of UC-01 to UC-04, no screen) | Yes, dark | No | Done (2026-12-22) |
 | 3 | Host browser cookie, home page, create form, host screen with QR and starfield, return across refreshes and tabs, join link for other browsers, End session, connection-lost message (UC-01 to UC-04) | Yes | Yes, on a deployed environment | Not started |
 
 ### Waiting on
@@ -136,8 +136,9 @@ must run as exactly one replica**; two replicas would each hold half the session
   (`archive/original-site:PrizeWinner/Components/Pages/Home.razor`, `@page "/join/{SessionId}"`).
   `App__BaseUrl` is already set locally (`src/PickAName.AppHost/Program.cs:69`) and in Azure
   (`infra/modules/web-app.bicep:85`). Phase 2 binds it to `AppOptions.BaseUrl` (Core) and validates it
-  at startup: an absolute `https` URL outside Development, any absolute URL in Development, trailing
-  slash trimmed. It is read in two places only: `RaffleSessionService` builds join links from it, and
+  at startup: an absolute `https` URL outside Development, any absolute `http` or `https` URL in
+  Development. A `PostConfigure` step trims the trailing slash first; the validator only validates
+  (pre-build review Phase 2, m7). It is read in two places only: `RaffleSessionService` builds join links from it, and
   `CanonicalHostMiddleware` (A24) compares the request host with it. `appsettings.Development.json`
   carries `http://localhost:5100` as the default for runs outside the AppHost, and the
   `WebApplicationFactory` tests set it in their test configuration. The same page is the host screen for the host browser and the
@@ -161,6 +162,12 @@ must run as exactly one replica**; two replicas would each hold half the session
   returns either the current snapshot (with its version) or `Ended`, so a host screen whose session
   ended a moment earlier shows CAP-03-WARN-04 at once instead of waiting for an event that already
   fired. Host screens re-render with `InvokeAsync(StateHasChanged)` and unsubscribe in `Dispose`.
+  The version rule lives in one small Core type, `SnapshotSequencer`: `Accept(snapshot)` says whether
+  to render (false for a version at or below the last one accepted, and for everything once ended),
+  `AcceptEnded()` is true once. Phase 3's host screen and `EntrantPlaceholder` each keep one
+  (pre-build review Phase 2, M1). Entrant phones don't need every change, so they use
+  `SubscribeEnded(sessionId, onEnded)`, which delivers only the end (and returns the current snapshot
+  or `Ended` the same way); 500 phones are not sent every join (m10).
   Starfield updates are coalesced to at most one JS call per 250 ms per tab by a small
   `UpdateCoalescer` (UI, on `TimeProvider`, so it is unit-tested), so a burst of 500 joins doesn't send
   500 name lists (PR-OPS-12), well inside the 2-second rule. The old site's separate SignalR hub
@@ -177,11 +184,22 @@ must run as exactly one replica**; two replicas would each hold half the session
   (home, or anywhere else); `OnConnectionDownAsync` marks it disconnected; `OnCircuitClosedAsync`
   drops it for good. `OnConnectionUpAsync` marks it connected again only while the host screen is
   still attached. "A host tab" is a tab showing that session's host screen; a host-browser tab on the
-  home page doesn't hold the session open.
+  home page doesn't hold the session open. The presence API (pre-build review Phase 2, m3):
+  `HostAttached(sessionId, circuitId)` returns `Attached`, or `SessionEnded` when the session is gone
+  (nothing is attached, and the tab shows CAP-03-WARN-04); `HostDetached(sessionId, circuitId)`;
+  `HostConnected(circuitId)`, `HostDisconnected(circuitId)` and `HostCircuitClosed(circuitId)`, which
+  the circuit handler calls with the circuit's id only. The store keeps a circuit-to-session index
+  under the same lock, so the handler needs no session id, and clears a session's circuits from it
+  in the same locked step that ends the session. A circuit shows one host screen at a time:
+  attaching it to another session detaches it from the first.
 - **A9 Expiry measures elapsed time** (PR-DATA-07; CAP-03-BR-05, CFG-01). The service reads
   `TimeProvider.GetTimestamp()` and `GetElapsedTime`, never the wall clock, so clock changes don't
   move the deadline. `SessionExpiryService` (a `BackgroundService` in Core) checks every 15 seconds and
-  ends sessions absent for CAP-03-CFG-01 or more, so a session ends at most 15 seconds late.
+  ends sessions absent for CAP-03-CFG-01 or more, so a session ends at most 15 seconds late. Each
+  tick catches and logs its own exception and the timer keeps running, so one failed sweep can't stop
+  expiry for the life of the process (pre-build review Phase 2, m4). The sweep itself,
+  `ExpireAbsentSessions()`, is a public method the timing tests call directly on a
+  `FakeTimeProvider`; one test drives the hosted service and waits for its sweep signal (m5).
 - **A10 Ending reaches every page through the same event** (CAP-03-IF-02). Host screens navigate to
   `/` on `Ended` (UC-03 step 6); other viewers of the join link show CAP-03-WARN-04. The host screen
   records its session id in the browser's `localStorage` (`pickaname.hostedSession`) and clears it
@@ -202,8 +220,10 @@ must run as exactly one replica**; two replicas would each hold half the session
 - **A12 QR code from QRCoder, as a PNG data URI** (PR-BIZ-03, PR-BIZ-02, PR-SEC-08). QRCoder 1.10.0,
   MIT (nuget.org, checked 2026-12-21), replaces the old site's QRCoderNetCore 1.0.0, a one-release
   fork that rendered through `System.Drawing`, which is Windows-only on .NET 6 and later. Core's
-  `JoinLinkQrCode.CreatePngDataUri(string joinLink)` uses `PngByteQRCode` (no `System.Drawing`), ECC
-  level Q as before; no QRCoder type appears in a public signature. An `<img src>` needs no
+  `JoinLinkQrCode.CreatePngDataUri(string joinLink)` uses `PngByteQRCode`, which writes the PNG
+  itself and never calls `System.Drawing`, ECC level Q as before. QRCoder's net8.0 dependency group
+  still brings `System.Drawing.Common` 8.0.34 (MIT) in transitively (`dotnet nuget why`); it is
+  loaded by nothing on Linux and adds no advisory (pre-build review Phase 2, m1); no QRCoder type appears in a public signature. An `<img src>` needs no
   `MarkupString`, so `HtmlEscapingGuardTests` stays exemption-free. Tests decode it with ZXing.Net
   (Apache-2.0, test project only).
 - **A13 Starfield ported as is** (CAP-03 UI table; PR-SEC-08, PR-UI-12). `wwwroot/js/starfield.js` is
@@ -220,8 +240,12 @@ must run as exactly one replica**; two replicas would each hold half the session
   accounts, `actorUserId` is null. The service starts its own `Activity` from a Core `ActivitySource`
   when `Activity.Current` is null (circuit events and the expiry timer have no request), so each
   event carries a trace id; ServiceDefaults adds the source
-  (`src/PickAName.ServiceDefaults/Extensions.cs:79`). Emission is wrapped so a logging failure is
-  caught, logged and never fails the operation (NF-ACT-06). Events are emitted on success only: a
+  (`src/PickAName.ServiceDefaults/Extensions.cs:80`). Emission is wrapped so a logging failure is
+  caught, logged and never fails the operation (NF-ACT-06). Services take an injectable
+  `IActivityRecorder` (Core `Telemetry/`), whose real implementation, `UserActivityRecorder`, wraps the
+  static `UserActivity` emitter, reads `UserActivity:Enabled` through `IOptionsMonitor`, starts the
+  `Activity` and catches the failure; the service tests use a fake recorder, and the one real-emitter
+  test registers an `ActivityListener` on the Core source (pre-build review Phase 2, m6, m12). Events are emitted on success only: a
   refused create (name too long) or a failed end emits nothing (CAP-03-DEC-14, a project override
   recorded in `cross-cutting-concerns.md`). A replaced session emits AE-02 with
   `endReason = Replaced` and the new one AE-01 with `replacedPreviousSession = true`; a restart emits
@@ -229,14 +253,23 @@ must run as exactly one replica**; two replicas would each hold half the session
 - **A15 Configuration** (CAP-03-CFG-01 to 03). `RaffleSessionOptions` (Core) bound from
   `RaffleSessions`: `HostAbsenceLimitMinutes` 30 [5, 720], `MaxEntrants` 500 [10, 2000],
   `MaxNameLength` 60 [20, 200]; `[Range]` with `ValidateDataAnnotations` and `ValidateOnStart`, so a bad
-  value stops startup instead of misbehaving. CAP-03-WARN-01 shows the configured length. A name's
+  value stops startup instead of misbehaving. Options bind with
+  `AddOptions<T>().BindConfiguration(section)`, which reads the host's `IConfiguration` when first
+  resolved, so `AddCoreServices(this IServiceCollection)` keeps its signature (pre-build review
+  Phase 2, m8). CAP-03-WARN-01 shows the configured length. A name's
   length is counted in user-perceived characters (text elements, `StringInfo.LengthInTextElements`)
   after trimming (CAP-03-BR-01); the input's `maxlength` is advisory only, and the service decides.
 - **A16 Entrants and wins have a home for CAP-04 and CAP-05** (CAP-03-IF-01, IF-03, BR-11). A session
   holds an `Entrants` list (`EntrantId`, `Name`, `IsConnected`) and a `Wins` list (entrant id, when),
   with `TryAddEntrant` enforcing CAP-03-CFG-02 (BR-11) and `SetEntrantConnected`. CAP-04 and CAP-05
   add their rules (unique names, device reclaim, the draw pool) to the same service; the snapshot
-  already carries the counts AE-02 and AE-03 need.
+  already carries the counts AE-02 and AE-03 need. Shaped now for CAP-04 and CAP-05, without their
+  rules (pre-build review Phase 2, m11): an entrant carries an optional device credential hash
+  (`TryAddEntrant(sessionId, name, deviceCredentialHash)`) and a `DisconnectedSince` timestamp set by
+  `SetEntrantConnected`; each win records the pool round it was drawn in, and the session its current
+  round, so CAP-05 can tell this round's winners from earlier ones; the snapshot has a nullable
+  `Reveal` (winner and reveal start) that stays null until CAP-05. Nothing removes a disconnected
+  entrant yet: that is CAP-04's rule.
 - **A17 No abuse protection on Create Session, for now (decided 2026-12-21; a stakeholder exception
   to NF-SEC-11, CAP-03-DEC-10)** (PR-SEC-11). Create Session gets no human check, no rate limit and
   no cap on live sessions. Reason: a free, low-traffic site; revisit if it is abused. What still
@@ -506,29 +539,31 @@ Before building, run one clean-context review of this phase against the code as 
 
 Needs: Phase 1 (Core without EF).
 
-- [ ] Packages, each with a `PackageVersion` in `Directory.Packages.props` (PR-BIZ-03): in Core,
+- [x] Packages, each with a `PackageVersion` in `Directory.Packages.props` (PR-BIZ-03): in Core,
       `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`,
       `Microsoft.Extensions.Options.DataAnnotations` and `Microsoft.Extensions.Hosting.Abstractions`
       (10.0.16, MIT) and `QRCoder` (1.10.0, MIT); in the test project, `ZXing.Net` (0.16.11,
       Apache-2.0) and `StbImageSharp` (2.30.16, MIT or Unlicense, pure C#, to decode the PNG). Run the vulnerable-package scan after adding them (PR-DEL-11).
-- [ ] `src/PickAName.Core/AppOptions.cs` (A6): `BaseUrl` bound from `App`, validated at startup
-      (absolute `https` outside Development, any absolute URL in Development, trailing slash trimmed);
+- [x] `src/PickAName.Core/AppOptions.cs` (A6): `BaseUrl` bound from `App`, validated at startup
+      (absolute `https` outside Development, any absolute `http` or `https` URL in Development); a
+      `PostConfigure` step trims the trailing slash and the validator only validates (m7);
       `http://localhost:5100` in `src/PickAName.UI/appsettings.Development.json`; set in the
       `WebApplicationFactory` tests' configuration.
-- [ ] `src/PickAName.Core/Sessions/RaffleSessionOptions.cs` (A15; CAP-03-CFG-01 to 03), bound in
-      `AddCoreServices` with `ValidateDataAnnotations().ValidateOnStart()`; defaults in
+- [x] `src/PickAName.Core/Sessions/RaffleSessionOptions.cs` (A15; CAP-03-CFG-01 to 03), bound in
+      `AddCoreServices` with `AddOptions<T>().BindConfiguration(...)`, `ValidateDataAnnotations()` and
+      `ValidateOnStart()`, so the method keeps its signature (m8); defaults in
       `src/PickAName.UI/appsettings.json`.
-- [ ] `Sessions/SessionIds.cs`: `NewSessionId()` (12 characters, base62, `RandomNumberGenerator.GetString`)
+- [x] `Sessions/SessionIds.cs`: `NewSessionId()` (12 characters, base62, `RandomNumberGenerator.GetString`)
       and `IsWellFormed(string?)` (CAP-03-BR-07, A6); `HostCredential.Hash(string)` (SHA-256, A4).
-- [ ] `Sessions/RaffleSession.cs`: internal mutable state, changed only under the store's one lock
+- [x] `Sessions/RaffleSession.cs`: internal mutable state, changed only under the store's one lock
       (id, name, keepDisconnectedEntrants, host credential hash, attached host circuits and whether
       each is connected, absence start (set at creation, A8), entrants, wins, `Version`, subscribers) and the immutable `RaffleSessionSnapshot` (id, name, keepDisconnectedEntrants, join link,
       entrant names and count, win count). `EndReason`: HostEnded, Replaced, Expired (Restart is never
       raised; the process is gone). Data entity RaffleSession; A1, A16.
-- [ ] `Sessions/RaffleSessionStore.cs` (singleton, A1): the one `Lock` and both maps; add, find by id,
+- [x] `Sessions/RaffleSessionStore.cs` (singleton, A1): the one `Lock` and both maps; add, find by id,
       find by host hash, remove from both maps in one locked step (BR-06), clear (for the E2E reset),
       count. No per-session or per-credential lock objects.
-- [ ] `Sessions/RaffleSessionService.cs` (singleton; result objects with `Success` and `ErrorMessage`,
+- [x] `Sessions/RaffleSessionService.cs` (singleton; result objects with `Success` and `ErrorMessage`,
       PR-ARCH-05):
       - `Create(hostCredential, name, keepDisconnectedEntrants, replaceSessionId)`: trims; refuses a name
         over CFG-03 with CAP-03-WARN-01 (BR-01) before touching any session; when the credential hosts
@@ -541,118 +576,158 @@ Needs: Phase 1 (Core without EF).
         `ResolveViewer(sessionId, hostCredential)` returning `Host`, `Entrant` or `Ended` (BR-03, BR-12).
       - `End(sessionId, hostCredential)`: refuses another credential (BR-03); ends with HostEnded (UC-03
         step 4); emits AE-02.
-      - `HostAttached(sessionId, circuitId)`, `HostDetached(sessionId, circuitId)` (the host screen's
-        `Dispose`), `HostConnected` / `HostDisconnected` (connection up and down) and `HostCircuitClosed`
-        (BR-05, A8).
+      - `HostAttached(sessionId, circuitId)` returning `Attached` or `SessionEnded` (m3),
+        `HostDetached(sessionId, circuitId)` (the host screen's `Dispose`), `HostConnected(circuitId)` /
+        `HostDisconnected(circuitId)` (connection up and down) and `HostCircuitClosed(circuitId)`, through
+        the store's circuit-to-session index (BR-05, A8).
       - `ExpireAbsentSessions()`: ends every session absent for CFG-01 or more (UC-04); emits AE-03.
+      - `ExpireNow(sessionId)`: ends one session now with reason Expired and emits AE-03, for the test
+        endpoint (m2).
       - `TryAddEntrant(sessionId, name)`, refusing past CFG-02 (BR-11), and `SetEntrantConnected` (A16),
         each raising `Changed`.
       - `Subscribe(sessionId, onChanged, onEnded)`: under the lock, returns the current snapshot (with
-        its `Version`) or `Ended`, plus an `IDisposable` (A7, A10).
+        its `Version`) or `Ended`, plus an `IDisposable` (A7, A10). `SubscribeEnded(sessionId, onEnded)`
+        for entrant phones, the end only (m10).
       - Every operation above runs its check and its change under the store's one lock and raises
         events and activity records after releasing it, with the snapshot and version captured inside
         (A1, A7).
-- [ ] `Sessions/SessionExpiryService.cs`: a `BackgroundService` with a 15-second `PeriodicTimer` on the
+- [x] `Sessions/SessionExpiryService.cs`: a `BackgroundService` with a 15-second `PeriodicTimer` on the
       `TimeProvider` (A9), registered in `AddCoreServices`.
-- [ ] `Sessions/JoinLinkQrCode.cs` (A12): `CreatePngDataUri(joinLink)` with QRCoder.
-- [ ] `Sessions/SessionActivity.cs` (A14): AE-01 `RaffleSessionCreated` (Create: sessionId, hasName,
+- [x] `Sessions/JoinLinkQrCode.cs` (A12): `CreatePngDataUri(joinLink)` with QRCoder.
+- [x] `Sessions/SessionActivity.cs` (A14): AE-01 `RaffleSessionCreated` (Create: sessionId, hasName,
       keepDisconnectedEntrants, replacedPreviousSession), AE-02 `RaffleSessionEnded` (Delete: sessionId,
       entrantCount, winCount, endReason), AE-03 `RaffleSessionExpired` (SessionLifecycle: sessionId,
       entrantCount, winCount); the `UserActivity.Record` overload and `UserActivity:Enabled` switch; the
       Core `ActivitySource` added to tracing at `src/PickAName.ServiceDefaults/Extensions.cs:79`.
-- [ ] No creation limits (A17, decided): nothing to build; the code cites CAP-03-DEC-10 where a limit would go.
-- [ ] `src/PickAName.UI/Endpoints/TestEndpoints.cs` (Development only, checked in each handler,
+- [x] No creation limits (A17, decided): nothing to build; the code cites CAP-03-DEC-10 where a limit would go.
+- [x] `src/PickAName.UI/Endpoints/TestEndpoints.cs` (Development only, checked in each handler,
       PR-TEST-11): `reset-sessions` clears the store without raising events;
       `POST /api/test/sessions/{id}/entrants` adds a named entrant (the CAP-04 stand-in);
       `POST /api/test/sessions/{id}/expire` ends that session now as if CFG-01 had passed;
       `GET /api/test/sessions/count`.
-- [ ] Test data reset: no tables; `reset-sessions` covers the whole store.
-- [ ] No component calls the service yet (ships dark, PR-DEL-12).
+- [x] Test data reset: no tables; `reset-sessions` covers the whole store.
+- [x] No component calls the service yet (ships dark, PR-DEL-12).
+- [x] `Sessions/SnapshotSequencer.cs` (M1): `Accept(snapshot)` and `AcceptEnded()`, thread-safe, for
+      Phase 3's host screen and `EntrantPlaceholder`.
+- [x] `Telemetry/ActivityRecorder.cs` (m6): `IActivityRecorder`, `UserActivityRecorder`,
+      `UserActivityOptions` (`UserActivity:Enabled`, default true) read through `IOptionsMonitor`;
+      `Telemetry/CoreTelemetry.cs`, the Core `ActivitySource` (`PickAName.Core`).
+- [x] `SessionExpiryService` catches and logs each tick's exception and keeps running (m4); it raises
+      an internal `SweepFinished` signal after each sweep for its test (m5).
+- [x] The entrant and win shapes for CAP-04 and CAP-05 (m11, A16): device credential hash,
+      `DisconnectedSince`, wins tagged with their pool round, a nullable `Reveal` on the snapshot.
+- [x] `HealthEndpointTests` and the new web host tests set `App:BaseUrl` in the factory
+      (`TestHelpers/TestWebApp.cs`), not from a file the app also reads.
+- [x] The vulnerable-package scan after adding the packages (PR-DEL-11):
+      `dotnet list PickAName.CI.slnf package --vulnerable --include-transitive` finds none
+      (2026-12-22).
 
 **Unit tests** (`tests/PickAName.Tests/Sessions/`, `FakeTimeProvider`, values from the spec):
-- [ ] `RaffleSessionServiceTests.AC_03_01_CreateKeepsTheNameAndKeepDisconnectedDefaultsOn` — AC-03-01, BR-02.
-- [ ] `RaffleSessionServiceTests.AC_03_02_BlankOrSpacesOnlyNameMeansNoName` (null, "", "   ") — AC-03-02.
-- [ ] `RaffleSessionServiceTests.AC_03_03_SixtyCharactersAreAccepted` (60 characters, and the same padded
+- [x] `RaffleSessionServiceTests.AC_03_01_CreateKeepsTheNameAndKeepDisconnectedDefaultsOn` — AC-03-01, BR-02.
+- [x] `RaffleSessionServiceTests.AC_03_02_BlankOrSpacesOnlyNameMeansNoName` (null, "", "   ") — AC-03-02.
+- [x] `RaffleSessionServiceTests.AC_03_03_SixtyCharactersAreAccepted` (60 characters, and the same padded
       with spaces, stored trimmed) — AC-03-03, BR-01.
-- [ ] `RaffleSessionServiceTests.AC_03_27_NamesAreCountedInUserPerceivedCharacters` (60 text elements
+- [x] `RaffleSessionServiceTests.AC_03_27_NamesAreCountedInUserPerceivedCharacters` (60 text elements
       mixing "🎉", "👍🏽", "é" written as e + combining accent, and "ñ": accepted; 61: refused with
       CAP-03-WARN-01) — AC-03-27, BR-01.
-- [ ] `RaffleSessionServiceTests.AC_03_04_SixtyOneCharactersAreRefused` (the exact CAP-03-WARN-01 text,
+- [x] `RaffleSessionServiceTests.AC_03_04_SixtyOneCharactersAreRefused` (the exact CAP-03-WARN-01 text,
       store count 0, no AE-01) — AC-03-04, PR-TEST-03.
-- [ ] `RaffleSessionServiceTests.AC_03_05_KeepDisconnectedOffIsKeptAndHasNoSetter` — AC-03-05, BR-02.
-- [ ] `RaffleSessionServiceTests.AC_03_08_09_OnlyTheCreatingCredentialResolvesAsHost` (same, another,
+- [x] `RaffleSessionServiceTests.AC_03_05_KeepDisconnectedOffIsKeptAndHasNoSetter` — AC-03-05, BR-02.
+- [x] `RaffleSessionServiceTests.AC_03_08_09_OnlyTheCreatingCredentialResolvesAsHost` (same, another,
       none) — AC-03-08, AC-03-09, BR-03, BR-12.
-- [ ] `RaffleSessionServiceTests.AC_03_10_HostEndRemovesTheSessionAndRaisesEnded` and
+- [x] `RaffleSessionServiceTests.AC_03_10_HostEndRemovesTheSessionAndRaisesEnded` and
       `EndWithAnotherCredentialIsRefused` — AC-03-10, BR-03, BR-06.
-- [ ] `RaffleSessionServiceTests.AC_03_12_CreateWhileHostingIsRefusedWithoutReplace` (returns
+- [x] `RaffleSessionServiceTests.AC_03_12_CreateWhileHostingIsRefusedWithoutReplace` (returns
       `AlreadyHosting` with the live session's id and name; it stays live; no event) — AC-03-12, BR-04.
-- [ ] `RaffleSessionServiceTests.ReplaceNamingAnotherSessionIsRefused` (another tab created a session
+- [x] `RaffleSessionServiceTests.ReplaceNamingAnotherSessionIsRefused` (another tab created a session
       after WARN-03 was shown: `replaceSessionId` names the old one, the browser now hosts a different
       one; `AlreadyHosting`, nothing ended) — BR-04, A22.
-- [ ] `RaffleSessionServiceTests.ReplaceOfASessionThatAlreadyEndedJustCreates` — A22.
-- [ ] `RaffleSessionServiceTests.AC_03_26_CreateWhileHostingFromTheFormReturnsAlreadyHosting` (no
+- [x] `RaffleSessionServiceTests.ReplaceOfASessionThatAlreadyEndedJustCreates` — A22.
+- [x] `RaffleSessionServiceTests.AC_03_26_CreateWhileHostingFromTheFormReturnsAlreadyHosting` (no
       `replaceSessionId`; nothing created or ended; the result names the hosted session) — AC-03-26.
-- [ ] `RaffleSessionServiceTests.AC_03_25_ALongNameInReplaceModeEndsNothing` (61 characters with
+- [x] `RaffleSessionServiceTests.AC_03_25_ALongNameInReplaceModeEndsNothing` (61 characters with
       `replaceSessionId` set: refused, the old session still live and unchanged) — AC-03-25, BR-01, BR-04.
-- [ ] `RaffleSessionServiceTests.AC_03_13_ReplaceEndsTheOldSessionFirst` (old one ended as Replaced with
+- [x] `RaffleSessionServiceTests.AC_03_13_ReplaceEndsTheOldSessionFirst` (old one ended as Replaced with
       `Ended` raised, new one live, ids differ, one AE-02 Replaced then one AE-01 with
       replacedPreviousSession) — AC-03-13, BR-04.
-- [ ] `RaffleSessionServiceTests.TwoSimultaneousCreatesMakeOneSession` — BR-04.
-- [ ] `RaffleSessionExpiryTests.AC_03_15_ReconnectingAt29MinutesResetsTheTimer` (absent 29:00, back,
+- [x] `RaffleSessionServiceTests.TwoSimultaneousCreatesMakeOneSession` — BR-04.
+- [x] `RaffleSessionExpiryTests.AC_03_15_ReconnectingAt29MinutesResetsTheTimer` (absent 29:00, back,
       absent 29:00 again, 58 minutes after the first drop: still live) — AC-03-15, BR-05.
-- [ ] `RaffleSessionExpiryTests.AC_03_16_ThirtyMinutesAbsentEndsIt` (live at 29:59; ended by 30:15, one
+- [x] `RaffleSessionExpiryTests.AC_03_16_ThirtyMinutesAbsentEndsIt` (live at 29:59; ended by 30:15, one
       tick after 30:00; `Ended` raised with Expired; one AE-03) — AC-03-16.
-- [ ] `RaffleSessionExpiryTests.OneTabStillConnectedKeepsItLive` (two circuits, one drops for 31
+- [x] `RaffleSessionExpiryTests.OneTabStillConnectedKeepsItLive` (two circuits, one drops for 31
       minutes) — BR-05.
-- [ ] `RaffleSessionExpiryTests.ATabThatLeftTheHostScreenNoLongerHoldsItOpen` (one circuit attached,
+- [x] `RaffleSessionExpiryTests.ATabThatLeftTheHostScreenNoLongerHoldsItOpen` (one circuit attached,
       then `HostDetached` as the tab goes home while its connection stays up: ended at 30:00 plus one
       tick) — BR-05, A8.
-- [ ] `RaffleSessionExpiryTests.AClosedCircuitIsDroppedAndAReconnectAfterDetachDoesNotReattach` — A8.
-- [ ] `RaffleSessionExpiryTests.ANewSessionStartsAbsent` (created, never attached: ends 30 minutes
+- [x] `RaffleSessionExpiryTests.AClosedCircuitIsDroppedAndAReconnectAfterDetachDoesNotReattach` — A8.
+- [x] `RaffleSessionExpiryTests.ANewSessionStartsAbsent` (created, never attached: ends 30 minutes
       after creation) — A8, data entity hostAbsentSince.
-- [ ] `RaffleSessionConcurrencyTests.EndDuringSubscribeReportsEnded` (end and subscribe from two
+- [x] `RaffleSessionConcurrencyTests.EndDuringSubscribeReportsEnded` (end and subscribe from two
       threads, many iterations: every subscriber either gets a snapshot and then `Ended`, or gets
       `Ended` from `Subscribe`; none is left waiting) — A7.
-- [ ] `RaffleSessionConcurrencyTests.CreateRacingEndLeavesOneConsistentState` (a replace-create and an
+- [x] `RaffleSessionConcurrencyTests.CreateRacingEndLeavesOneConsistentState` (a replace-create and an
       end of the same session from two threads: afterwards the browser hosts at most one live session,
       both maps agree, and exactly the events for what happened were recorded) — A1, BR-04.
-- [ ] `RaffleSessionConcurrencyTests.ExpiryRacingReattachKeepsOrEndsConsistently` (at 30:00 an expiry
+- [x] `RaffleSessionConcurrencyTests.ExpiryRacingReattachKeepsOrEndsConsistently` (at 30:00 an expiry
       sweep and a host attach race: either the session is live with the tab attached and no AE-03, or it
       ended with one AE-03 and the attach was refused; never ended with a tab attached) — A1, A8.
-- [ ] `RaffleSessionConcurrencyTests.StaleSnapshotsAreIgnoredByVersion` (a subscriber handed versions
-      3 then 2 renders 3 only; nothing after `Ended`) — A7.
-- [ ] `RaffleSessionServiceTests.NoPerBrowserBookkeepingRemainsAfterASessionEnds` (after host end,
+- [x] `RaffleSessionConcurrencyTests.StaleSnapshotsAreIgnoredByVersion` (`SnapshotSequencer` handed
+      versions 3 then 2 accepts 3 only; nothing after `Ended`) — A7, M1.
+- [x] `RaffleSessionServiceTests.NoPerBrowserBookkeepingRemainsAfterASessionEnds` (after host end,
       replace and expiry: the host-hash index and the session map are empty for that browser, and the
       store holds no other per-browser object) — A1, BR-06.
-- [ ] `RaffleSessionExpiryTests.TheLimitFollowsConfiguration` (5 and 720 minutes) — CFG-01.
-- [ ] `RaffleSessionExpiryTests.AcrossTheFallBackHourTheLimitIsStill30Minutes` (America/Chicago,
+- [x] `RaffleSessionExpiryTests.TheLimitFollowsConfiguration` (5 and 720 minutes) — CFG-01.
+- [x] `RaffleSessionExpiryTests.AcrossTheFallBackHourTheLimitIsStill30Minutes` (America/Chicago,
       2026-11-01, PR-TEST-04) — BR-05.
-- [ ] `RaffleSessionServiceTests.AC_03_17_19_UnknownOrMalformedIdsAreNotFound` (never existed, ended, 13
+- [x] `RaffleSessionServiceTests.AC_03_17_19_UnknownOrMalformedIdsAreNotFound` (never existed, ended, 13
       characters, a slash, empty) — AC-03-17, AC-03-19, BR-07.
-- [ ] `SessionIdsTests.AC_03_20_IdsAreDistinctAndFromTheAlphabet` (10,000 ids: distinct, 12 characters,
+- [x] `SessionIdsTests.AC_03_20_IdsAreDistinctAndFromTheAlphabet` (10,000 ids: distinct, 12 characters,
       base62 only) — AC-03-20, BR-07.
-- [ ] `RaffleSessionServiceTests.AC_03_21_AnEndedSessionLeavesNothingInTheStore` (both maps empty, `Find`
+- [x] `RaffleSessionServiceTests.AC_03_21_AnEndedSessionLeavesNothingInTheStore` (both maps empty, `Find`
       null, a held snapshot not updated) — AC-03-21, BR-06.
-- [ ] `RaffleSessionServiceTests.CAP_03_BR_11_The501stEntrantIsRefused` (500 accepted, the 501st refused,
+- [x] `RaffleSessionServiceTests.CAP_03_BR_11_The501stEntrantIsRefused` (500 accepted, the 501st refused,
       count 500) — BR-11, CFG-02.
-- [ ] `RaffleSessionOptionsTests.RangesAreEnforcedAtStartup` (4, 5, 720, 721 minutes; 9, 10, 2000, 2001
+- [x] `RaffleSessionOptionsTests.RangesAreEnforcedAtStartup` (4, 5, 720, 721 minutes; 9, 10, 2000, 2001
       entrants; 19, 20, 200, 201 characters) — CFG-01 to 03.
-- [ ] `SessionActivityTests.AC_03_24_EachLifecycleEventIsRecordedOnceWithoutNames` (a fake recorder over
+- [x] `SessionActivityTests.AC_03_24_EachLifecycleEventIsRecordedOnceWithoutNames` (a fake recorder over
       create, host end, expire and replace; exact properties; no session name, entrant name or credential
       in any value; a refused create and a refused end record nothing) — AC-03-24, CAP-03-DEC-14.
-- [ ] `UserActivityEmissionTests.TheRealEmitterWritesEachPropertyAndTheTraceId` (the real logging scope,
+- [x] `UserActivityEmissionTests.TheRealEmitterWritesEachPropertyAndTheTraceId` (the real logging scope,
       PR-TEST-16) and `DisabledEmitsNothing` (NF-ACT-07).
-- [ ] `JoinLinkQrCodeTests.AC_03_01_TheQrCodeEncodesTheJoinLink` (takes the data URI from
+- [x] `JoinLinkQrCodeTests.AC_03_01_TheQrCodeEncodesTheJoinLink` (takes the data URI from
       `CreatePngDataUri`, base64-decodes the PNG, decodes its pixels with StbImageSharp and reads the
       code with ZXing.Net; equals `https://www.picka.name/join/k7Qm2xVt9LpR`) — AC-03-01.
-- [ ] `AppOptionsTests.BaseUrlIsValidated` (relative, `http` outside Development and empty are refused;
-      a trailing slash is trimmed) — A6.
+- [x] `AppOptionsTests.BaseUrlIsValidated_Refused` and `BaseUrlIsValidated_AcceptedAndTrimmed`
+      (relative, `ftp`, `http` outside Development and empty are refused with the exact message; a
+      trailing slash is trimmed) — A6, m7.
+- [x] `RaffleSessionServiceTests.AChangeSendsEverySubscriberAHigherVersion` (an entrant added and a
+      connected flag changed each reach both host tabs with version 2, then 3; an ended-only
+      subscription hears neither) and `AddingAnEntrantToAnEndedOrUnknownSessionIsRefused` — A7, m9.
+- [x] `RaffleSessionServiceTests.SubscribeEndedHearsOnlyTheEnd`, `ADisposedSubscriptionHearsNothing`,
+      `AFailingSubscriberDoesNotStopTheOthers`, `TheNameLimitMessageNamesTheConfiguredLength`,
+      `TheEntrantLimitFollowsConfiguration`, `AC_03_17_AnEndedIdIsNotFound` — A7, m10, CFG-02, CFG-03,
+      BR-07.
+- [x] `RaffleSessionExpiryTests.ExpireNowEndsItAsExpired` (m2) and
+      `AttachingToAnotherSessionLeavesTheFirst` (m3).
+- [x] `SessionExpiryServiceTests.TheTimerSweepsEvery15Seconds` (the hosted service on a
+      `FakeTimeProvider`: no end at 29:45, ended by the 30:00 tick, awaited through the sweep signal)
+      and `AFailingSweepIsLoggedAndTheNextTickRunsAnyway` (an error logged, the next tick runs) —
+      A9, m4, m5.
+- [x] `RaffleSessionOptionsTests.DefaultsAreTheSpecsValues` (30, 500, 60) — CFG-01 to 03.
+- [x] `SessionIdsTests.IsWellFormedAcceptsOnly12AlphabetCharacters`,
+      `AC_03_20_TwoSessionsInARowHaveDifferentLinks`, `TheCredentialIsKeptAsItsSha256` (the FIPS
+      180-2 vector for "abc") — BR-07, AC-03-20, PR-SEC-10.
+- [x] `UserActivityEmissionTests.AFailureToEmitIsLoggedAndNeverThrown` (NF-ACT-06) and
+      `ServiceDefaultsTracesTheCoreSource` (A14, m12).
+- [x] `SessionTestEndpointsTests` (`Web/`, in process): `EntrantsExpireCountAndResetDriveTheStore`
+      and `TheAppRefusesToStartWithoutABaseUrl` — m2, PR-TEST-14, A6.
 
 **Integration tests:**
-- [ ] None: nothing depends on SQL Server.
+- [x] None: nothing depends on SQL Server.
 
 **End-to-end tests:**
-- [ ] None: no screen reaches the engine yet (PR-TEST-09, the change has no surface).
+- [x] None: no screen reaches the engine yet (PR-TEST-09, the change has no surface).
 
 **Users see:** nothing. **Verify:** `/api/test/sessions/count` answers 0 on a fresh local stack.
 
@@ -931,13 +1006,41 @@ No blocking issues. The minor items, resolved as decisions (plan only, no spec c
 - Phase 1's Verify drops `azure-bootstrap.sh --plan` (it needs `az login`); `bash -n` and
   `az bicep build` stand in.
 
+### Pre-build review Phase 2 (2026-12-22)
+
+One major and twelve minor items, resolved as decisions (plan only, no spec change):
+
+- **M1** A Core `SnapshotSequencer` holds the version rule (`Accept(snapshot)`, `AcceptEnded()`); Phase 3's
+  host screen and `EntrantPlaceholder` use it, and `StaleSnapshotsAreIgnoredByVersion` tests it (A7).
+- **m1** QRCoder 1.10.0 brings `System.Drawing.Common` (8.0.34, MIT) in transitively; `PngByteQRCode`
+  never loads it. A12 reworded; the vulnerable-package scan is clean.
+- **m2** `ExpireNow(sessionId)` ends a session as Expired and emits AE-03, behind
+  `POST /api/test/sessions/{id}/expire` (Development only).
+- **m3** The presence API is stated in A8: the circuit handler passes the circuit id, the store keeps a
+  circuit-to-session index under the same lock and clears it when a session ends, and `HostAttached`
+  returns `SessionEnded` for an ended session.
+- **m4** The expiry service catches and logs each tick's exception and keeps running; tested.
+- **m5** Timing tests call `ExpireAbsentSessions()` directly on `FakeTimeProvider`; one test drives the
+  hosted service and awaits its sweep signal.
+- **m6** `IActivityRecorder` wraps the static `UserActivity` emitter and reads `UserActivity:Enabled`
+  through options; the real-emitter test registers an `ActivityListener`; service tests use a fake.
+- **m7** `App:BaseUrl`'s trailing slash is trimmed in a `PostConfigure` step; validation only validates.
+- **m8** Options bind with `AddOptions<T>().BindConfiguration(...)`, so `AddCoreServices` keeps its
+  signature (A15).
+- **m9** Tests added: a change reaches every subscriber with a higher version; adding an entrant to an
+  ended or unknown session is refused.
+- **m10** `SubscribeEnded` gives entrant phones the end only (A7).
+- **m11** Entrants carry a device credential hash and `DisconnectedSince`; wins record their pool round;
+  the snapshot has room for the reveal. No CAP-04 or CAP-05 rule is implemented (A16).
+- **m12** Core's `ActivitySource` is added at `src/PickAName.ServiceDefaults/Extensions.cs:80`.
+
 ## Code map
 
 | Area | Files |
 |---|---|
 | Startup and middleware | `src/PickAName.UI/Program.cs` (Key Vault `:18-24`, machine paths `:150-163`, components `:170`); Phase 3 `src/PickAName.UI/Security/CanonicalHostMiddleware.cs` |
 | Local stack | `src/PickAName.AppHost/Program.cs` (UI `:57-72`, base URL `:69`) |
-| Telemetry, health, version | `src/PickAName.ServiceDefaults/Extensions.cs` (health `:33-61`, tracing sources `:79`) |
+| Telemetry, health, version | `src/PickAName.ServiceDefaults/Extensions.cs` (health `:33-61`, tracing sources `:80`) |
 | Activity events | `src/PickAName.Core/Telemetry/UserActivity.cs:35`; from Phase 2 `src/PickAName.Core/Sessions/SessionActivity.cs` |
 | Session engine (Phase 2) | `src/PickAName.Core/Sessions/` |
 | Host credential and presence (Phase 3) | `src/PickAName.UI/Security/HostBrowserMiddleware.cs`, `HostBrowser.cs`, `HostPresenceCircuitHandler.cs` |
