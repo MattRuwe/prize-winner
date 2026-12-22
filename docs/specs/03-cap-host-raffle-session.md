@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | Status | ✓ Specified — 2026-12-21 |
-| Last Updated | 2026-12-21 |
+| Last Updated | 2026-12-22 |
 | Implementation Plan | [host-raffle-session-implementation.md](../plans/host-raffle-session-implementation.md) |
 
 [← Back to Overview](00-specification-overview.md)
@@ -49,10 +49,12 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 
 **CAP-03-IF-03: Host screen state**
 - **Direction:** Inbound from CAP-04 and CAP-05
-- **Trigger:** An entrant joins, leaves or reconnects; a winner is drawn.
-- **Data Passed:** Entrant (names, connected state), Win
+- **Trigger:** An entrant enters, disconnects, reconnects or is removed (CAP-04); a draw starts or lands, a shown winner is removed, or the pool-reset notice appears or clears (CAP-05).
+- **Data Passed:** Entrant (names, connected state), Win, the draw's reveal state and the pool-reset
+  notice (CAP-05)
 - **Expected Behavior:** Every open host tab updates the entrant count and the name starfield within
-  2 seconds (CAP-03-BR-09).
+  2 seconds (CAP-03-BR-09), and shows the same reveal, winner overlay and pool-reset notice
+  (CAP-05-BR-05, CAP-05-BR-07).
 
 ## Use Cases
 
@@ -165,7 +167,7 @@ nothing about it is kept afterward. This is the anchor every other capability ha
   - 4.exc.1.1 System shows CAP-03-WARN-05 and the session stays live; the host retries once
     reconnected. If the host never reconnects, CAP-03-UC-04 ends it.
 
-**Emits:** `CAP-03-AE-02 RaffleSessionEnded` (Delete) — sessionId, entrantCount, winCount, endReason
+**Emits:** `CAP-03-AE-02 RaffleSessionEnded` (Delete) — sessionId, entrantCount, winCount (wins whose reveal landed), endReason
 
 **Postconditions:**
 - The session no longer exists; its join link shows the ended message.
@@ -181,7 +183,7 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 1. System ends the session as in CAP-03-UC-03 steps 4–5.
 2. If the host browser comes back later, it sees CAP-03-UC-02 alternative 2.alt.1.
 
-**Emits:** `CAP-03-AE-03 RaffleSessionExpired` (SessionLifecycle) — sessionId, entrantCount, winCount
+**Emits:** `CAP-03-AE-03 RaffleSessionExpired` (SessionLifecycle) — sessionId, entrantCount, winCount (wins whose reveal landed)
 
 **Postconditions:**
 - The session no longer exists.
@@ -192,7 +194,7 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 |------|-------------|---------------|--------------|------------|------------------|
 | Home | Title "Pick-a-Name", the line "Easily enroll and select winners during your events!" and **Let's Get Started**. With a previous session ended: CAP-03-WARN-04 above the button | None (static) | n/a | None | **Let's Get Started**; when this browser hosts a live session, CAP-03-WARN-03 with **Return to my session** / **End it and start a new one** in place of **Let's Get Started** |
 | Create session | Name empty; **Keep entrants who disconnect** on | **Create Session** shows it is working and can't be pressed twice | n/a | None | Inline length error (CAP-03-WARN-01) |
-| Host screen | Session name (if any) above the QR code, join link, and "No one has joined yet. Scan the QR code to enter." with entrant count 0 | "Connecting…" until the live session is shown | Starfield: no order | None; all names (up to 500) appear in the starfield | **End session** (confirmed); the draw button and winner overlay belong to CAP-05; layout as the current site: QR panel over an animated starfield of entrant names. Connection lost: CAP-03-WARN-05 over the page; when reconnecting gives up, CAP-03-WARN-05 with **Reload** |
+| Host screen | Session name (if any) above the QR code, join link, and "No one has joined yet. Scan the QR code to enter." with entrant count 0 | "Connecting…" until the live session is shown | Starfield: no order | None; all names (up to 500) appear in the starfield | **End session** (confirmed); **Show Winner**, the reveal, the winner overlay "🏆 <name> 🏆" and the pool-reset notice (CAP-05-WARN-01) are CAP-05's (CAP-05-UC-01, CAP-05-BR-05 to BR-07) and show identically in every host tab; layout as the current site: QR panel over an animated starfield of entrant names. Connection lost: CAP-03-WARN-05 over the page; when reconnecting gives up, CAP-03-WARN-05 with **Reload** |
 
 ## Data Entities
 
@@ -303,7 +305,7 @@ link behaves as an unknown link.
 | CAP-03-BR-08 | AC-03-10, AC-03-11 |
 | CAP-03-BR-09 | AC-03-07 |
 | CAP-03-BR-10 | AC-03-18 |
-| CAP-03-BR-11 | Acceptance criteria in CAP-04 (entry refused when full) |
+| CAP-03-BR-11 | AC-04-15, AC-04-16 (in CAP-04: entry refused when full) |
 | CAP-03-BR-12 | AC-03-08 |
 
 **Use Case Flow → Acceptance Criteria:**

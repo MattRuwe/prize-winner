@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Last Updated | 2026-12-21: rows that assume accounts or stored records removed; NF-SEC-11 and NF-DR-01 exceptions (CAP-03 plan). Other rows are still template defaults |
+| Last Updated | 2026-12-22: NF-SEC-11 exception extended to Join Session (CAP-04-DEC-16). 2026-12-21: rows that assume accounts or stored records removed; NF-SEC-11 and NF-DR-01 exceptions (CAP-03 plan). Other rows are still template defaults |
 
 [<- Back to Overview](00-specification-overview.md)
 
@@ -27,7 +27,7 @@ method (see *Inherited Cross-Cutting Requirements: Activity Telemetry* in
 [`../process/requirements-gathering.md`](../process/requirements-gathering.md)). It is not restated
 here.
 
-**Project overrides (2026-12-21, CAP-03-DEC-14):** NF-ACT-01 to 03, 06 and 07 apply to Pick-a-Name's anonymous actions as CAP-03 specifies them: its activity events (CAP-03-AE-01 to AE-03) carry no actor identity and are emitted on success only; a refused or failed action emits no event, because with no actor it tells support nothing worth its cost. NF-ACT-04, NF-ACT-05 and NF-ACT-08 do not apply: there are no accounts, no sign-in and no admin-on-behalf actions (overview, Known Constraints).
+**Project overrides (2026-12-21, CAP-03-DEC-14; CAP-04-DEC-13 and CAP-05-DEC-14):** NF-ACT-01 to 03, 06 and 07 apply to Pick-a-Name's anonymous actions as CAP-03, CAP-04 and CAP-05 specify them: their activity events (CAP-03-AE-01 to AE-03, CAP-04-AE-01, CAP-05-AE-01) carry no actor identity and are emitted on success only; a refused or failed action emits no event, because with no actor it tells support nothing worth its cost. NF-ACT-04, NF-ACT-05 and NF-ACT-08 do not apply: there are no accounts, no sign-in and no admin-on-behalf actions (overview, Known Constraints).
 
 **ID format:** `NF-{AREA}-{NN}`. IDs are permanent: a removed requirement keeps its row, marked
 "Removed" with the reason.
@@ -48,7 +48,7 @@ here.
 | NF-SEC-08 | **Removed 2026-12-21 (no accounts; overview Known Constraints).** Sign-in refusals MUST be indistinguishable: an unknown email, a wrong password, a deactivated account and a locked account MUST produce the same message and leave no session behind | Must Have | Authentication capabilities | GIVEN each of those four cases, WHEN the person attempts to sign in, THEN the visible response is identical and no session is created |
 | NF-SEC-09 | **Removed 2026-12-21 (no accounts; overview Known Constraints).** An account MUST be locked for a configurable period after a configurable number of consecutive failed sign-in attempts [ASSUMPTION: 5 attempts, 15 minutes — confirm with stakeholder] | Must Have | Authentication capabilities | GIVEN an account with the configured number of consecutive failures, WHEN the correct password is entered within the lockout period, THEN sign-in is refused with the standard refusal |
 | NF-SEC-10 | Text that a person typed MUST be displayed as text, never interpreted as markup or script, on every screen including administrators' | Must Have | All | GIVEN a stored value containing markup or script, WHEN any screen displays it, THEN the characters appear literally and nothing executes |
-| NF-SEC-11 | **Exception 2026-12-21:** Create Session (CAP-03-UC-01) has no human check and no rate limit (CAP-03-DEC-10). Every public (unauthenticated) submission MUST pass a human-verification check and MUST be rate-limited per source; a failed check or exceeded limit MUST create no record | Must Have | Public-facing capabilities | GIVEN a public submission with no valid verification or over the rate limit, WHEN it arrives, THEN the system rejects it and creates no record |
+| NF-SEC-11 | **Exception 2026-12-21, extended 2026-12-22:** Create Session (CAP-03-UC-01) and Join Session (CAP-04-UC-01) have no human check and no rate limit (CAP-03-DEC-10, CAP-04-DEC-16). Every public (unauthenticated) submission MUST pass a human-verification check and MUST be rate-limited per source; a failed check or exceeded limit MUST create no record | Must Have | Public-facing capabilities | GIVEN a public submission with no valid verification or over the rate limit, WHEN it arrives, THEN the system rejects it and creates no record |
 | NF-SEC-12 | If the system takes payments, payment card data MUST be handled only by the external payment processor; the system MUST store only the processor's reference | Must Have | Payment capabilities | GIVEN a person paying by card, WHEN the payment is submitted, THEN the card number never reaches the system and only a processor reference is stored |
 
 ---

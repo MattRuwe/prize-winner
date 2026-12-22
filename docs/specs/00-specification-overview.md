@@ -8,9 +8,9 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.4.0 |
-| Last Updated | 2026-12-21 |
-| Status | In Progress: CAP-03 specified; CAP-04 to CAP-06 not started |
+| Version | 1.5.3 |
+| Last Updated | 2026-12-22 |
+| Status | In Progress: CAP-03 to CAP-05 specified; CAP-06 not started (not in the first release) |
 
 ---
 
@@ -35,6 +35,8 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 | Payments, paid tiers, advertising | Free public site (2026-12-21) | Permanently excluded |
 | Named prizes per draw | Draws stay one winner per press, as today (2026-12-21) | Deferred |
 | Showing a running winners list, or telling every entrant who won | Screens stay as today (2026-12-21) | Deferred |
+| Entrants withdrawing from a drawing or changing their name | Keeps the phone screen as simple as today; a winner's name can't change mid-draw (CAP-04-DEC-07, 2026-12-21) | Permanently excluded |
+| Filtering offensive words out of entrant names | Small in-person events; a filter blocks real names and is easy to dodge (CAP-04-DEC-03, 2026-12-21) | Permanently excluded |
 
 ---
 
@@ -73,10 +75,10 @@ CAP-01 and CAP-02 referred to.
 |----|-----------|----------|--------|--------------|------|
 | CAP-01 | User Identity & Authentication | — | ⊘ Shelved | None | [spec](01-cap-user-identity-authentication.md) — template foundation; no accounts in this product. Its code is still present and is removed by the first plan |
 | CAP-02 | Permission-Based Authorization | — | ⊘ Shelved | CAP-01 | [spec](02-cap-permission-based-authorization.md) — as CAP-01 |
-| CAP-03 | Host a Raffle Session | Must Have | ✓ Specified | None | [spec](03-cap-host-raffle-session.md) |
-| CAP-04 | Enter a Raffle | Must Have | ○ Not Started | CAP-03 | Join by QR/link with a name unique in the session; one entry per device, reclaimed on reconnect; disconnected entrants stay or drop per the session's setting; entrant sees their name and whether they won |
-| CAP-05 | Draw Winners | Must Have | ○ Not Started | CAP-03, CAP-04 | One winner per draw, previous winners skipped until everyone has won, then the pool resets; starfield-of-names reveal with trophy overlay; winner's phone says they won |
-| CAP-06 | Manage Entrants | Could Have | ○ Not Started | CAP-03, CAP-04, CAP-05 | Candidates, none chosen yet: remove an entrant, entrant list with connection/winner status, lock entries, void last winner and redraw [NOT YET SPECIFIED: which are wanted] |
+| CAP-03 | Host a Raffle Session | Must Have | ✓ Specified | None | [spec](03-cap-host-raffle-session.md) — amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
+| CAP-04 | Enter a Raffle | Must Have | ✓ Specified | CAP-03 | [spec](04-cap-enter-raffle.md) — join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
+| CAP-05 | Draw Winners | Must Have | ✓ Specified | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
+| CAP-06 | Manage Entrants | Could Have | ○ Not Started | CAP-03, CAP-04, CAP-05 | Not in the first release (2026-12-21; CAP-04-DEC-15). Candidates, none chosen yet: remove an entrant, entrant list with connection/winner status, lock entries, void last winner and redraw [NOT YET SPECIFIED: which are wanted] |
 
 New capabilities take the next unused number. A number is never reused, even when a capability is
 dropped.
@@ -90,7 +92,7 @@ dropped.
 - CAP-03 (no dependencies)
 - CAP-04 → CAP-03
 - CAP-05 → CAP-03, CAP-04
-- CAP-06 → CAP-03, CAP-04, CAP-05
+- CAP-06 → CAP-03, CAP-04, CAP-05 (not in the first release)
 
 ---
 
@@ -99,14 +101,17 @@ dropped.
 | Entity | Owning Capability | Shared With | Description |
 |--------|-------------------|-------------|-------------|
 | RaffleSession | CAP-03 | CAP-04, CAP-05, CAP-06 | A live drawing: optional name, the keep-disconnected setting, its join link, and the host browser that controls it. Exists only while live |
-| Entrant | CAP-04 | CAP-05, CAP-06 | A name entered into one session from one device, with its connected/disconnected state |
-| Win | CAP-05 | CAP-04, CAP-06 | An entrant drawn as a winner in the current pool round |
+| Entrant | CAP-04 | CAP-03, CAP-05, CAP-06 | A name entered into one session from one device: entrantId, name (1–30 characters, unique in the session ignoring case), deviceEntryKey (lets only that device return to the entry), state (Connected, Disconnected, Removed), disconnectedSince, joinedAt. Removed entrants are discarded at once |
+| Win | CAP-05 | CAP-03, CAP-04, CAP-06 | One draw's result: winId, entrantId, roundNumber, drawNumber, drawnAt, revealLandsAt. Kept across rounds until the session ends; discarded when its entrant is removed. CAP-05 also adds currentRound, drawState (Ready, Revealing) and shownWin to RaffleSession |
 
 **Entity Relationships:**
 ```
 RaffleSession has-many Entrant
 RaffleSession has-many Win
+Entrant belongs-to RaffleSession
+Entrant has-many Win
 Win belongs-to Entrant
+Win belongs-to RaffleSession
 ```
 
 (The shelved CAP-01/CAP-02 entities UserAccount, Role and Permission are not part of the product.)
@@ -119,7 +124,9 @@ Win belongs-to Entrant
 |---------|------|----|---------|-------------|
 | CAP-03-IF-01 | CAP-03 | CAP-04 | Session created | RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink) |
 | CAP-03-IF-02 | CAP-03 | CAP-04, CAP-05, CAP-06 | Session ended (host, replaced, expired, restart) | RaffleSession (sessionId, endReason) |
-| CAP-03-IF-03 | CAP-04, CAP-05 | CAP-03 | Entrant joins/leaves/reconnects; winner drawn | Entrant, Win |
+| CAP-03-IF-03 | CAP-04, CAP-05 | CAP-03 | Entrant enters, disconnects, reconnects or is removed; a draw starts or lands; a shown winner is removed; the pool-reset notice appears or clears | Entrant (name, state), Win, reveal state, pool-reset notice |
+| CAP-04-IF-01 | CAP-04 | CAP-05 | Entrant enters or is removed | Entrant (entrantId, name, state); a removal discards the entrant's wins |
+| CAP-05-IF-01 | CAP-05 | CAP-04 | A draw's reveal lands | Win (entrantId); the winner's phone shows "You are the winner!" for the rest of the session |
 
 ---
 
@@ -141,11 +148,19 @@ Win belongs-to Entrant
 | Session | One live raffle, created by a host; ends when the host ends it, when the same browser replaces it with a new one, after 30 minutes with no host tab connected, or when the service restarts |
 | Host screen | The creating browser's view: QR code, join link, draw button and the name starfield |
 | Entrant | A person entered in a session under a name, from one device |
-| Draw | One press of the host's draw button, picking one winner from the eligible entrants |
-| Pool round | The entrants still eligible to win; previous winners leave it until everyone has won, then it resets |
+| Draw | One press of the host's **Show Winner** button, picking one winner uniformly at random from the eligible entrants (CAP-05) |
+| Eligible entrant | A current entrant, connected or disconnected, with no win in the current pool round |
+| Current entrant | An entrant of a live session who has not been removed, whatever their connection state |
+| Pool round | A numbered stretch of draws in which each entrant can win at most once; when every current entrant has won, the next draw starts a new round in which everyone is eligible again |
+| Pool-reset notice | The host-screen message "Everyone has won once. The next draw includes everyone again." shown before the draw that starts a new round (CAP-05-WARN-01) |
+| Reveal | The few seconds (default 3) after a draw in which names cycle in the starfield before the winner lands; Show Winner is disabled meanwhile |
+| Winner overlay | "🏆 <name> 🏆" over the host screen, from the moment a reveal lands until the next draw starts |
+| Entry form | What a phone opening a join link sees before it has entered: the session name, a name field and Join Session |
+| Entered view | What an entered phone sees: the session name, "You've been entered with the name:", the name, and "You are the winner!" once it has won |
+| Removed entrant | An entrant dropped after CAP-04-CFG-01 (default 2 minutes) disconnected, in a session that doesn't keep disconnected entrants; their name, place and wins are freed, and their phone may enter again |
 | Host browser | The browser that created a session; any of its tabs shows the host screen at the session's join link, and its home page shows CAP-03-WARN-03 instead |
 | Host absence | The time since the last host tab disconnected; at 30 minutes the session ends |
-| Disconnected entrant | An entrant whose device is not currently connected; kept or dropped per the session's setting |
+| Disconnected entrant | An entrant whose device is not currently connected; kept (the default) or removed after 2 minutes per the session's setting; a kept one stays eligible |
 | Permission | The right to reach one function; granted to roles, never to a person directly |
 | Role | A named set of permissions; a user holds one or more |
 
@@ -155,7 +170,7 @@ Win belongs-to Entrant
 
 | ID | Question | Raised | Blocks |
 |----|----------|--------|--------|
-| CAP-06-OQ-01 | Which host entrant controls are wanted (remove, list, lock, void/redraw)? | 2026-12-21, discovery | CAP-06 spec |
+| CAP-06-OQ-01 | Which host entrant controls are wanted (remove, list, lock, void/redraw)? | 2026-12-21, discovery | CAP-06 spec (not in the first release) |
 
 ---
 
@@ -163,6 +178,10 @@ Win belongs-to Entrant
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.5.3 | 2026-12-22 | CAP-04/CAP-05 plan review round 2: CAP-05-DEC-16 (default pending stakeholder confirmation: Show Winner stays disabled 2 seconds after each landing), CAP-05-CFG-02, CAP-05-BR-13, AC-05-29; AC-05-28 (removing an earlier winner leaves the overlay) with traceability fixed; CAP-04 records its amendments to CAP-03; cross-cutting NF-ACT override names CAP-04-DEC-13 and CAP-05-DEC-14 |
+| 1.5.2 | 2026-12-22 | CAP-04/CAP-05 plan review round 1: CAP-04-DEC-16 (stakeholder: no human check or rate limit on Join Session; NF-SEC-11 exception extended in cross-cutting concerns); CAP-04-CALC-01 ignores invisible formatting characters and folds case fully (ß = ss); CAP-03-IF-03 trigger lists what CAP-04 and CAP-05 send; CAP-03 AE-02/AE-03 winCount counts landed wins |
+| 1.5.1 | 2026-12-21 | CAP-04 and CAP-05 plan written: both specs link it; AC-05-03 uses 30,000 draws (9,500–10,500 each) so a fair draw doesn't fail it by chance; CAP-04 Entrant Connected/Disconnected counts every tab of the device showing the entered view |
+| 1.5.0 | 2026-12-21 | CAP-04 Enter a Raffle and CAP-05 Draw Winners specified: names 1–30 characters unique ignoring case, one entry per device returned to on reconnect, 2-minute removal (CAP-04-CFG-01) when the session doesn't keep disconnected entrants, no withdraw or rename; one winner per draw with the old skip-until-everyone-won pool and a pool-reset notice, 3-second suspense reveal (CAP-05-CFG-01), winners keep their phone message all session. CAP-03 amended (host screen draw controls, CAP-03-IF-03). CAP-06 not in the first release. Information model, interaction map, glossary and scope exclusions updated |
 | 1.4.0 | 2026-12-21 | CAP-03 review round 2: CAP-03-UC-01 5.alt.1 (Create while already hosting) with AC-03-26; names counted in user-perceived characters with AC-03-27; AC-03-24 reworded for replace; hostAbsentSince set at creation; reconnect-gave-up Reload with CAP-03-WARN-05; IF-02 trigger cites UC-01 2.alt.1.3; glossary "Session" lists every way a session ends |
 | 1.3.0 | 2026-12-21 | CAP-03 plan and review round 1: stakeholder answers CAP-03-DEC-10 (no abuse protection on Create Session, NF-SEC-11 exception), DEC-11 (home shows CAP-03-WARN-03 to a hosting browser), DEC-12 (replace ends the old session only at Create), DEC-13 (no third-party analytics), DEC-14 (activity events success-only, NF-ACT-04/05/08 overrides); AC-03-25 added; cross-cutting rows that assume accounts or stored records removed; CAP-01 and CAP-02 spec files marked Shelved |
 | 1.2.0 | 2026-12-21 | CAP-03 Host a Raffle Session specified; session size settled at 500 entrants; restarts end live sessions |
