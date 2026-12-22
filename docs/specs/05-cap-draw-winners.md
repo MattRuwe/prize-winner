@@ -71,7 +71,7 @@ watch.
 **Triggering Persona:** P-01 Host
 
 **Preconditions:**
-- The session is live and this browser is its host (CAP-03-BR-03), showing the host screen.
+- The session is live and this browser is its host (CAP-03-BR-03), showing the host screen in the standard view (CAP-03-BR-14; the draw engine refuses a draw while the session is in the enlarged QR view).
 - The session has at least one entrant, and no reveal is playing.
 
 **Primary Flow:**
@@ -178,7 +178,7 @@ watch.
 
 | View | Empty State | Loading State | Default Sort | Pagination | Key Interactions |
 |------|-------------|---------------|--------------|------------|------------------|
-| Host screen, draw controls (within CAP-03's host screen) | With no entrants, **Show Winner** is disabled; no overlay before the first draw | **Show Winner** disabled while a draw is being made, while the reveal plays, and for CAP-05-CFG-02 (default 2 seconds) after it lands | Starfield: no order | None | **Show Winner** (no confirmation); reveal of CAP-05-CFG-01 seconds; then the winner highlighted in the starfield and the overlay "🏆 <name> 🏆" until the next draw; CAP-05-WARN-01 near **Show Winner** when everyone has won; CAP-03-WARN-05 when the connection is down. Every host tab shows the same thing |
+| Host screen, draw controls (within CAP-03's host screen; standard view only, none of this shows in the enlarged QR view, CAP-03-BR-14) | With no entrants, **Show Winner** is disabled; no overlay before the first draw | **Show Winner** disabled while a draw is being made, while the reveal plays, and for CAP-05-CFG-02 (default 2 seconds) after it lands | Starfield: no order | None | **Show Winner** (no confirmation); reveal of CAP-05-CFG-01 seconds; then the winner highlighted in the starfield and the overlay "🏆 <name> 🏆" until the next draw; CAP-05-WARN-01 near **Show Winner** when everyone has won; CAP-03-WARN-05 when the connection is down. Every host tab shows the same thing |
 | Entered view (phone, CAP-04) | No winner line until the entrant wins | As CAP-04 | n/a | None | "You are the winner!" below the name once the entrant has won, for the rest of the session. Phones of entrants who haven't won show no change during or after a draw |
 
 ## Calculation Logic
@@ -266,9 +266,9 @@ Relied on, not changed: entrantId, name, state.
 | CAP-05-BR-02 | Every current entrant, connected or disconnected, MUST be eligible unless they already have a Win in the current round (CAP-05-CALC-01). The host MUST never be eligible | Calculation | CAP-05-UC-01 step 2 |
 | CAP-05-BR-03 | Each draw MUST pick exactly one winner, each eligible entrant with equal probability, from a source neither the host nor any entrant can predict or influence (CAP-05-CALC-01 step 4) | Calculation | CAP-05-UC-01 step 3 |
 | CAP-05-BR-04 | IF every current entrant has a Win in the current round (CAP-05-CALC-02) THEN the next draw MUST start a new round in which every current entrant is eligible again. Wins from earlier rounds MUST be kept until the session ends (for CAP-05-BR-09) | Sequencing | CAP-05-UC-01 2.alt.1 |
-| CAP-05-BR-05 | WHILE CAP-05-CALC-02 is true and no reveal is playing, every host tab MUST show CAP-05-WARN-01. It MUST clear when the next draw starts or when it stops being true (a new entrant) | Notification | CAP-05-UC-01 step 7 and 2.alt.1.1; CAP-05-UC-03 step 3 |
-| CAP-05-BR-06 | **Show Winner** MUST be enabled only when the session has at least one current entrant, drawState is Ready and the post-landing lockout has passed (CAP-05-BR-13). A draw request when there are no entrants, during the lockout, or while a reveal is playing (including simultaneous presses in several host tabs), MUST change nothing, so one reveal yields one Win | Constraint | CAP-05-UC-01 1.exc.1, 1.exc.2, 2.exc.1 |
-| CAP-05-BR-07 | The reveal MUST last CAP-05-CFG-01 (default 3 seconds) from the press, cycling through entrants' names in the starfield without making the winner distinguishable before it lands, and with nothing on screen flashing more than three times a second. It then MUST land: the winner highlighted in the starfield and the overlay "🏆 <name> 🏆" shown until the next draw starts. Every host tab MUST start the reveal within 2 seconds of the press and show the same winner landing; a tab opened during the reveal MUST show its remainder; a tab opened after it MUST show the overlay | Constraint | CAP-05-UC-01 steps 4–6, 9 and 4.alt.1 |
+| CAP-05-BR-05 | WHILE CAP-05-CALC-02 is true and no reveal is playing, every host tab in the standard view (CAP-03-BR-14) MUST show CAP-05-WARN-01. It MUST clear when the next draw starts or when it stops being true (a new entrant) | Notification | CAP-05-UC-01 step 7 and 2.alt.1.1; CAP-05-UC-03 step 3 |
+| CAP-05-BR-06 | **Show Winner** MUST be enabled only when the session has at least one current entrant, drawState is Ready, the post-landing lockout has passed (CAP-05-BR-13) and the session is in the standard view (CAP-03-BR-14). A draw request when there are no entrants, during the lockout, while the session is in the enlarged QR view, or while a reveal is playing (including simultaneous presses in several host tabs), MUST change nothing, so one reveal yields one Win | Constraint | CAP-05-UC-01 1.exc.1, 1.exc.2, 2.exc.1 |
+| CAP-05-BR-07 | The reveal MUST last CAP-05-CFG-01 (default 3 seconds) from the press, cycling through entrants' names in the starfield without making the winner distinguishable before it lands, and with nothing on screen flashing more than three times a second. It then MUST land: the winner highlighted in the starfield and the overlay "🏆 <name> 🏆" shown until the next draw starts (hidden while the host screen is in CAP-03's enlarged QR view, CAP-03-BR-14). Every host tab MUST start the reveal within 2 seconds of the press and show the same winner landing; a tab opened during the reveal MUST show its remainder; a tab opened after it MUST show the overlay | Constraint | CAP-05-UC-01 steps 4–6, 9 and 4.alt.1 |
 | CAP-05-BR-08 | The winner MUST be fixed at the press. Entrants who enter during the reveal, or other entrants removed during it, MUST NOT change the result | Sequencing | CAP-05-UC-01 step 3 |
 | CAP-05-BR-09 | The winner's phone MUST show "You are the winner!" within 2 seconds after the reveal lands, and MUST NOT show it before. IF the phone is disconnected THEN it MUST show it when it next connects. An entrant who has won MUST keep seeing it for the rest of the session, after later draws, new rounds, refreshes and reconnects. Phones of entrants who haven't won MUST show no change | Notification | CAP-05-UC-01 step 8; CAP-05-UC-02 step 2 |
 | CAP-05-BR-10 | IF the session ends during a reveal THEN the end MUST win: the reveal stops without landing, no phone shows a win, and CAP-03's end behavior applies. After a session ends no draw MUST be accepted | Sequencing | CAP-05-UC-01 5.exc.1 |
@@ -328,7 +328,7 @@ Relied on, not changed: entrantId, name, state.
 | CAP-05-BR-03 | AC-05-02, AC-05-03 |
 | CAP-05-BR-04 | AC-05-05, AC-05-27 |
 | CAP-05-BR-05 | AC-05-05, AC-05-06, AC-05-20, AC-05-27 |
-| CAP-05-BR-06 | AC-05-01, AC-05-09, AC-05-10, AC-05-29 |
+| CAP-05-BR-06 | AC-05-01, AC-05-09, AC-05-10, AC-05-29, AC-03-28 |
 | CAP-05-BR-07 | AC-05-08, AC-05-11, AC-05-12, AC-05-13, AC-05-25, AC-05-26 |
 | CAP-05-BR-08 | AC-05-21 |
 | CAP-05-BR-09 | AC-05-07, AC-05-14, AC-05-15 |

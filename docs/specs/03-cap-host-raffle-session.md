@@ -2,8 +2,8 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Implemented — 2026-12-22 |
-| Last Updated | 2026-12-22 |
+| Status | Enhancement specified — 2026-12-22 (CAP-03-UC-05 not yet built; the rest implemented 2026-12-22) |
+| Last Updated | 2026-12-22 (enlarged QR view added: CAP-03-UC-05) |
 | Implementation Plan | [host-raffle-session-implementation.md](../plans/host-raffle-session-implementation.md) |
 
 [← Back to Overview](00-specification-overview.md)
@@ -52,9 +52,10 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 - **Trigger:** An entrant enters, disconnects, reconnects or is removed (CAP-04); a draw starts or lands, a shown winner is removed, or the pool-reset notice appears or clears (CAP-05).
 - **Data Passed:** Entrant (names, connected state), Win, the draw's reveal state and the pool-reset
   notice (CAP-05)
-- **Expected Behavior:** Every open host tab updates the entrant count and the name starfield within
-  2 seconds (CAP-03-BR-09), and shows the same reveal, winner overlay and pool-reset notice
-  (CAP-05-BR-05, CAP-05-BR-07).
+- **Expected Behavior:** Every open host tab updates the entrant count and the name starfield (or,
+  in the enlarged QR view, the name list) within 2 seconds (CAP-03-BR-09), and shows the same
+  reveal, winner overlay and pool-reset notice (CAP-05-BR-05, CAP-05-BR-07; hidden while the QR code
+  is enlarged, CAP-03-BR-14).
 
 ## Use Cases
 
@@ -73,8 +74,8 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 3. Host optionally types a name, optionally switches the setting off, and chooses **Create Session**.
 4. System trims leading and trailing spaces from the name; an empty result means "no name".
 5. System creates a live session with a new join link, records this browser as its host, and shows
-   the host screen in this tab: the session name (if any), the QR code encoding the join link, the
-   join link as text, and the entrant count (0).
+   the host screen in this tab, in the enlarged QR view (CAP-03-UC-05, CAP-03-BR-13): the session
+   name (if any), the QR code encoding the join link, the join link as text, and the entrant count (0).
 
 **Alternative Flows:**
 - **2.alt.1 This browser already hosts a live session:**
@@ -188,13 +189,51 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 **Postconditions:**
 - The session no longer exists.
 
+### CAP-03-UC-05: Enlarge or Shrink the QR Code
+
+**Triggering Persona:** P-01 Host
+
+**Preconditions:**
+- This browser hosts a live session and shows its host screen.
+
+**Primary Flow:**
+1. A new session opens in the enlarged QR view (CAP-03-BR-13): the session name (if any), a QR code
+   as large as fits (CAP-03-BR-14), the join link as text, the entrant count, and the entrants' names as a list, newest first. The starfield, **Show
+   Winner**, the winner overlay and the pool-reset notice are not shown. **End session** and
+   **Shrink QR code** are.
+2. As people enter or are removed, every host tab updates the count and the list within 2 seconds
+   (CAP-03-BR-09). When the list has more names than fit, the oldest names are left off the bottom;
+   the count still counts everyone.
+3. When everyone has joined, the host chooses **Shrink QR code**.
+4. Every host tab shows the standard view within 2 seconds: the QR panel at its standard size over
+   the starfield of names, with **Show Winner** and the rest of CAP-05's draw controls, and
+   **Enlarge QR code**.
+5. If more people arrive later, the host chooses **Enlarge QR code**, and every host tab returns to
+   the enlarged QR view within 2 seconds (as step 1, with the names entered so far). The host
+   continues at step 3.
+
+**Alternative Flows:**
+- **5.alt.1 A reveal is playing:**
+  - 5.alt.1.1 **Enlarge QR code** can't be chosen until the reveal lands (CAP-05-BR-07).
+- **1.alt.1 A host tab opens, refreshes or reconnects:**
+  - 1.alt.1.1 It shows whichever view the session is in now.
+
+**Exception Flows:**
+- **3.exc.1 The service can't be reached when the host chooses Shrink QR code (step 3) or Enlarge QR code (step 5):**
+  - 3.exc.1.1 System shows CAP-03-WARN-05 and no tab changes view; the host retries.
+
+**Emits:** None (CAP-03-DEC-19).
+
+**Postconditions:**
+- Every host tab shows the session's current view. Entrants' phones are unaffected.
+
 ## UI Behavior & Display States
 
 | View | Empty State | Loading State | Default Sort | Pagination | Key Interactions |
 |------|-------------|---------------|--------------|------------|------------------|
 | Home | Title "Pick-a-Name", the line "Easily enroll and select winners during your events!" and **Let's Get Started**. With a previous session ended: CAP-03-WARN-04 above the button | None (static) | n/a | None | **Let's Get Started**; when this browser hosts a live session, CAP-03-WARN-03 with **Return to my session** / **End it and start a new one** in place of **Let's Get Started** |
 | Create session | Name empty; **Keep entrants who disconnect** on | **Create Session** shows it is working and can't be pressed twice | n/a | None | Inline length error (CAP-03-WARN-01) |
-| Host screen | Session name (if any) above the QR code, join link, and "No one has joined yet. Scan the QR code to enter." with entrant count 0 | "Connecting…" until the live session is shown | Starfield: no order | None; all names (up to 500) appear in the starfield | **End session** (confirmed); **Show Winner**, the reveal, the winner overlay "🏆 <name> 🏆" and the pool-reset notice (CAP-05-WARN-01) are CAP-05's (CAP-05-UC-01, CAP-05-BR-05 to BR-07) and show identically in every host tab; layout as the current site: QR panel over an animated starfield of entrant names. Connection lost: CAP-03-WARN-05 over the page; when reconnecting gives up, CAP-03-WARN-05 with **Reload** |
+| Host screen | Session name (if any) above the QR code, join link, and "No one has joined yet. Scan the QR code to enter." with entrant count 0 | "Connecting…" until the live session is shown | Starfield: no order; the enlarged QR view's list: newest first | None; in the standard view all names (up to 500) appear in the starfield; in the enlarged QR view's list the oldest names that don't fit are left off | **End session** (confirmed); **Show Winner**, the reveal, the winner overlay "🏆 <name> 🏆" and the pool-reset notice (CAP-05-WARN-01) are CAP-05's (CAP-05-UC-01, CAP-05-BR-05 to BR-07) and show identically in every host tab; two views (CAP-03-UC-05): the **enlarged QR view** (the default for a new session: a large QR code, the join link, the entrant count and the names as a list, newest first, oldest left off when they don't fit; **Shrink QR code** and **End session**) and the **standard view** (QR panel over an animated starfield of entrant names, CAP-05's draw controls, **Enlarge QR code** and **End session**). Every host tab shows the same view. Connection lost: CAP-03-WARN-05 over the page; when reconnecting gives up, CAP-03-WARN-05 with **Reload** |
 
 ## Data Entities
 
@@ -210,10 +249,12 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 | hostAbsentSince | date-time | No | Set when the session is created (it starts with no host tab attached); cleared when a host tab attaches; set again when the last host tab detaches or disconnects | Drives expiry (CAP-03-BR-05) |
 | state | enum | Yes | Live, Ended | Where the session is in its life |
 | endReason | enum | No | HostEnded, Replaced, Expired, Restart; set on entering Ended | Why it ended |
+| qrEnlarged | boolean | Yes | True when the session is created; changed only by the host (CAP-03-UC-05) | Which view every host tab shows: the enlarged QR view (true) or the standard view (false) |
 
 **Concrete Example:**
 > sessionId = "k7Qm2xVt9LpR", name = "Holiday Party 2026", keepDisconnectedEntrants = true,
-> joinLink = "https://www.picka.name/join/k7Qm2xVt9LpR", hostAbsentSince = absent, state = Live
+> joinLink = "https://www.picka.name/join/k7Qm2xVt9LpR", hostAbsentSince = absent, state = Live,
+> qrEnlarged = true
 
 **Relationships:**
 - RaffleSession has-many Entrant (CAP-04)
@@ -248,6 +289,8 @@ link behaves as an unknown link.
 | CAP-03-BR-10 | IF the service restarts or is redeployed THEN every live session ends (endReason Restart). Hosts and entrants MUST see CAP-03-WARN-04 when their page next reaches the service. No activity event is emitted for a restart | Constraint | Service start |
 | CAP-03-BR-11 | A session MUST NOT accept more than CAP-03-CFG-02 entrants; CAP-04 enforces it when an entrant joins | Constraint | CAP-04 entry (via CAP-03-IF-01) |
 | CAP-03-BR-12 | The host browser MUST NOT be entered as an entrant in its own session | Authorization | CAP-03-UC-02 1.alt.1 |
+| CAP-03-BR-13 | A new session MUST start in the enlarged QR view. The host MAY switch between the enlarged QR view and the standard view at any time while no reveal is playing, any number of times; every host tab, including one opened, refreshed or reconnected later, MUST show the session's current view, and a switch MUST reach every host tab within 2 seconds. Entrants' phones MUST NOT change | Constraint | CAP-03-UC-01 step 5, CAP-03-UC-05 |
+| CAP-03-BR-14 | WHILE the enlarged QR view is shown, the host screen MUST show the session name (on one line, cut short with "…" if longer), the QR code, the join link, the entrant count, **Shrink QR code** and **End session** without scrolling, and the entrants' names that fit as a list, newest first. The QR code MUST be as large as the screen allows, never smaller than the standard view's QR code on the same screen, and on a screen 1280×900 or larger at least twice its width (CAP-03-DEC-20). The QR code has first claim on the space: the name list gets what is left, down to none on a small screen (CAP-03-DEC-21). The view MUST NOT show the starfield, **Show Winner**, the winner overlay or the pool-reset notice (CAP-05-WARN-01). Names in the list are displayed as text (CAP-04-BR-12). Shrinking MUST bring back the winner overlay and pool-reset notice if they would otherwise be showing | Constraint | CAP-03-UC-05 steps 1, 2 and 4 |
 
 ## Configuration Points
 
@@ -288,6 +331,14 @@ link behaves as an unknown link.
 | AC-03-25 | GIVEN CAP-03-WARN-03 is shown, WHEN the host chooses End it and start a new one and then leaves the create form without choosing Create Session, THEN the existing session is still live and unchanged, and its entrants see no change |
 | AC-03-26 | GIVEN a browser hosting a live session with the create form open in another tab (opened at the form's address, or before another tab replaced the session), WHEN the host chooses Create Session there, THEN no session is created or ended, CAP-03-WARN-03 shows for the session the browser hosts now, and the typed name is kept |
 | AC-03-27 | GIVEN a session name of 60 user-perceived characters that include emoji and accented letters, WHEN the host creates the session, THEN it is accepted; with 61 such characters, CAP-03-WARN-01 shows |
+| AC-03-28 | GIVEN the host creates a session, THEN the host screen shows the enlarged QR view: on a 1440×900 screen a QR code at least twice the width of the standard view's, the join link, "No one has joined yet. Scan the QR code to enter.", **Shrink QR code** and **End session**, and no starfield and no **Show Winner**; a draw requested for the session is refused and changes nothing |
+| AC-03-29 | GIVEN the enlarged QR view, WHEN Ana, then Ben, then Cy enter, THEN within 2 seconds of each entry every host tab's list shows the names newest first (Cy, Ben, Ana) and the count is 3; WHEN Ben is removed, THEN the list shows Cy, Ana and the count is 2 |
+| AC-03-30 | GIVEN the enlarged QR view on a 1366×768 screen with 500 entrants and a 60-character session name, THEN the page doesn't scroll, the session name is on one line, the QR code is at least as wide as the standard view's on that screen, the join link, count, **Shrink QR code** and **End session** are all on screen, the newest names show as a list, the oldest are left off, and the count shows 500; the same holds at 1024×768 and at 375×667, where the list may show no names |
+| AC-03-31 | GIVEN the enlarged QR view with two host tabs open, WHEN the host chooses Shrink QR code in one, THEN within 2 seconds both show the standard view with the starfield and **Show Winner**; WHEN the host then chooses Enlarge QR code in either, THEN within 2 seconds both show the enlarged QR view |
+| AC-03-32 | GIVEN a session in the standard view, WHEN the host refreshes or opens a new host tab, THEN it shows the standard view; GIVEN it is in the enlarged QR view, THEN it shows the enlarged QR view |
+| AC-03-33 | GIVEN a reveal is playing, THEN **Enlarge QR code** can't be chosen; GIVEN the winner overlay for Ana is showing, WHEN the host enlarges and then shrinks the QR code, THEN the overlay is hidden while enlarged and "🏆 Ana 🏆" shows again after shrinking |
+| AC-03-34 | GIVEN the host's connection is down, WHEN they choose Shrink QR code, THEN CAP-03-WARN-05 shows and every host tab stays in the enlarged QR view |
+| AC-03-35 | GIVEN an entrant's phone showing the entered view, WHEN the host enlarges or shrinks the QR code, THEN the phone does not change |
 
 ## Traceability
 
@@ -307,6 +358,8 @@ link behaves as an unknown link.
 | CAP-03-BR-10 | AC-03-18 |
 | CAP-03-BR-11 | AC-04-15, AC-04-16 (in CAP-04: entry refused when full) |
 | CAP-03-BR-12 | AC-03-08 |
+| CAP-03-BR-13 | AC-03-28, AC-03-31, AC-03-32, AC-03-33, AC-03-35 |
+| CAP-03-BR-14 | AC-03-28, AC-03-29, AC-03-30, AC-03-33, AC-04-29 |
 
 **Use Case Flow → Acceptance Criteria:**
 
@@ -325,6 +378,10 @@ link behaves as an unknown link.
 | CAP-03-UC-03 | 3.alt.1 | AC-03-11 |
 | CAP-03-UC-03 | 4.exc.1 | AC-03-23 |
 | CAP-03-UC-04 | Primary Flow | AC-03-16, AC-03-24 |
+| CAP-03-UC-05 | Primary Flow | AC-03-28, AC-03-29, AC-03-30, AC-03-31, AC-03-35 |
+| CAP-03-UC-05 | 5.alt.1 | AC-03-33 |
+| CAP-03-UC-05 | 1.alt.1 | AC-03-32 |
+| CAP-03-UC-05 | 3.exc.1 | AC-03-34 |
 
 ## Current vs. New Behavior
 
@@ -335,7 +392,15 @@ link behaves as an unknown link.
 | Session name | Shown only on entrants' phones, no length limit | Shown on the host screen too; up to 60 characters | None |
 | Disconnected entrants | Always removed | Kept by default; host chooses at creation (applied by CAP-04) | None |
 | Several sessions per browser | Each tab could create its own | One live session per host browser | None |
+| QR code size | Fixed; the host zoomed the browser to make it bigger while people joined | A new session opens with an enlarged QR code and a list of names; the host shrinks it to the starfield to draw, and can enlarge it again | None |
 | Analytics | Every page loaded Google Analytics (gtag.js) | No third-party analytics; usage is read from the app's own activity events (CAP-03-DEC-13) | None |
+
+## Amendments to Other Capabilities
+
+| Capability | Change |
+|------------|--------|
+| CAP-04 Enter a Raffle | Host-screen updates (CAP-04-BR-11, UI row) name the enlarged QR view's name list alongside the starfield; CAP-04-BR-12 and AC-04-29 include the list (2026-12-22) |
+| CAP-05 Draw Winners | **Show Winner**, the winner overlay and the pool-reset notice show only in the standard view (CAP-03-BR-14), and a draw is refused while the session is in the enlarged QR view; CAP-05-BR-05, BR-06, BR-07, CAP-05-UC-01's preconditions and the host-screen UI row say so (2026-12-22) |
 
 ## Key Decisions
 
@@ -355,6 +420,13 @@ link behaves as an unknown link.
 | CAP-03-DEC-12 | **End it and start a new one** only opens the create form; the old session ends when the new one is created, and backing out leaves it live (2026-12-21) | A host who changes their mind mid-event must not lose the drawing | Ending the old session as soon as the option is chosen |
 | CAP-03-DEC-13 | The new site loads no third-party analytics; the old site's Google Analytics is dropped (2026-12-21) | Fewer third parties seeing attendees; the activity events answer usage questions | Keep Google Analytics |
 | CAP-03-DEC-14 | Activity events (NF-ACT-01 to 03, 06, 07) apply to these anonymous actions as written here: AE-01 to AE-03 are emitted on success only, with no actor identity; a refused create (name too long) or a failed end emits nothing. NF-ACT-04, 05 and 08 do not apply (no sign-in, no accounts) (2026-12-21) | With no actor identity a refusal event says nothing a support question needs; low value for its cost | Emitting BusinessFailure events for refusals |
+| CAP-03-DEC-15 | The host can enlarge the QR code while people join, in an enlarged QR view showing the QR code, join link, count and a list of names, newest first (stakeholder, 2026-12-22) | Attendees scan from across the room, and still see their own name appear | QR code plus a narrow starfield strip; QR code and count only |
+| CAP-03-DEC-16 | **Show Winner** is not offered in the enlarged QR view; the host shrinks it first (stakeholder, 2026-12-22) | Keeps the big view simple, and the draw always plays in the starfield | Show Winner in either view, shrinking automatically |
+| CAP-03-DEC-17 | The view is the session's, so every host tab follows a switch within 2 seconds (stakeholder, 2026-12-22) | The host can run the projector from a laptop tab, as with the draw (CAP-03-DEC-08) | Each tab keeps its own view |
+| CAP-03-DEC-18 | A new session starts in the enlarged QR view (stakeholder, 2026-12-22) | The host always enlarges it while people join | Start in the standard view |
+| CAP-03-DEC-19 | The controls are **Enlarge QR code** and **Shrink QR code**; they can be used any number of times, so late arrivals can be let in after a draw; switching emits no activity event. Defaults chosen during spec writing (2026-12-22) | Plain words; a switch is a display choice, not a usage fact worth recording | One-way shrink; a recorded event per switch |
+| CAP-03-DEC-20 | The enlarged QR code is as large as fits with the name, link, count and buttons still on screen without scrolling; "at least twice the standard size" is required only on screens 1280×900 or larger (stakeholder, review round 1, 2026-12-22) | On phones, small laptops and 1366×768 projectors twice the size doesn't fit beside everything else, and a Shrink button below the fold is worse than a slightly smaller code | Twice everywhere, letting the page scroll; the QR code alone in the paper column with everything else in the sky |
+| CAP-03-DEC-21 | When space is short, the name list shrinks before the QR code does, down to no list on a small screen, and the enlarged QR code is never smaller than the standard one; the session name stays on one line in the enlarged view (stakeholder, review round 1, 2026-12-22; floor and one-line name follow from it in round 2) | Scanning from across the room is the point of the view; the list only has to show each person their own name arriving | Splitting the space evenly |
 
 ## Warnings & Notifications
 

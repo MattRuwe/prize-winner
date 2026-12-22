@@ -8,7 +8,7 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.5.3 |
+| Version | 1.6.2 |
 | Last Updated | 2026-12-22 |
 | Status | In Progress: CAP-03 to CAP-05 specified; CAP-06 not started (not in the first release) |
 
@@ -75,9 +75,9 @@ CAP-01 and CAP-02 referred to.
 |----|-----------|----------|--------|--------------|------|
 | CAP-01 | User Identity & Authentication | — | ⊘ Shelved | None | [spec](01-cap-user-identity-authentication.md) — template foundation; no accounts in this product. Its code is still present and is removed by the first plan |
 | CAP-02 | Permission-Based Authorization | — | ⊘ Shelved | CAP-01 | [spec](02-cap-permission-based-authorization.md) — as CAP-01 |
-| CAP-03 | Host a Raffle Session | Must Have | ✓ Implemented | None | [spec](03-cap-host-raffle-session.md) — amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
-| CAP-04 | Enter a Raffle | Must Have | ✓ Implemented | CAP-03 | [spec](04-cap-enter-raffle.md) — join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
-| CAP-05 | Draw Winners | Must Have | ✓ Implemented | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
+| CAP-03 | Host a Raffle Session | Must Have | ◐ Enhancement specified (enlarged QR view, CAP-03-UC-05, not yet built) | None | [spec](03-cap-host-raffle-session.md) — enlarged QR view added 2026-12-22 (sessions start with a big QR code and a name list; the host shrinks it to draw); amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
+| CAP-04 | Enter a Raffle | Must Have | ✓ Implemented | CAP-03 | [spec](04-cap-enter-raffle.md) — amended by CAP-03 (2026-12-22): BR-11, BR-12 and AC-04-29 name the enlarged QR view's name list; join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
+| CAP-05 | Draw Winners | Must Have | ✓ Implemented | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — amended by CAP-03 (2026-12-22): Show Winner, the overlay and the pool-reset notice show only in the standard view (BR-05, BR-07, UC-01); one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
 | CAP-06 | Manage Entrants | Could Have | ○ Not Started | CAP-03, CAP-04, CAP-05 | Not in the first release (2026-12-21; CAP-04-DEC-15). Candidates, none chosen yet: remove an entrant, entrant list with connection/winner status, lock entries, void last winner and redraw [NOT YET SPECIFIED: which are wanted] |
 
 New capabilities take the next unused number. A number is never reused, even when a capability is
@@ -100,7 +100,7 @@ dropped.
 
 | Entity | Owning Capability | Shared With | Description |
 |--------|-------------------|-------------|-------------|
-| RaffleSession | CAP-03 | CAP-04, CAP-05, CAP-06 | A live drawing: optional name, the keep-disconnected setting, its join link, and the host browser that controls it. Exists only while live |
+| RaffleSession | CAP-03 | CAP-04, CAP-05, CAP-06 | A live drawing: optional name, the keep-disconnected setting, its join link, the host browser that controls it, and qrEnlarged (which view every host tab shows). Exists only while live |
 | Entrant | CAP-04 | CAP-03, CAP-05, CAP-06 | A name entered into one session from one device: entrantId, name (1–30 characters, unique in the session ignoring case), deviceEntryKey (lets only that device return to the entry), state (Connected, Disconnected, Removed), disconnectedSince, joinedAt. Removed entrants are discarded at once |
 | Win | CAP-05 | CAP-03, CAP-04, CAP-06 | One draw's result: winId, entrantId, roundNumber, drawNumber, drawnAt, revealLandsAt. Kept across rounds until the session ends; discarded when its entrant is removed. CAP-05 also adds currentRound, drawState (Ready, Revealing) and shownWin to RaffleSession |
 
@@ -146,7 +146,9 @@ Win belongs-to RaffleSession
 |------|------------|
 | Capability | One coherent thing the system does for its users, specified in one file |
 | Session | One live raffle, created by a host; ends when the host ends it, when the same browser replaces it with a new one, after 30 minutes with no host tab connected, or when the service restarts |
-| Host screen | The creating browser's view: QR code, join link, draw button and the name starfield |
+| Host screen | The creating browser's view, in one of two views every host tab shares: the enlarged QR view or the standard view |
+| Enlarged QR view | The host screen while people join (and how a new session opens): a large QR code, the join link, the entrant count and the names as a list, newest first; no draw button (CAP-03-UC-05) |
+| Standard view | The host screen for drawing: the QR panel at its standard size over the name starfield, with Show Winner |
 | Entrant | A person entered in a session under a name, from one device |
 | Draw | One press of the host's **Show Winner** button, picking one winner uniformly at random from the eligible entrants (CAP-05) |
 | Eligible entrant | A current entrant, connected or disconnected, with no win in the current pool round |
@@ -178,6 +180,9 @@ Win belongs-to RaffleSession
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.6.2 | 2026-12-22 | Enlarged QR view review round 2: BR-14 rewritten (session name on one line, QR never smaller than the standard one, list may drop to none on small screens; following the stakeholder's DEC-21); CAP-05-BR-06 refuses a draw while enlarged; AC-03-28, AC-03-30, UC-05 3.exc.1 and the RaffleSession example updated |
+| 1.6.1 | 2026-12-22 | Enlarged QR view review round 1: CAP-03-DEC-20 (stakeholder: the QR code is as large as fits with everything on screen; twice the standard size required only at 1280×900 and up) and DEC-21 (stakeholder: the name list shrinks before the QR code), BR-14, AC-03-28 and AC-03-30 reworded; CAP-05-BR-05 and UC-01 precondition, CAP-04-BR-12 and AC-04-29 amended; CAP-03 Amendments section moved before Key Decisions; CAP-04 and CAP-05 overview rows marked amended |
+| 1.6.0 | 2026-12-22 | CAP-03 enhancement: enlarged QR view (CAP-03-UC-05, BR-13, BR-14, AC-03-28 to AC-03-35, DEC-15 to DEC-19, RaffleSession.qrEnlarged). A new session opens with a big QR code and a name list; Show Winner only in the standard view; every host tab follows a switch. CAP-04-BR-11 and CAP-05-BR-07 amended to match |
 | 1.5.3 | 2026-12-22 | CAP-04/CAP-05 plan review round 2: CAP-05-DEC-16 (default pending stakeholder confirmation: Show Winner stays disabled 2 seconds after each landing), CAP-05-CFG-02, CAP-05-BR-13, AC-05-29; AC-05-28 (removing an earlier winner leaves the overlay) with traceability fixed; CAP-04 records its amendments to CAP-03; cross-cutting NF-ACT override names CAP-04-DEC-13 and CAP-05-DEC-14 |
 | 1.5.2 | 2026-12-22 | CAP-04/CAP-05 plan review round 1: CAP-04-DEC-16 (stakeholder: no human check or rate limit on Join Session; NF-SEC-11 exception extended in cross-cutting concerns); CAP-04-CALC-01 ignores invisible formatting characters and folds case fully (ß = ss); CAP-03-IF-03 trigger lists what CAP-04 and CAP-05 send; CAP-03 AE-02/AE-03 winCount counts landed wins |
 | 1.5.1 | 2026-12-21 | CAP-04 and CAP-05 plan written: both specs link it; AC-05-03 uses 30,000 draws (9,500–10,500 each) so a fair draw doesn't fail it by chance; CAP-04 Entrant Connected/Disconnected counts every tab of the device showing the entered view |

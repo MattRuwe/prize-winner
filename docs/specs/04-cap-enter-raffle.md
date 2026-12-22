@@ -212,7 +212,7 @@ where a winner learns they won.
 |------|-------------|---------------|--------------|------------|------------------|
 | Entry form (phone) | "Session: <name>" when the session has a name; "Join a session by entering your name:"; **Your name** field (empty, or the previous name after a removal); **Join Session** | "Connecting…" until the session is found; **Join Session** shows it is working and can't be pressed twice | n/a | None | Inline refusals under the field (CAP-04-WARN-01 to 03) or beside the button (WARN-04, WARN-06); CAP-04-WARN-05 above the form after a removal; CAP-03-WARN-04 instead of the form for an ended or unknown session |
 | Entered view (phone) | "Session: <name>" when the session has a name; "You've been entered with the name:"; the entrant's name | "Connecting…" until the entry is confirmed | n/a | None | No controls: no withdraw, no rename (CAP-04-BR-08). "You are the winner!" appears once the entrant has won (CAP-05). Connection lost: CAP-04-WARN-06 over the page, with **Reload** once reconnecting gives up. Session ended: CAP-03-WARN-04 |
-| Host screen (CAP-03) | Count 0 and CAP-03's "No one has joined yet." line | As CAP-03 | Starfield: no order | None | Entrant count and starfield names change within 2 s as entrants enter or are removed. Disconnected entrants who are kept look the same as connected ones |
+| Host screen (CAP-03) | Count 0 and CAP-03's "No one has joined yet." line | As CAP-03 | Starfield: no order; enlarged QR view's list: newest first (CAP-03-BR-14) | None | Entrant count and starfield names (or the enlarged QR view's name list) change within 2 s as entrants enter or are removed. Disconnected entrants who are kept look the same as connected ones |
 
 ## Calculation Logic
 
@@ -287,8 +287,8 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | CAP-04-BR-08 | An entrant MUST NOT be able to withdraw their entry or change their name; the entered view MUST offer no control for either | Constraint | CAP-04-UC-02 step 3 |
 | CAP-04-BR-09 | The session's host browser MUST NOT be shown the entry form for its own session, and an entry submitted from it MUST be refused (CAP-03-BR-12). Any other browser, including one hosting a different session, MAY enter | Authorization | CAP-04-UC-01 1.alt.1; before the Entrant is created |
 | CAP-04-BR-10 | IF the join link is for an ended or unknown session, or the session ends before an entry is made, THEN the system MUST show CAP-03-WARN-04 and MUST NOT create an entrant | Constraint | CAP-04-UC-01 1.exc.1 and 4.exc.5 |
-| CAP-04-BR-11 | An entry and a removal MUST appear on every open host tab (entrant count and starfield) within 2 seconds (CAP-03-BR-09) | Constraint | CAP-04-UC-01 step 7; CAP-04-UC-03 step 2 |
-| CAP-04-BR-12 | An entrant's name MUST be displayed as text everywhere it appears (phone, starfield, winner overlay), never interpreted as markup (NF-SEC-10) | Constraint | CAP-04-UC-01 step 6 and 7 |
+| CAP-04-BR-11 | An entry and a removal MUST appear on every open host tab (entrant count and starfield, or the name list in CAP-03's enlarged QR view) within 2 seconds (CAP-03-BR-09) | Constraint | CAP-04-UC-01 step 7; CAP-04-UC-03 step 2 |
+| CAP-04-BR-12 | An entrant's name MUST be displayed as text everywhere it appears (phone, starfield, the enlarged QR view's name list, winner overlay), never interpreted as markup (NF-SEC-10) | Constraint | CAP-04-UC-01 step 6 and 7 |
 | CAP-04-BR-13 | IF the service can't be reached when the entrant chooses Join Session THEN the system MUST make no entry, show CAP-04-WARN-06 and keep what was typed | Validation | CAP-04-UC-01 4.exc.6 |
 
 ## Configuration Points
@@ -330,7 +330,7 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | AC-04-26 | GIVEN an open entry form, WHEN the session ends and the entrant then chooses Join Session, THEN no entrant is created and CAP-03-WARN-04 shows |
 | AC-04-27 | GIVEN the entry form, WHEN the service can't be reached as the entrant chooses Join Session, THEN CAP-04-WARN-06 shows beside the button, no entry is made and the typed name is kept |
 | AC-04-28 | GIVEN an entered view whose connection drops, THEN CAP-04-WARN-06 shows over the page; WHEN reconnecting gives up, THEN it offers Reload, and Reload shows the entered view again (or CAP-03-WARN-04 if the session ended) |
-| AC-04-29 | GIVEN an entrant named `<b>Sam</b>`, THEN the phone, the starfield and the winner overlay show those characters literally |
+| AC-04-29 | GIVEN an entrant named `<b>Sam</b>`, THEN the phone, the starfield, the enlarged QR view's name list (CAP-03-BR-14) and the winner overlay show those characters literally |
 | AC-04-30 | GIVEN an entry is made, THEN exactly one CAP-04-AE-01 is recorded with sessionId, entrantCount and reentry (true only for a re-entry after removal) and no entrant name; a refused entry, a return to an entry and a removal record none |
 | AC-04-31 | GIVEN CAP-04-CFG-01 set to 5 minutes, WHEN an entrant in a session that doesn't keep disconnected entrants is disconnected for 4 minutes and reconnects, THEN they are still entered, and CAP-04-WARN-05 names 5 minutes |
 
