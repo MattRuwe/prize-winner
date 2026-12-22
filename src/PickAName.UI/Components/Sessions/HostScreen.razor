@@ -8,23 +8,24 @@
 @inject TimeProvider Time
 @inject ILogger<HostScreen> Logger
 
-@* The host screen (CAP-03-UC-01 step 5, UC-02; the UI table's Host screen row): the old site's layout,
-   a QR panel over an animated starfield of entrant names (plan A13). Rendered only for the browser that
+@* The host screen (CAP-03-UC-01 step 5, UC-02; the UI table's Host screen row): a paper column
+   with the QR code beside an indigo sky of drifting entrant names (plan A13). Rendered only for the browser that
    created the session (CAP-03-BR-03, Join.razor), and only once interactive. The canvas is in the markup
    at all times, so the starfield never waits for a render that shows it (pre-build review Phase 3, M4).
    There is no control for the keep-disconnected setting (CAP-03-BR-02, AC-03-05). CAP-05 adds Show Winner,
    the reveal in the starfield, the winner overlay and CAP-05-WARN-01 (CAP-03 UI table, Host screen row). *@
-<div class="starfield-container" aria-hidden="true">
+<div class="starfield-container sky" aria-hidden="true">
     <canvas id="@CanvasId"></canvas>
 </div>
 
-@* CAP-05-BR-07, UC-01 step 6: the overlay "🏆 <name> 🏆" over the starfield in every host tab, as on the old
-   site (plan A11). Razor text, so a name is never markup (CAP-04-BR-12, PR-SEC-08). The live region stays
-   in the page at all times and only its text changes, so a screen reader announces each winner
-   (pre-build review Phase 4, m6). *@
+@* CAP-05-BR-07, UC-01 step 6: the overlay "🏆 <name> 🏆", centered in the sky in every host tab (plan A11).
+   Razor text, so a name is never markup (CAP-04-BR-12, PR-SEC-08). The live region stays in the page at
+   all times and only its text changes, so a screen reader announces each winner (pre-build review
+   Phase 4, m6). *@
 <div class="starfield-winner-overlay" role="status" data-testid="winner-overlay">@OverlayText</div>
 
-<div class="starfield-content">
+@* The paper column: everything the room reads and the host presses. *@
+<div class="starfield-content rail">
     @if (_ended)
     {
         <SessionEndedNotice />
@@ -39,30 +40,24 @@
             @* AC-03-02: no name line when the session has no name. *@
             @if (_snapshot.Name is not null)
             {
-                <MudText Typo="Typo.h4" HtmlTag="h1" Class="host-session-name" data-testid="session-name">@_snapshot.Name</MudText>
+                <MudText Typo="Typo.h2" HtmlTag="h1" Class="host-session-name" data-testid="session-name">@_snapshot.Name</MudText>
             }
-            @* The audience's part of the screen, drawn as a raffle ticket: the QR code on the stub, the rest
-               past the perforation. The host's controls sit below it, off the ticket. *@
-            <div class="qr-panel ticket">
-                <div class="ticket-stub">
-                    <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
-                </div>
-                <div class="ticket-body">
-                    <h2 class="qr-heading">Scan QR code to join.</h2>
-                    <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
-                    <p class="entrant-count">Entrants: <span class="entrant-count-number" data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
-                    @if (_snapshot.EntrantCount == 0)
-                    {
-                        <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code to enter.</p>
-                    }
-                </div>
+            <div class="qr-panel">
+                <h2 class="qr-heading">Scan QR code to join.</h2>
+                <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
+                <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
             </div>
+            <p class="entrant-count">Entrants: <span class="entrant-count-number" data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
+            @if (_snapshot.EntrantCount == 0)
+            {
+                <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code to enter.</p>
+            }
             <div class="host-controls">
-                @* CAP-05-UC-01: Show Winner in the QR panel, as on the old site, with no confirmation (DEC-11).
-                   Enabled only when the session says CanDraw (BR-06, BR-13) and no press of this tab is waiting. *@
+                @* CAP-05-UC-01: Show Winner, with no confirmation (DEC-11). Enabled only when the session says
+                   CanDraw (BR-06, BR-13) and no press of this tab is waiting. Gold, the drawing color. *@
                 <div class="draw-controls">
                     <MudButton OnClick="ShowWinner" Disabled="@(!_button.IsEnabled(_snapshot.Draw.CanDraw))"
-                               Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                               Variant="Variant.Filled" Color="Color.Warning" Size="Size.Large"
                                data-testid="show-winner">Show Winner</MudButton>
                     @if (_snapshot.Draw.EveryoneHasWon)
                     {

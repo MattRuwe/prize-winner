@@ -12,7 +12,8 @@
    the old session ends only when Create Session succeeds (CAP-03-DEC-12); leaving the form ends nothing
    (UC-01 2.alt.1.4). *@
 @* data-interactive: "yes" once the circuit has rendered the form; typing before that is lost. *@
-<div data-testid="create-session" class="create-session mx-auto" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
+<StillSky />
+<div data-testid="create-session" class="create-session rail" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
     <MudText Typo="Typo.h2" HtmlTag="h1" Class="page-title">Create a new session</MudText>
 
     <EditForm Model="_form" OnSubmit="CreateAsync">

@@ -1,25 +1,35 @@
 /* Application styles. MudBlazor's theme (Components/Layout/PickANameTheme.cs) sets the colors and type
-   of its components; this file lays out the pages and draws the ticket shapes. The same palette: */
+   of its components; this file lays out the pages. Every page but the entrant's phone is split in two:
+   a paper column on the left (the "rail") for everything read or pressed, and an indigo sky on the right
+   where names drift and the winner lands. starfield.js reads its colors from the variables below. */
 :root {
-    --pan-night: #171a45;   /* the ground everywhere: projectors show dark well in dim rooms */
-    --pan-dusk: #232766;    /* raised surfaces on the night */
-    --pan-star: #b9c8ff;    /* names in the starfield, quiet text */
-    --pan-ticket: #d6334c;  /* raffle-ticket red: main actions, the entrant's ticket (4.7:1 with white) */
-    --pan-gold: #ffc233;    /* winners only */
-    --pan-paper: #ffffff;   /* behind the QR code */
-    --pan-ink: #171a45;     /* text on paper */
-    --pan-display: "Big Shoulders Display", "Atkinson Hyperlegible", sans-serif;
+    --pan-paper: #f1f2fb;     /* the rail, and the page */
+    --pan-ink: #1d2050;       /* text on paper */
+    --pan-ink-quiet: #4b4f86;
+    --pan-sky: #1d2050;       /* the sky */
+    --pan-quiet: #aab4f0;     /* names in the sky (starfield.js) */
+    --pan-on-sky: #ffffff;
+    --pan-win: #ffc233;       /* drawing and winning (starfield.js) */
+    --pan-rail: clamp(360px, 34vw, 560px);
+    --pan-display: "Young Serif", Georgia, serif;
     --pan-body: "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
 }
 
 body.pan {
-    background: var(--pan-night);
-    color: #f3f4ff;
+    background: var(--pan-paper);
+    color: var(--pan-ink);
     font-family: var(--pan-body);
 }
 
 .app-main {
     padding-top: 48px; /* the dense app bar */
+}
+
+/* The layout's container would center the page; the rail sits at the left edge instead. */
+.app-main > .mud-container {
+    max-width: none;
+    margin: 0;
+    padding: 0;
 }
 
 .top-bar.mud-appbar {
@@ -29,29 +39,14 @@ body.pan {
 
 .wordmark {
     font-family: var(--pan-display);
-    font-weight: 800;
-    font-size: 1.6rem;
-    letter-spacing: 0.01em;
+    font-size: 1.35rem;
 }
 
-/* The error color is a light red for text on the night ground; a filled error button (End session in
-   the confirm) puts ink on it, for contrast. */
-.mud-button-filled.mud-button-filled-error {
-    color: var(--pan-ink);
-}
-
-/* Keyboard focus shows on the dark ground. */
 a:focus-visible,
 button:focus-visible,
 .mud-button-root:focus-visible {
-    outline: 3px solid var(--pan-gold);
+    outline: 3px solid var(--pan-win);
     outline-offset: 3px;
-}
-
-.page-title {
-    font-size: clamp(2.5rem, 6vw, 3.75rem);
-    line-height: 1;
-    margin-bottom: 1.5rem;
 }
 
 /* Non-production environments only (EnvironmentBanner.razor). Fixed above the app bar. */
@@ -68,299 +63,252 @@ button:focus-visible,
     text-align: center;
 }
 
-/* ── Home ──────────────────────────────────────────────────────────────────────────────────────── */
-/* The title on the left; a still frame of the starfield fills the right half behind it. */
-.home {
-    position: relative;
-    min-height: calc(100vh - 48px - 3rem);
-    display: flex;
-    align-items: center;
-}
-
-.home-copy {
+/* ── The rail and the sky ──────────────────────────────────────────────────────────────────────── */
+.rail {
     position: relative;
     z-index: 1;
-    max-width: 38rem;
+    box-sizing: border-box;
+    width: var(--pan-rail);
+    min-height: calc(100vh - 48px);
+    padding: 2rem 2.5rem 2.5rem;
+    overflow-wrap: anywhere;
 }
 
-.home-title.mud-typography {
-    font-size: clamp(4.5rem, 13vw, 10rem);
-    line-height: 0.85;
-    margin-bottom: 1.25rem;
+/* inset, not 100vw/100vh, so it can never add a horizontal scroll (PR-UI-01). */
+.sky {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: var(--pan-rail);
+    background: var(--pan-sky);
 }
 
-.home-line.mud-typography {
-    font-size: 1.35rem;
-    line-height: 1.5;
-    color: var(--pan-star);
-    max-width: 26ch;
-    margin-bottom: 2.25rem;
-}
-
-.home-field {
-    position: absolute;
-    inset: 0;
+/* ── Home and create: a still frame of the sky ─────────────────────────────────────────────────── */
+.sky-still {
     overflow: hidden;
     pointer-events: none;
-    font-size: 1rem;
+    font-size: clamp(14px, 1.3vw, 20px);
 }
 
-.home-star {
+.still-name {
     position: absolute;
     left: calc(var(--x) * 1%);
     top: calc(var(--y) * 1%);
     transform: translate(-50%, -50%);
     font-family: var(--pan-display);
-    font-weight: 800;
     white-space: nowrap;
-    color: var(--pan-star);
+    color: var(--pan-quiet);
 }
 
-.home-star-gold {
-    color: var(--pan-gold);
-    text-shadow: 0 0 24px rgba(255, 194, 51, 0.45);
+.still-name-won {
+    color: var(--pan-win);
 }
 
-/* At phone width the field moves behind the title and steps back. */
-@media (max-width: 700px) {
-    .home {
-        align-items: flex-end;
-        padding-bottom: 2rem;
-    }
-
-    /* The field takes the top half, above the title, at a smaller scale. */
-    .home-field {
-        bottom: 42%;
-        font-size: 0.72rem;
-    }
-
-    .home-star {
-        left: calc((var(--x) - 40) * 1.55%);
-        top: calc(var(--y) * 0.9%);
-    }
+.home .rail {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
 }
 
-/* ── Create a session ──────────────────────────────────────────────────────────────────────────── */
-.create-session {
-    max-width: 560px;
-    padding-top: 1.5rem;
+.home-title.mud-typography {
+    font-size: clamp(3rem, 4.6vw, 5rem);
+    line-height: 1;
+    margin-bottom: 1rem;
+}
+
+.home-line.mud-typography {
+    font-size: 1.25rem;
+    line-height: 1.5;
+    color: var(--pan-ink-quiet);
+    max-width: 24ch;
+    margin-bottom: 2rem;
+}
+
+.home .already-hosting .d-flex {
+    justify-content: flex-start !important;
+}
+
+.page-title.mud-typography {
+    font-size: clamp(2.25rem, 3.4vw, 3rem);
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
 }
 
 /* ── Host screen ───────────────────────────────────────────────────────────────────────────────── */
-/* CAP-03 host screen (plan A13): the QR ticket over an animated starfield of entrant names (ported
-   from archive/original-site). The starfield fills the window behind the page; inset instead of
-   100vw/100vh, so it can never add a horizontal scroll (PR-UI-01). */
-.starfield-container {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-}
-
 .starfield-container canvas {
     width: 100%;
     height: 100%;
     display: block;
 }
 
-.starfield-content {
-    position: relative;
-    z-index: 1;
-    text-align: center;
-}
-
-.host-screen {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
 .host-session-name.mud-typography {
-    max-width: 100%;
-    margin: 0 0 1.25rem;
-    font-size: clamp(2.5rem, 5.5vw, 5rem);
-    line-height: 1;
-    color: #fff;
-    text-shadow: 0 2px 16px var(--pan-night), 0 0 4px var(--pan-night);
-    overflow-wrap: anywhere;
-}
-
-/* The ticket: a white stub holding the QR code, a perforation, then the body. The notches at each end
-   of the perforation are cut with a mask, so the starfield shows through them. */
-.ticket {
-    --notch: 13px;
-    --perf: 332px; /* stub width: the QR code plus its padding */
-    display: grid;
-    grid-template-columns: var(--perf) minmax(0, 1fr);
-    width: min(820px, 100%);
-    background: var(--pan-paper);
-    color: var(--pan-ink);
-    border-radius: 10px;
-    text-align: left;
-    box-shadow: 0 18px 50px rgba(5, 6, 25, 0.55);
-    -webkit-mask: radial-gradient(circle at var(--perf) 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
-                  radial-gradient(circle at var(--perf) 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
-    mask: radial-gradient(circle at var(--perf) 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
-          radial-gradient(circle at var(--perf) 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
-}
-
-.ticket-stub {
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.ticket-body {
-    padding: 1.75rem 2rem 1.75rem 2.25rem;
-    border-left: 3px dashed rgba(214, 51, 76, 0.55);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
+    font-size: clamp(2rem, 3vw, 3.25rem);
+    line-height: 1.05;
+    margin: 0 0 1.5rem;
 }
 
 .qr-heading {
-    font-family: var(--pan-display);
-    font-weight: 800;
-    font-size: clamp(2rem, 3.4vw, 3rem);
-    line-height: 1;
+    font-family: var(--pan-body);
+    font-weight: 700;
+    font-size: 1.25rem;
     margin: 0 0 0.75rem;
 }
 
-/* At phone width the QR code scales to the ticket (PR-UI-01). */
+/* At phone width the QR code scales to the rail (PR-UI-01). */
 .qr-image {
     display: block;
     width: 300px;
     max-width: 100%;
     height: auto;
-    margin: 0 auto;
+    background: #fff;
 }
 
 .join-link {
-    font-size: 1.05rem;
-    overflow-wrap: anywhere;
+    margin-top: 0.5rem;
+    font-size: 1rem;
 }
 
 .join-link a {
     color: var(--pan-ink);
-    text-decoration-color: var(--pan-ticket);
     text-underline-offset: 3px;
 }
 
 .entrant-count {
-    margin: 1.25rem 0 0;
-    font-size: 1.2rem;
+    margin: 1.75rem 0 0;
+    font-size: 1.1rem;
+    color: var(--pan-ink-quiet);
 }
 
 .entrant-count-number {
     font-family: var(--pan-display);
-    font-weight: 800;
-    font-size: 3rem;
+    font-size: 2.75rem;
     line-height: 1;
-    color: var(--pan-ticket);
-    vertical-align: -0.12em;
-    margin-left: 0.15em;
+    color: var(--pan-ink);
+    margin-left: 0.2em;
+    vertical-align: -0.1em;
 }
 
 .empty-state {
     margin: 0.5rem 0 0;
-    color: #4a4f80;
+    color: var(--pan-ink-quiet);
 }
 
-/* The ticket stacks at phone width: stub on top, perforation across. */
-@media (max-width: 700px) {
-    .ticket {
-        --perf-y: calc(min(100vw - 2rem, 332px));
-        grid-template-columns: 1fr;
-        -webkit-mask: radial-gradient(circle at 0 var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
-                      radial-gradient(circle at 100% var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
-        mask: radial-gradient(circle at 0 var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
-              radial-gradient(circle at 100% var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
-    }
-
-    .ticket-stub {
-        height: var(--perf-y);
-        box-sizing: border-box;
-    }
-
-    .ticket-body {
-        border-left: none;
-        border-top: 3px dashed rgba(214, 51, 76, 0.55);
-        padding: 1.25rem 1.25rem 1.5rem;
-        text-align: center;
-    }
-}
-
-/* The host's own controls, below the ticket on the night ground. */
 .host-controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-start;
     gap: 0.75rem 1.25rem;
     margin-top: 1.75rem;
 }
 
 /* CAP-05 Show Winner and CAP-05-WARN-01 beside it (PR-UI-03). */
-.draw-controls {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
 .draw-controls .mud-button-root {
-    min-width: 13rem;
-    padding: 0.7rem 2rem;
-    font-size: 1.2rem;
+    min-width: 12rem;
+    padding: 0.7rem 1.75rem;
+    font-size: 1.15rem;
 }
 
 .end-session.mud-button-root {
     font-size: 1rem;
+    padding-top: 0.75rem;
 }
 
 .pool-reset-notice {
-    max-width: 300px;
-    margin: 0.5rem auto 0;
-    color: var(--pan-star);
-    overflow-wrap: anywhere;
+    max-width: 18rem;
+    margin: 0.5rem 0 0;
+    color: var(--pan-ink-quiet);
 }
 
-/* CAP-05 winner overlay (plan A11), from the old site: the winner's name in gold near the bottom of the
-   window, pulsing every 1.5 seconds (well under three flashes a second, NF-ACC-02). It spans the window
-   less a margin and wraps, so a long name never scrolls a phone sideways (PR-UI-01). Empty, it takes
-   no room; it stays in the page as a live region (pre-build review Phase 4, m6). */
+/* CAP-05 winner overlay (plan A11): the winner's name in gold in the middle of the sky, pulsing every
+   1.5 seconds (well under three flashes a second, NF-ACC-02). It wraps, so a long name never scrolls a
+   phone sideways (PR-UI-01). Empty, it takes no room; it stays in the page as a live region (pre-build
+   review Phase 4, m6). */
 .starfield-winner-overlay {
     position: fixed;
-    bottom: 3vh;
-    left: 1rem;
-    right: 1rem;
+    top: 50%;
+    left: var(--pan-rail);
+    right: 0;
     z-index: 2;
-    color: var(--pan-gold);
+    padding: 0 3rem;
+    transform: translateY(-50%);
+    color: var(--pan-win);
     font-family: var(--pan-display);
-    font-size: clamp(2.5rem, 7.5vw, 7rem);
-    font-weight: 800;
-    line-height: 1;
+    font-size: clamp(3rem, 6vw, 7rem);
+    line-height: 1.05;
     text-align: center;
-    text-shadow: 0 0 6px var(--pan-night), 0 0 28px rgba(255, 194, 51, 0.55);
+    text-shadow: 0 0 14px var(--pan-sky), 0 0 4px var(--pan-sky);
     animation: winner-pulse 1.5s ease-in-out infinite;
     pointer-events: none;
-    white-space: normal;
     overflow-wrap: anywhere;
 }
 
 @keyframes winner-pulse {
-    0%, 100% { opacity: 1; text-shadow: 0 0 6px var(--pan-night), 0 0 28px rgba(255, 194, 51, 0.55); }
-    50% { opacity: 0.85; text-shadow: 0 0 6px var(--pan-night), 0 0 48px rgba(255, 194, 51, 0.8), 0 0 90px rgba(255, 194, 51, 0.4); }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+}
+
+/* ── Narrow screens: the rail on top, the sky behind or below ──────────────────────────────────── */
+@media (max-width: 760px) {
+    .rail {
+        width: 100%;
+        min-height: 0;
+        padding: 1.25rem 1.25rem 2rem;
+        background: var(--pan-paper);
+    }
+
+    .sky {
+        left: 0;
+    }
+
+    /* The host screen's sky runs behind the app bar here. */
+    body:has(.starfield-container) .top-bar.mud-appbar {
+        color: var(--pan-on-sky);
+    }
+
+    .sky-still {
+        display: none;
+    }
+
+    /* Home keeps its still sky, as a band under the title. */
+    .home {
+        display: flex;
+        flex-direction: column-reverse;
+        min-height: calc(100svh - 48px);
+    }
+
+    .home .sky-still {
+        display: block;
+        position: relative;
+        flex: 1;
+        min-height: 38vh;
+        font-size: 13px;
+    }
+
+    .home .rail {
+        min-height: 0;
+        padding-top: 2.5rem;
+    }
+
+    .starfield-winner-overlay {
+        top: auto;
+        bottom: 1.5rem;
+        left: 0;
+        padding: 0 1rem;
+        transform: none;
+    }
 }
 
 /* ── Entrant phone ─────────────────────────────────────────────────────────────────────────────── */
 /* CAP-04 entrant phone (EntrantView.razor). One narrow column, so a long name or session name wraps
    instead of scrolling sideways (PR-UI-01). */
-.entrant-view {
+.entrant-view,
+.join-message {
+    box-sizing: border-box;
     max-width: 480px;
     margin: 0 auto;
-    padding: 0.5rem 0.5rem 0;
+    padding: 1.5rem 1.25rem;
 }
 
 .entrant-session-name,
@@ -369,95 +317,72 @@ button:focus-visible,
 }
 
 .form-session-name.mud-typography {
-    line-height: 1.05;
-    margin-bottom: 1.25rem;
+    font-size: 2rem;
+    line-height: 1.15;
+    margin-bottom: 1.5rem;
 }
 
-.entry-form .mud-input-control {
-    margin-top: 0.25rem;
-}
-
-/* The entered view is the entrant's raffle ticket: a header with the session, a perforation with
-   notches, and the name. */
-.entry-ticket {
-    --notch: 12px;
-    --perf-y: 4.25rem;
-    margin-top: 0.5rem;
-    background: var(--pan-ticket);
-    color: #fff;
-    border-radius: 10px;
-    box-shadow: 0 16px 40px rgba(5, 6, 25, 0.5);
-    -webkit-mask: radial-gradient(circle at 0 var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
-                  radial-gradient(circle at 100% var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
-    mask: radial-gradient(circle at 0 var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
-          radial-gradient(circle at 100% var(--perf-y), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
-}
-
-.entry-ticket .entrant-session-name.mud-typography {
-    box-sizing: border-box;
-    min-height: var(--perf-y);
-    margin: 0;
-    padding: 1rem 1.5rem 0.75rem;
-    line-height: 1.05;
-    font-size: 1.6rem;
-    border-bottom: 3px dashed rgba(255, 255, 255, 0.55);
+/* Entered: the whole phone becomes a piece of the sky with the entrant's name on it. */
+.phone-sky {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    min-height: calc(100svh - 48px - 3rem);
+    color: var(--pan-on-sky);
+    text-align: center;
 }
 
-.entry-ticket-main {
-    padding: 1.75rem 1.5rem 2.25rem;
+.phone-sky::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--pan-sky);
 }
 
-/* Without a session name there is no header: the ticket starts with the perforation's notches above. */
-.entry-ticket:not(:has(.entrant-session-name)) {
-    --perf-y: -100px;
+body:has(.phone-sky) .top-bar.mud-appbar {
+    color: var(--pan-on-sky);
+}
+
+.phone-sky .entrant-session-name.mud-typography {
+    font-size: 1rem;
+    color: var(--pan-quiet);
+}
+
+.entered-main {
+    margin: auto 0;
+    padding-bottom: 10vh;
 }
 
 .entered-label.mud-typography {
-    font-size: 1.05rem;
+    color: var(--pan-quiet);
+    margin-bottom: 0.75rem;
 }
 
 .entered-name.mud-typography {
-    margin-top: 0.5rem;
-    font-size: clamp(2.75rem, 14vw, 4rem);
-    line-height: 1;
+    font-size: clamp(3rem, 15vw, 4.5rem);
+    line-height: 1.05;
 }
 
-/* CAP-05-BR-09: "You are the winner!" The ticket turns gold. */
-.entry-ticket-won {
-    background: var(--pan-gold);
+/* CAP-05-BR-09: "You are the winner!" The whole phone turns gold. */
+.phone-won {
     color: var(--pan-ink);
 }
 
-.entry-ticket-won .entrant-session-name.mud-typography {
-    border-bottom-color: rgba(23, 26, 69, 0.35);
+.phone-won::before {
+    background: var(--pan-win);
+}
+
+body:has(.phone-won) .top-bar.mud-appbar,
+.phone-won .entrant-session-name.mud-typography,
+.phone-won .entered-label.mud-typography {
+    color: var(--pan-ink);
 }
 
 .winner-message.mud-typography {
-    margin-top: 1.25rem;
-    padding-top: 1.25rem;
-    border-top: 2px solid rgba(23, 26, 69, 0.25);
-    font-size: clamp(2.25rem, 11vw, 3.25rem);
-    line-height: 1;
+    margin-top: 2rem;
+    font-size: clamp(2.25rem, 11vw, 3rem);
+    line-height: 1.1;
     overflow-wrap: anywhere;
-}
-
-.home .already-hosting,
-.home .mud-alert {
-    max-width: 34rem;
-}
-
-.home,
-.entrant-view,
-.join-message {
-    text-align: left;
-}
-
-.entrant-view,
-.join-message {
-    text-align: center;
 }
 
 /* CAP-04-WARN-06 beside Join Session (plan A16): ReconnectModal.razor.js sets body[data-connection]
@@ -488,18 +413,18 @@ body[data-connection="down"] [data-testid="join-button"] {
     margin: auto;
     height: fit-content;
     border: none;
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 1.5rem;
     max-width: min(90vw, 420px);
-    background: var(--pan-dusk);
-    color: #f3f4ff;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    background: #fff;
+    color: var(--pan-ink);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     text-align: center;
     font-family: var(--pan-body);
 }
 
 .reconnect-modal::backdrop {
-    background: rgba(5, 6, 25, 0.6);
+    background: rgba(29, 32, 80, 0.5);
 }
 
 .reconnect-message {
@@ -509,8 +434,8 @@ body[data-connection="down"] [data-testid="join-button"] {
 .reconnect-reload {
     padding: 0.6rem 1.5rem;
     border: none;
-    border-radius: 6px;
-    background: var(--pan-ticket);
+    border-radius: 4px;
+    background: var(--pan-ink);
     color: #fff;
     font: 700 1rem var(--pan-body);
     cursor: pointer;
@@ -520,7 +445,6 @@ body[data-connection="down"] [data-testid="join-button"] {
     display: none;
 }
 
-/* NF-ACC-02 and reduced motion: the winner stays gold and still. */
 @media (prefers-reduced-motion: reduce) {
     .starfield-winner-overlay {
         animation: none;

@@ -1,0 +1,26 @@
+@* The indigo sky beside the paper column on the home and create pages: a still frame of the host
+   screen's starfield, names at different depths, one landed in gold. Decoration only. *@
+<div class="sky sky-still" aria-hidden="true">
+    @foreach (var (name, x, y, size, alpha, gold) in Names)
+    {
+        <span class="@(gold ? "still-name still-name-won" : "still-name")"
+              style="--x:@x;--y:@y;font-size:@(size)em;opacity:@alpha">@name</span>
+    }
+</div>
+
+@code {
+    // Name, left %, top %, size in em, opacity, landed.
+    private static readonly (string Name, int X, int Y, double Size, double Alpha, bool Gold)[] Names =
+    [
+        ("Priya", 22, 12, 1.2, 0.35, false),
+        ("Marcus Bell", 62, 20, 2.2, 0.7, false),
+        ("Ana Lucía", 30, 31, 1, 0.3, false),
+        ("Dev Okafor", 48, 48, 3.6, 1, true),
+        ("Grace", 80, 60, 1.4, 0.45, false),
+        ("Hiroshi", 24, 68, 2, 0.55, false),
+        ("Sam W.", 66, 80, 1.1, 0.3, false),
+        ("Kai", 84, 34, 2.6, 0.8, false),
+        ("Jenny K.", 40, 88, 1.6, 0.45, false),
+        ("Luis", 12, 50, 0.9, 0.25, false),
+    ];
+}

@@ -35,6 +35,18 @@ window.starfield = (function () {
     let revealDraw = null;
     let revealTimers = [];
 
+    // The starfield's colors come from app.css (--pan-quiet for names, --pan-win for the highlight), read
+    // once a second so they follow the stylesheet without a style read on every frame.
+    let nameColor = '#b9c8ff';
+    let winColor = '#ffc233';
+    let colorsReadAt = -Infinity;
+    function readColors() {
+        const style = getComputedStyle(document.documentElement);
+        nameColor = style.getPropertyValue('--pan-quiet').trim() || nameColor;
+        winColor = style.getPropertyValue('--pan-win').trim() || winColor;
+        colorsReadAt = performance.now();
+    }
+
     const MAX_Z = 800;
     const MIN_Z = 1;
     const SPEED = 2;
@@ -70,6 +82,7 @@ window.starfield = (function () {
         const centerY = h / 2;
 
         ctx.clearRect(0, 0, w, h);
+        if (performance.now() - colorsReadAt > 1000) readColors();
 
         // Sort back-to-front
         stars.sort((a, b) => b.z - a.z);
@@ -93,24 +106,20 @@ window.starfield = (function () {
             }
 
             const scale = 1 - star.z / MAX_Z;
-            const fontSize = Math.max(14, Math.min(52, 16 + scale * 36));
+            const fontSize = Math.max(12, Math.min(44, 14 + scale * 30));
             const opacity = Math.max(0.15, Math.min(1, scale * 1.3));
 
             ctx.save();
             ctx.globalAlpha = opacity;
-            ctx.font = '800 ' + fontSize + 'px "Big Shoulders Display", "Atkinson Hyperlegible", sans-serif';
+            ctx.font = fontSize + 'px "Young Serif", Georgia, serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
             if (shown !== null && star.name === shown.name) {
                 ctx.globalAlpha = 1;
-                ctx.shadowColor = 'rgba(255, 194, 51, 0.8)';
-                ctx.shadowBlur = 24;
-                ctx.fillStyle = '#ffc233';
+                ctx.fillStyle = winColor;
             } else {
-                ctx.shadowColor = 'rgba(185, 200, 255, 0.35)';
-                ctx.shadowBlur = 8;
-                ctx.fillStyle = '#b9c8ff';
+                ctx.fillStyle = nameColor;
             }
 
             ctx.fillText(star.name, screenX, screenY);
