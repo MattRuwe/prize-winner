@@ -17,6 +17,7 @@
     {
         case EntrantScreen.Ended:
             <SessionEndedNotice />
+            <FreeForYourEvent />
             break;
 
         case EntrantScreen.Form:
@@ -85,6 +86,7 @@
                         <MudText Typo="Typo.h3" HtmlTag="p" Class="winner-message" data-testid="winner-message">@EntrantMessages.YouWon</MudText>
                     }
                 </div>
+                <FreeForYourEvent />
             </div>
             break;
 

@@ -634,3 +634,33 @@ body[data-connection="down"] [data-testid="join-button"] {
         animation: none;
     }
 }
+
+/* ── Free-to-use mentions (static words, PR-PROD-13) ───────────────────────────────────────────── */
+.home-about {
+    margin-top: 2.5rem;
+    max-width: 30rem;
+    color: var(--pan-ink-quiet);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.home-about p {
+    margin: 0 0 0.75rem;
+}
+
+.home-about ol {
+    margin: 0 0 0.75rem;
+    padding-left: 1.25rem;
+}
+
+.free-for-your-event {
+    margin: 2rem 0 0;
+    font-size: 0.85rem;
+    opacity: 0.75;
+}
+
+.phone-sky .free-for-your-event {
+    margin-top: auto;
+    padding-top: 2rem;
+    text-align: center;
+}

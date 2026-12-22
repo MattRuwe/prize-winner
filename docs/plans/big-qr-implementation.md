@@ -1,8 +1,8 @@
 # Implementation Plan — CAP-03 Enlarged QR View
 
-> **Status: Specified, not started** (2026-12-22).
+> **Status: Done** (2026-12-22).
 >
-> - **Phase 1**: Not started
+> - **Phase 1**: 625abc2, 2026-12-22, verified in production (revision 0000007; 25-phone load test with --draw passed)
 >
 > **History:** Plan written 2026-12-22. Round 1 (2026-12-22, overview v1.6.1): 0 critical, 3 major, 1 stakeholder (plus a stakeholder note), 7 minor, 0 dropped. Settled QR sizing (CAP-03-DEC-20, DEC-21), the fixture change for existing draw tests, and where the layout class lives. Round 2 (2026-12-22, overview v1.6.2): 0 critical, 2 major, 1 stakeholder (answered by the stakeholder's DEC-21 note), 5 minor, 0 dropped. Settled the enlarged rail's layout (a grid with a container-sized QR cell), keyed list rendering and a load-test probe on the list, and the QR floor.
 >
@@ -32,7 +32,7 @@ the load test shrink the view before drawing.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Session view state, Enlarge/Shrink, the enlarged layout with the name list, draw refused while enlarged (CAP-03-UC-05, BR-13, BR-14) | Yes | Yes | Not started |
+| 1 | Session view state, Enlarge/Shrink, the enlarged layout with the name list, draw refused while enlarged (CAP-03-UC-05, BR-13, BR-14) | Yes | Yes | Done, verified in production |
 
 ### Waiting on
 
@@ -118,7 +118,7 @@ Needs: nothing.
 - [x] `SetQrEnlarged` with `QrViewResult`/`QrViewOutcome` in `SessionResults.cs` — CAP-03-UC-05, A2
 - [x] `HostScreen.razor`: view class on the `host-screen` div (line 39), Shrink/Enlarge buttons, the name list, draw controls and overlay only in the standard view (lines 21–70) — CAP-03-BR-14, A5, A6
 - [x] `wwwroot/app.css`: the enlarged rail grid and QR cell (A5), `image-rendering: pixelated` on `.qr-image` (`app.css:160`), `.entrant-list` columns clipped, phone layout; the white app-bar rule (`app.css:266`) gets `:not(:has(.host-enlarged))` — AC-03-28, AC-03-30, PR-UI-01
-- [ ] Spec traceability: CAP-03 status back to Implemented, overview row, once shipped
+- [x] Spec traceability: CAP-03 status back to Implemented, overview row, once shipped
 - [x] Existing unit and web-host draw tests (round 1, M1): `SessionFixture` (`tests/PickAName.Tests/TestHelpers/SessionFixture.cs:63`) gets `Shrink(sessionId)`; `DrawServiceTests`, `DrawConcurrencyTests`, `EntrantPresenceTests`, `LockoutTests`, `RevealTests`, `SessionActivityTests`, `WinnerRemovalTests` call it after creating, and `Web/DrawTestEndpointsTests.cs:44`, `Web/SessionTestEndpointsTests.cs:227` shrink before drawing. Shrinking is never the fixture's default, so a BR-13 regression still shows
 - [x] `/api/test/sessions/{id}` (`TestEndpoints.cs:43`) returns `qrEnlarged`, for AC-03-34's server check; `Web/SessionTestEndpointsTests.cs:72-80` expects it
 - [x] Other existing tests: `RaffleSessionConcurrencyTests.cs:150-152` builds a snapshot positionally (add the argument); `SessionTestEndpointsTests.cs:230` also draws and shrinks first; `ShowWinnerButtonTests` gets a `DrawOutcome.QrEnlarged` row and the `ShowWinnerButtonState` doc comment names it

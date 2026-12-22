@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Enhancement specified — 2026-12-22 (CAP-03-UC-05 not yet built; the rest implemented 2026-12-22) |
+| Status | ✓ Implemented — 2026-12-22 (enlarged QR view, CAP-03-UC-05, shipped 2026-12-22) |
 | Last Updated | 2026-12-22 (enlarged QR view added: CAP-03-UC-05) |
 | Implementation Plan | [host-raffle-session-implementation.md](../plans/host-raffle-session-implementation.md) |
 
