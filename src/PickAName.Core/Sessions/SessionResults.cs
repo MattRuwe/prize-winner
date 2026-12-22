@@ -37,6 +37,13 @@ public static class EntryMessages
     public const string HostCannotEnter = "The host browser can't enter its own session.";
 }
 
+/// <summary>CAP-05-WARN-01, in the spec's words.</summary>
+public static class DrawMessages
+{
+    /// <summary>CAP-05-WARN-01 (CAP-05-BR-05): everyone has won in the current round.</summary>
+    public const string EveryoneHasWon = "Everyone has won once. The next draw includes everyone again.";
+}
+
 public enum CreateOutcome
 {
     Created,

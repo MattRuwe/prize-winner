@@ -29,6 +29,10 @@ public enum EntrantScreen
 /// <param name="EntryError">Beside Join Session: CAP-04-WARN-04.</param>
 /// <param name="RemovedNotice">Above the form: CAP-04-WARN-05 (CAP-04-BR-07).</param>
 /// <param name="Prefill">A name to put in the field (the previous name after a removal); null leaves the field as typed.</param>
+/// <param name="HasWon">
+/// The entered view's "You are the winner!" (CAP-05-BR-09, UC-02; plan A12; pre-build review Phase 4,
+/// m3): the entrant has a landed win in this session. Never on the form.
+/// </param>
 public sealed record EntrantViewState(
     EntrantScreen Screen,
     string? SessionName,
@@ -36,7 +40,8 @@ public sealed record EntrantViewState(
     string? NameError,
     string? EntryError,
     string? RemovedNotice,
-    string? Prefill)
+    string? Prefill,
+    bool HasWon = false)
 {
     public static EntrantViewState Connecting { get; } = new(EntrantScreen.Connecting, null, null, null, null, null, null);
 
@@ -49,9 +54,12 @@ public sealed record EntrantViewState(
     public static EntrantViewState Form(string? sessionName) =>
         new(EntrantScreen.Form, sessionName, null, null, null, null, null);
 
-    /// <summary>The entered view: the session's name, the entrant's name, no control (CAP-04-BR-08).</summary>
+    /// <summary>
+    /// The entered view: the session's name, the entrant's name, no control (CAP-04-BR-08), and the win
+    /// once it has landed (CAP-05-BR-09).
+    /// </summary>
     public static EntrantViewState Entered(EntryState state) =>
-        new(EntrantScreen.Entered, state.SessionName, state.EntrantName, null, null, null, null);
+        new(EntrantScreen.Entered, state.SessionName, state.EntrantName, null, null, null, null, state.HasWon);
 
     /// <summary>CAP-04-BR-07, UC-01 1.alt.2: WARN-05 above the form, the previous name in the field.</summary>
     public static EntrantViewState Removed(string? sessionName, string previousName, string removedMessage) =>

@@ -75,6 +75,15 @@ the browser, not the build:
   and the reload loses what was typed. Stop such a form's submit in your own capture listener as well
   (`data-join-form` in the same file).
 
+## Browser State Across a Dropped Connection
+
+A JS interop call made while the circuit's connection is down is lost: Blazor re-sends unacknowledged
+render batches when the connection comes back, but not JS calls, and the call's task fails or hangs
+until the interop timeout. So markup catches up by itself and anything kept in the page's JS doesn't.
+A component that keeps browser state (the host screen's starfield, CAP-05 plan pre-build review Phase
+4, M1) remembers only what the browser confirmed applying, and replays from its current state on
+`CircuitIdentity.ConnectionUp`, which `HostPresenceCircuitHandler.OnConnectionUpAsync` raises.
+
 ## Phones
 
 **Every page works at 375, 768, 1024, 1280 and 1920 pixels wide.**

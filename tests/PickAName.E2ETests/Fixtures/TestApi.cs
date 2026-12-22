@@ -137,9 +137,77 @@ public static class TestApi
         return await response.Content.ReadFromJsonAsync<SessionSettings>();
     }
 
+    /// <summary>
+    /// A live session's draw from <c>GET /api/test/sessions/{id}/draw</c> (CAP-05 plan A17; pre-build
+    /// review Phase 3, m5), or null when the session isn't live. Ids only; names come from
+    /// <see cref="EntrantsAsync"/>.
+    /// </summary>
+    public static async Task<DrawRow?> DrawStateAsync(string sessionId)
+    {
+        var response = await Http.GetAsync(Url($"/sessions/{sessionId}/draw"));
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<DrawRow>();
+    }
+
+    /// <summary>
+    /// Waits until the session's draw meets the condition and returns it (pre-build review Phase 4, m5).
+    /// Polls the server, which no locator can see, up to the timeout, like Expect does.
+    /// </summary>
+    public static async Task<DrawRow> ExpectDrawAsync(string sessionId, Func<DrawRow, bool> condition, string expected, int timeoutMs = 15000)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        DrawRow? last;
+        do
+        {
+            last = await DrawStateAsync(sessionId);
+            if (last is not null && condition(last))
+            {
+                return last;
+            }
+
+            await Task.Delay(50);
+        }
+        while (DateTime.UtcNow < deadline);
+
+        Assert.Fail($"The draw of {sessionId} never showed {expected}; last {last?.ToString() ?? "(session not live)"}.");
+        return null!;
+    }
+
+    /// <summary>The name of a live session's entrant, by id; fails when there is none.</summary>
+    public static async Task<string> EntrantNameAsync(string sessionId, string entrantId)
+    {
+        var rows = await EntrantsAsync(sessionId);
+        var row = rows?.SingleOrDefault(r => r.EntrantId == entrantId);
+        Assert.IsNotNull(row, $"No entrant {entrantId} in {sessionId}.");
+        return row.Name;
+    }
+
+    /// <summary>How many of a live session's entrants have a landed win (the entrants endpoint's hasWon).</summary>
+    public static async Task<int> WinnerCountAsync(string sessionId) =>
+        (await EntrantsAsync(sessionId))?.Count(r => r.HasWon) ?? 0;
+
     private sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent);
 
     private sealed record RemovedCount(int Removed);
+
+    /// <summary>
+    /// <c>GET /api/test/sessions/{id}/draw</c>: State is "Ready", "Revealing" or "Locked" (Ready inside the
+    /// post-landing lockout).
+    /// </summary>
+    public sealed record DrawRow(
+        int DrawNumber,
+        string State,
+        bool CanDraw,
+        int PoolRound,
+        string? LandedWinnerEntrantId,
+        string? RevealingEntrantId,
+        long? MsSinceLanding,
+        long? LockoutRemainingMs);
 
     /// <summary>One row of <c>GET /api/test/sessions/{id}/entrants</c>.</summary>
     public sealed record EntrantRow(string EntrantId, string Name, bool Connected, bool HasWon);

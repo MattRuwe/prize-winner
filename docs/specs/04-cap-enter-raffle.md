@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Specified — 2026-12-21 |
+| Status | ✓ Implemented — 2026-12-22 |
 | Last Updated | 2026-12-22 |
 | Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md) |
 

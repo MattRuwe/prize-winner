@@ -21,6 +21,9 @@ public sealed class HostPresenceCircuitHandler(CircuitIdentity identity, RaffleS
     public override Task OnConnectionUpAsync(Circuit circuit, CancellationToken cancellationToken)
     {
         sessions.HostConnected(circuit.Id);
+
+        // CAP-05 plan, pre-build review Phase 4, M1: the host screen replays its starfield calls.
+        identity.RaiseConnectionUp();
         return Task.CompletedTask;
     }
 

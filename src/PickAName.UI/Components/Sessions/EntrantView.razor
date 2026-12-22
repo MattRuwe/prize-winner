@@ -75,6 +75,12 @@
                 <MudText Typo="Typo.body1">You've been entered with the name:</MudText>
                 @* CAP-04-BR-12: Razor text, never markup. *@
                 <MudText Typo="Typo.h4" HtmlTag="h2" Class="entered-name" data-testid="entered-name">@_state.EntrantName</MudText>
+                @if (_state.HasWon)
+                {
+                    @* CAP-05-BR-09, UC-02 step 2: under the name once the reveal has landed, for the rest of the
+                       session (plan A12). *@
+                    <MudText Typo="Typo.h4" HtmlTag="p" Class="winner-message mt-4" data-testid="winner-message">@EntrantMessages.YouWon</MudText>
+                }
             </div>
             break;
 

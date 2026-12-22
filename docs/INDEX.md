@@ -11,10 +11,8 @@ whose dependencies are all implemented.
 
 | Priority | ID | Capability | Dependencies | Notes |
 |----------|----|-----------|--------------|-------|
-| 1 | CAP-03 | Host a Raffle Session | None | Must Have. Its plan also removes the shelved CAP-01/02 code and the SQL Server, EF Core and Identity parts of the skeleton (no database) |
-| 2 | CAP-04 | Enter a Raffle | CAP-03 | Must Have. Specified ([spec](specs/04-cap-enter-raffle.md)); plan written, reviewed ([plan](plans/enter-and-draw-implementation.md), shared with CAP-05). Its plan load-tests a full 500-entrant session before cutover |
-| 3 | CAP-05 | Draw Winners | CAP-03, CAP-04 | Must Have. Specified ([spec](specs/05-cap-draw-winners.md)); plan written, reviewed ([plan](plans/enter-and-draw-implementation.md)). Amends the CAP-03 host screen. www.picka.name moves to the new app once CAP-04 and CAP-05 ship |
-| 4 | CAP-06 | Manage Entrants | CAP-03, CAP-04, CAP-05 | Could Have; not in the first release (2026-12-21). Which controls is still open (CAP-06-OQ-01) |
+| 1 | — | Azure setup and first deploy | CAP-03, CAP-04, CAP-05 (implemented 2026-12-22) | Follow infra/SETUP.md with the stakeholder, then the cutover readiness checklist in [plans/enter-and-draw-implementation.md](plans/enter-and-draw-implementation.md) and CAP-03 Cutover steps 3-5 |
+| 2 | CAP-06 | Manage Entrants | CAP-03, CAP-04, CAP-05 | Could Have; not in the first release; which controls is still open |
 
 ## Map
 

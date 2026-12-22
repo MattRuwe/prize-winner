@@ -125,6 +125,52 @@ body[data-connection="down"] [data-testid="join-button"] {
     margin: 0.75rem 0 0.25rem;
 }
 
+/* CAP-05 draw controls in the QR panel (HostScreen.razor): Show Winner, and CAP-05-WARN-01 beside it
+   (PR-UI-03). */
+.draw-controls {
+    margin-top: 0.75rem;
+}
+
+.pool-reset-notice {
+    max-width: 300px;
+    margin: 0.5rem auto 0;
+    overflow-wrap: anywhere;
+}
+
+/* CAP-05 winner overlay (plan A11), the old site's look (archive/original-site:PrizeWinner/wwwroot/app.css):
+   gold text pinned near the bottom of the window, pulsing every 1.5 seconds (well under three flashes a
+   second, NF-ACC-02). Changed from the old rule: it spans the window less a margin and wraps, so a long
+   name never scrolls a phone sideways (PR-UI-01); the font shrinks on narrow screens. Empty, it takes
+   no room; it stays in the page as a live region (pre-build review Phase 4, m6). */
+.starfield-winner-overlay {
+    position: fixed;
+    bottom: 30px;
+    left: 1rem;
+    right: 1rem;
+    z-index: 2;
+    color: #b8860b;
+    font-size: clamp(1.5rem, 6vw, 2.5rem);
+    font-weight: bold;
+    text-align: center;
+    text-shadow: 0 0 20px #d4a017, 0 0 40px #b8860b;
+    animation: winner-pulse 1.5s ease-in-out infinite;
+    pointer-events: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@keyframes winner-pulse {
+    0%, 100% { opacity: 1; text-shadow: 0 0 20px #d4a017, 0 0 40px #b8860b; }
+    50% { opacity: 0.8; text-shadow: 0 0 30px #d4a017, 0 0 60px #b8860b, 0 0 80px #d4a017; }
+}
+
+/* CAP-05-BR-09: "You are the winner!" on the winner's phone (EntrantView.razor). */
+.winner-message {
+    color: #b8860b;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
 .create-session {
     max-width: 560px;
 }

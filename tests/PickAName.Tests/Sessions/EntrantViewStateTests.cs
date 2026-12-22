@@ -31,6 +31,7 @@ public class EntrantViewStateTests
         Assert.AreEqual(entryError, state.EntryError, "Beside Join Session");
         Assert.AreEqual(removedNotice, state.RemovedNotice, "Above the form");
         Assert.AreEqual(prefill, state.Prefill, "The field's text");
+        Assert.IsFalse(state.HasWon, "The form never shows a win");
     }
 
     // AC-04-01: the form shows the session's name.
@@ -154,6 +155,49 @@ public class EntrantViewStateTests
         var state = EntrantViewState.FromChange(new EntryState(12, HolidayParty, "Sam Lee", false, false), EntryMessages.Removed(120));
 
         Assert.AreEqual(new EntrantViewState(EntrantScreen.Entered, HolidayParty, "Sam Lee", null, null, null, null), state);
+    }
+
+    // AC-05-14, CAP-05-BR-09: the landing reaches the winner's entered view, which shows the win.
+    [TestMethod]
+    public void AC_05_14_ALandedWinShowsTheWinnerMessage()
+    {
+        var state = EntrantViewState.FromChange(new EntryState(13, HolidayParty, "Sam Lee", HasWon: true, Removed: false), EntryMessages.Removed(120));
+
+        Assert.AreEqual(new EntrantViewState(EntrantScreen.Entered, HolidayParty, "Sam Lee", null, null, null, null, HasWon: true), state);
+    }
+
+    // AC-05-14, CAP-05-BR-09: an entrant who hasn't won sees no change.
+    [TestMethod]
+    public void AC_05_14_NoWinShowsNoWinnerMessage()
+    {
+        var state = EntrantViewState.FromChange(new EntryState(13, HolidayParty, "Ben", HasWon: false, Removed: false), EntryMessages.Removed(120));
+
+        Assert.AreEqual(EntrantScreen.Entered, state.Screen);
+        Assert.IsFalse(state.HasWon);
+    }
+
+    // AC-05-07, AC-05-15, CAP-05-BR-09: a winner opening the link again, after a refresh or a return,
+    // sees the win; a new entry has none.
+    [TestMethod]
+    public void AC_05_07_15_AWinnerReturningSeesTheWin()
+    {
+        var won = new EntryState(21, HolidayParty, "Sam Lee", HasWon: true, Removed: false);
+        var expected = new EntrantViewState(EntrantScreen.Entered, HolidayParty, "Sam Lee", null, null, null, null, HasWon: true);
+
+        Assert.AreEqual(expected, EntrantViewState.FromOpen(new OpenEntryResult(OpenEntryOutcome.Entered, HolidayParty, won, null, null)));
+        Assert.AreEqual(expected, EntrantViewState.FromAttach(
+            new AttachEntryResult(AttachEntryOutcome.Entered, "e-0042", won, null, null, null), HolidayParty));
+        Assert.IsFalse(EntrantViewState.AfterEntry(NamedForm, new EntryResult(EntryOutcome.Entered, null, true, "e-0043",
+            new EntryState(22, HolidayParty, "Dee", false, false), null)).HasWon);
+    }
+
+    // AC-05-19, CAP-05-BR-11: a removed winner is back at the form with WARN-05, and no win.
+    [TestMethod]
+    public void AC_05_19_ARemovedWinnerSeesTheFormWithoutTheWin()
+    {
+        var state = EntrantViewState.FromChange(new EntryState(14, HolidayParty, "Sam Lee", HasWon: true, Removed: true), EntryMessages.Removed(120));
+
+        AssertForm(state, HolidayParty, null, null, Warn05TwoMinutes, "Sam Lee");
     }
 
     // Pre-build review Phase 2: an entry gone with no removal on record shows the plain form.

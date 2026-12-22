@@ -21,6 +21,18 @@ public sealed class HostScreenPage(IPage page)
 
     public ILocator EndSession => Root.GetByTestId("end-session");
 
+    /// <summary>Show Winner (CAP-05-UC-01).</summary>
+    public ILocator ShowWinner => Root.GetByTestId("show-winner");
+
+    /// <summary>CAP-05-WARN-01 beside Show Winner.</summary>
+    public ILocator PoolResetNotice => Root.GetByTestId("pool-reset-notice");
+
+    /// <summary>The winner overlay's live region: empty with no winner, "🏆 &lt;name&gt; 🏆" once landed.</summary>
+    public ILocator WinnerOverlay => page.GetByTestId("winner-overlay");
+
+    /// <summary>The overlay's text for a winner (CAP-05-BR-07).</summary>
+    public static string OverlayText(string name) => $"🏆 {name} 🏆";
+
     public ILocator EndWarning => page.GetByTestId("end-warning");
 
     public ILocator EndConfirm => page.GetByTestId("end-confirm");
@@ -45,6 +57,53 @@ public sealed class HostScreenPage(IPage page)
         await EndSession.ClickAsync();
         await Assertions.Expect(EndWarning).ToBeVisibleAsync();
     }
+
+    /// <summary>Presses Show Winner and returns once this tab shows the reveal (CAP-05-UC-01 steps 1-4).</summary>
+    public async Task ShowWinnerAsync()
+    {
+        await Assertions.Expect(ShowWinner).ToBeEnabledAsync();
+        await ShowWinner.ClickAsync();
+        await ExpectRevealingAsync();
+    }
+
+    /// <summary>
+    /// Waits until this tab shows a reveal: the session Revealing, the starfield cycling, no overlay and
+    /// no winner highlighted (CAP-05-BR-07). Used while the reveal still plays.
+    /// </summary>
+    public async Task ExpectRevealingAsync(float? timeoutMs = null)
+    {
+        await Assertions.Expect(Root).ToHaveAttributeAsync("data-draw-state", "Revealing", new() { Timeout = timeoutMs });
+        await page.WaitForFunctionAsync("() => window.starfield.isRevealing()", null, new() { Timeout = timeoutMs });
+        await Assertions.Expect(WinnerOverlay).ToHaveTextAsync("");
+        Assert.IsNull(await page.EvaluateAsync<string?>("() => window.starfield.currentWinner()"), "A winner is highlighted during the reveal.");
+    }
+
+    /// <summary>Waits for a landing (the overlay with a name) and returns the winner's name, read from the overlay.</summary>
+    public async Task<string> WaitForLandingAsync()
+    {
+        await Assertions.Expect(WinnerOverlay).ToHaveTextAsync(new Regex("^🏆 .+ 🏆$"));
+        var text = (await WinnerOverlay.TextContentAsync())!.Trim();
+        return text["🏆 ".Length..^" 🏆".Length];
+    }
+
+    /// <summary>Waits until this tab shows this winner: the overlay, the starfield's highlight, Ready (CAP-05-UC-01 step 6).</summary>
+    public async Task ExpectWinnerAsync(string name, float? timeoutMs = null)
+    {
+        await Assertions.Expect(WinnerOverlay).ToHaveTextAsync(OverlayText(name), new() { Timeout = timeoutMs });
+        await Assertions.Expect(Root).ToHaveAttributeAsync("data-draw-state", "Ready", new() { Timeout = timeoutMs });
+        await page.WaitForFunctionAsync("name => window.starfield.currentWinner() === name", name, new() { Timeout = timeoutMs });
+    }
+
+    /// <summary>Waits until this tab shows no winner: no overlay text and nothing highlighted (CAP-05-UC-03 step 2).</summary>
+    public async Task ExpectNoWinnerAsync(float? timeoutMs = null)
+    {
+        await Assertions.Expect(WinnerOverlay).ToHaveTextAsync("", new() { Timeout = timeoutMs });
+        await page.WaitForFunctionAsync("() => window.starfield.currentWinner() === null", null, new() { Timeout = timeoutMs });
+    }
+
+    /// <summary>The starfield's last highlight changes, in ms on the page's clock (NF-ACC-02). Read once settled.</summary>
+    public async Task<double[]> HighlightChangesAsync() =>
+        await page.EvaluateAsync<double[]>("() => window.starfield.highlightChanges()");
 
     /// <summary>Waits until the starfield's loop runs on a canvas in the page (pre-build review M4).</summary>
     public Task WaitForStarfieldRunningAsync() =>

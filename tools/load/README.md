@@ -20,8 +20,10 @@ phones before this machine runs short (`--min-free-mb`) and says how many it rea
 
 **Pass** (plan A18): all N phones entered, every entry on the host, the 95th percentile within
 2,000 ms, no console errors, no phone disconnected, and, read by hand from the Azure portal for the
-run's window, the container's CPU under 80% and memory under 75% of 1 GiB. The exit code is 0 only
-when this machine's side passed.
+run's window, the container's CPU under 80% and memory under 75% of 1 GiB. With `--draw`, also: the
+draw lands within 5,000 ms of the press (the 3-second reveal plus the 2 seconds CAP-05-BR-07 allows)
+and the starfield highlights the overlay's name among all N. The exit code is 0 only when this
+machine's side passed.
 
 ## Running it
 
@@ -38,7 +40,7 @@ On a fresh Linux machine, `install --with-deps` also installs the system librari
 Then, against the Azure address (or a local stack, `.aspire-instance.json`'s `uiUrl`):
 
 ```bash
-dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure address> --phones 500
+dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure address> --phones 500 --draw
 ```
 
 | Option | Default | |
@@ -49,6 +51,7 @@ dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure addre
 | `--renderers <n>` | 4 | Renderer processes per phone browser |
 | `--hold-seconds <n>` | 60 | Keep every page open this long after the entries, for the server's metrics |
 | `--headed` | off | Show the browser windows |
+| `--draw` | off | After the entries, press **Show Winner** and time the press to the overlay (CAP-05 plan Phase 4) |
 
 The last line gives the run's window in UTC for the portal.
 

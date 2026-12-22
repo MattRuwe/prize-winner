@@ -8,7 +8,10 @@ using PickAName.LoadTest;
 // host's starfield. Everything runs in this one process, so every time is on one clock.
 //
 //   dotnet run --project tools/load/PickAName.LoadTest -- install
-//   dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure address> --phones 500
+//   dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure address> --phones 500 --draw
+//
+// --draw (CAP-05 plan Phase 4) then presses Show Winner and times the landing with every name in the
+// starfield.
 //
 // tools/load/README.md says what it needs, how to read the result, and how to read the server's CPU
 // and memory for the run's window.
@@ -35,7 +38,7 @@ return await new LoadRun(options).RunAsync();
 
 namespace PickAName.LoadTest
 {
-    internal sealed record LoadOptions(Uri Url, int Phones, int MinFreeMegabytes, int Browsers, int Renderers, int HoldSeconds, bool Headed)
+    internal sealed record LoadOptions(Uri Url, int Phones, int MinFreeMegabytes, int Browsers, int Renderers, int HoldSeconds, bool Headed, bool Draw)
     {
         public const string Usage = """
             Usage: dotnet run --project tools/load/PickAName.LoadTest -- --url <base address> [options]
@@ -46,6 +49,7 @@ namespace PickAName.LoadTest
               --renderers <n>     renderer processes per phone browser (default 4)
               --hold-seconds <n>  keep every phone open this long after the entries (default 60)
               --headed            show the browser windows
+              --draw              after the entries, press Show Winner and time the landing (CAP-05)
             """;
 
         public static LoadOptions Parse(string[] args)
@@ -53,6 +57,7 @@ namespace PickAName.LoadTest
             Uri? url = null;
             int phones = 500, minFree = 2048, browsers = 4, renderers = 4, hold = 60;
             var headed = false;
+            var draw = false;
             for (var i = 0; i < args.Length; i++)
             {
                 string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
@@ -72,11 +77,12 @@ namespace PickAName.LoadTest
                     case "--renderers": renderers = NextInt(1); break;
                     case "--hold-seconds": hold = NextInt(0); break;
                     case "--headed": headed = true; break;
+                    case "--draw": draw = true; break;
                     default: throw new ArgumentException($"Unknown option {args[i]}.");
                 }
             }
 
-            return new LoadOptions(url ?? throw new ArgumentException("--url is required."), phones, minFree, browsers, renderers, hold, headed);
+            return new LoadOptions(url ?? throw new ArgumentException("--url is required."), phones, minFree, browsers, renderers, hold, headed, draw);
         }
     }
 
@@ -84,6 +90,12 @@ namespace PickAName.LoadTest
     {
         /// <summary>The pass line (plan A18): entries on the host within 2 seconds at the 95th percentile.</summary>
         private const double PassP95Milliseconds = 2000;
+
+        /// <summary>
+        /// --draw's pass line: the 3-second reveal (CAP-05-CFG-01) plus the 2 seconds every host tab has to
+        /// show the landing (CAP-05-BR-07, CAP-03-BR-09), from the press to the overlay.
+        /// </summary>
+        private const double PassDrawMilliseconds = 3000 + 2000;
 
         private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(60);
 
@@ -187,10 +199,11 @@ namespace PickAName.LoadTest
             await Task.WhenAll(entries);
             Report($"{reached} phones opened; {_pressed.Count} pressed Join Session. Waiting for the host's starfield...");
             await WaitForHostAsync(TimeSpan.FromSeconds(30));
+            var draw = options.Draw ? await DrawAsync(hostPage) : null;
             var connectionDown = await CountConnectionDownAsync(pages);
             SampleMemory();
 
-            var passed = Summarize(reached, connectionDown, startUsed);
+            var passed = Summarize(reached, connectionDown, startUsed, draw);
 
             if (options.HoldSeconds > 0)
             {
@@ -245,6 +258,38 @@ namespace PickAName.LoadTest
                   }, 50);
                 }
                 """);
+        }
+
+        /// <summary>The landing as --draw measured it; Failure is null when it landed.</summary>
+        private sealed record DrawRun(double PressToOverlayMs, string? Winner, int StarfieldNames, string? Failure);
+
+        /// <summary>
+        /// CAP-05 plan Phase 4: presses Show Winner on the host and times the press to the overlay, then checks
+        /// the starfield highlights the overlay's name among every name it holds.
+        /// </summary>
+        private async Task<DrawRun> DrawAsync(IPage hostPage)
+        {
+            Report("Pressing Show Winner...");
+            try
+            {
+                var button = hostPage.GetByTestId("show-winner");
+                await Assertions.Expect(button).ToBeEnabledAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+                var pressed = _clock.Elapsed;
+                await button.ClickAsync();
+                var overlay = hostPage.GetByTestId("winner-overlay");
+                await Assertions.Expect(overlay).ToHaveTextAsync(new Regex("^🏆 .+ 🏆$"), new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+                var landedMs = (_clock.Elapsed - pressed).TotalMilliseconds;
+                var text = (await overlay.TextContentAsync())!.Trim();
+                var winner = text["🏆 ".Length..^" 🏆".Length];
+                await hostPage.WaitForFunctionAsync("name => window.starfield.currentWinner() === name", winner,
+                    new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+                var names = await hostPage.EvaluateAsync<int>("() => window.starfield.currentNames().length");
+                return new DrawRun(landedMs, winner, names, null);
+            }
+            catch (Exception ex) when (ex is PlaywrightException or TimeoutException)
+            {
+                return new DrawRun(0, null, 0, ex.Message.Split('\n')[0]);
+            }
         }
 
         private async Task EnterAsync(IPage page, string name)
@@ -307,7 +352,7 @@ namespace PickAName.LoadTest
             return down;
         }
 
-        private bool Summarize(int reached, int connectionDown, long? startUsed)
+        private bool Summarize(int reached, int connectionDown, long? startUsed, DrawRun? draw)
         {
             List<double> latencies;
             int missing;
@@ -342,6 +387,13 @@ namespace PickAName.LoadTest
                 Report($"    {error}");
             }
 
+            if (draw is not null)
+            {
+                Report(draw.Failure is null
+                    ? $"  Draw, press to overlay:    {draw.PressToOverlayMs:F0} ms (reveal 3,000 ms), landed on one of {draw.StarfieldNames} names in the starfield"
+                    : $"  Draw:                      never landed ({draw.Failure})");
+            }
+
             Report($"  Phones disconnected at end: {connectionDown}");
             var peak = Interlocked.Read(ref _peakUsedBytes);
             Report($"  This machine's memory:     {MachineMemory.Describe(startUsed)} at start, {MachineMemory.Describe(peak == 0 ? null : peak)} at peak");
@@ -356,7 +408,8 @@ namespace PickAName.LoadTest
                 && _circuitErrors.Count == 0
                 && connectionDown == 0
                 && latencies.Count > 0
-                && Percentile(latencies, 0.95) <= PassP95Milliseconds;
+                && Percentile(latencies, 0.95) <= PassP95Milliseconds
+                && (draw is null || (draw.Failure is null && draw.PressToOverlayMs <= PassDrawMilliseconds));
             Report(passed
                 ? "PASS on this machine's side. Now read the container's CPU and memory for the run window (README)."
                 : "FAIL: see above.");

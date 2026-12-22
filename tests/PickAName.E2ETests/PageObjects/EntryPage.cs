@@ -38,6 +38,9 @@ public sealed class EntryPage(IPage page)
 
     public ILocator EnteredName => EnteredView.GetByTestId("entered-name");
 
+    /// <summary>"You are the winner!" under the name (CAP-05-BR-09).</summary>
+    public ILocator WinnerMessage => EnteredView.GetByTestId("winner-message");
+
     /// <summary>CAP-03-WARN-04.</summary>
     public ILocator SessionEnded => page.GetByTestId("session-ended");
 

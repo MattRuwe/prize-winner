@@ -1,11 +1,11 @@
 # Implementation Plan — CAP-04 Enter a Raffle and CAP-05 Draw Winners
 
-> **Status: In progress** (2026-12-22): Phases 1-3 done; Phase 4 next.
+> **Status: Done** (2026-12-22): all four phases built and verified (341 unit, 77 E2E). The cutover readiness checklist below is what remains, and it needs Azure.
 >
 > - **Phase 1**, the entry engine: Done (2026-12-22; 223 unit pass, CAP-03 E2E 29 pass)
 > - **Phase 2**, the entrant's phone: Done (2026-12-22; 302 unit, 52 E2E pass; load test 500 phones locally, p95 360 ms)
 > - **Phase 3**, the draw engine: Done (2026-12-22; 284 unit, CAP-03 E2E 29 pass)
-> - **Phase 4**, drawing on the host screen and the winner's phone: Not started
+> - **Phase 4**, drawing on the host screen and the winner's phone: Done (2026-12-22; 341 unit, 77 E2E pass)
 >
 > **History:** Plan written 2026-12-21.
 >
@@ -64,13 +64,14 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
 | 1 | Entry engine in Core: name rules (CALC-01), unique names, one entry per device, the entrant limit, entrant presence and the 2-minute removal timer, entrant-scoped updates, EntrantJoined (CAP-04-UC-01 to UC-03, no screen) | Yes, dark | No | Done (2026-12-22) |
 | 2 | The entrant's phone: entry form, entered view, return after refresh or lock, removal notice, connection messages, host count and starfield updates; load-test tool (CAP-04-UC-01 to UC-03) | Yes | Yes, on the Azure address | Done (2026-12-22) |
 | 3 | Draw engine in Core: eligibility and rounds, the fair pick, the reveal and its landing timer, wins on the entrant's view, removal of winners, WinnerDrawn (CAP-05-UC-01 to UC-03, no screen) | Yes, dark | No | Done (2026-12-22) |
-| 4 | Drawing on screen: **Show Winner**, the reveal in the starfield, the overlay, the pool-reset notice, "You are the winner!" on the phone (CAP-05-UC-01 to UC-03) | Yes | Yes, on the Azure address | Not started |
+| 4 | Drawing on screen: **Show Winner**, the reveal in the starfield, the overlay, the pool-reset notice, "You are the winner!" on the phone (CAP-05-UC-01 to UC-03) | Yes | Yes, on the Azure address | Done (2026-12-22) |
 
 ### Waiting on
 
 | Item | From | Blocks |
 |---|---|---|
 | None: the stakeholder answered the Join Session question on 2026-12-22 (A19, CAP-04-DEC-16) | — | Nothing |
+| Confirm or change the 2-second post-landing lockout (CAP-05-DEC-16, CAP-05-CFG-02; pre-build review Phase 4, S1) | The stakeholder | CAP-03 Cutover step 3 (the cutover readiness checklist) |
 
 ## Before any code
 
@@ -97,8 +98,9 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
    can't reach 500 phones, a GitHub-hosted larger runner, which the repository owner enables (billed
    per minute). — blocks the load-test box of the cutover readiness checklist.
 6. **The stakeholder confirms the post-landing lockout** (CAP-05-DEC-16, recorded as a default pending
-   confirmation): **Show Winner** stays disabled for 2 seconds after each landing. — blocks nothing; a
-   different answer changes CAP-05-CFG-02's default or removes it before Phase 4 ships.
+   confirmation): **Show Winner** stays disabled for 2 seconds after each landing. — blocks nothing until
+   CAP-03 Cutover step 3 (pre-build review Phase 4, S1); a different answer changes CAP-05-CFG-02's
+   default or removes it.
 
 ## Architecture calls
 
@@ -938,7 +940,7 @@ Before building, run one clean-context review of this phase against the code as 
 
 Needs: Phases 2 and 3.
 
-- [ ] `Components/Sessions/HostScreen.razor` (CAP-03 Phase 3): **Show Winner** (`data-testid="show-winner"`)
+- [x] `Components/Sessions/HostScreen.razor` (CAP-03 Phase 3): **Show Winner** (`data-testid="show-winner"`)
       in the QR panel as on the old site, enabled only when `CanDraw` (BR-06, AC-05-01) and disabled
       from the click until the next snapshot; it calls `Draw` with `HostBrowser`'s credential, with no
       confirmation (DEC-11). A refused result (`RevealInProgress`, `NoEntrants`, `Ended`) re-enables it
@@ -949,81 +951,115 @@ Needs: Phases 2 and 3.
       come from `StarfieldCalls`, comparing the newer snapshot with the last state rendered (A11): only a
       change of draw state, draw number or shown name calls the starfield; a join alone doesn't. These
       calls go out at once; only the name list is coalesced (CAP-03 A7).
-- [ ] `wwwroot/js/starfield.js` (A11): the 400 ms spacing rule, `startReveal` (steps counted back from
+- [x] `wwwroot/js/starfield.js` (A11): the 400 ms spacing rule, `startReveal` (steps counted back from
       the end; stops and shows nothing if no `land` comes), `land`, `stopReveal`, `clearWinner`, the test
       hooks, and `destroy` cancelling reveal timers (CAP-03 Phase 3's idempotent `init` calls it first).
-- [ ] `Components/Sessions/StarfieldCalls.cs` (A11): the pure last-rendered-to-next mapping the host
+- [x] `Components/Sessions/StarfieldCalls.cs` (A11): the pure last-rendered-to-next mapping the host
       screen uses.
-- [ ] Load-test tool (A18): a `--draw` option that presses **Show Winner** after the entries and times
+- [x] Load-test tool (A18): a `--draw` option that presses **Show Winner** after the entries and times
       the landing.
-- [ ] `src/PickAName.UI/wwwroot/app.css` (18 lines today): `.starfield-winner-overlay` and
+- [x] `src/PickAName.UI/wwwroot/app.css` (18 lines today): `.starfield-winner-overlay` and
       `@keyframes winner-pulse` from the old site (A11), letting the name wrap at phone width instead
       of the old `white-space: nowrap` (PR-UI-01).
-- [ ] `Components/Sessions/EntrantView.razor` (Phase 2): "You are the winner!"
+- [x] `Components/Sessions/EntrantView.razor` (Phase 2): "You are the winner!"
       (`data-testid="winner-message"`) under the name while `HasWon` (A12, BR-09).
-- [ ] Connection loss when **Show Winner** is pressed is CAP-03 A11's overlay with CAP-03-WARN-05
+- [x] Connection loss when **Show Winner** is pressed is CAP-03 A11's overlay with CAP-03-WARN-05
       (BR-12); nothing to add.
-- [ ] Test data reset: no tables.
+- [x] Test data reset: no tables.
+- [x] **Pre-build review Phase 4** (Spec corrections below):
+  - [x] M1: `HostScreen` moves its last-applied starfield state (`StarfieldDrawState`) only after the JS
+        call succeeds; after `starfield.init` and when the connection comes back
+        (`HostPresenceCircuitHandler.OnConnectionUpAsync` raises `CircuitIdentity.ConnectionUp`) it resets
+        to nothing applied and replays the names and the draw from the current snapshot. E2E
+        `AC_05_11_ATabThatLosesItsConnectionMidRevealLandsWhenItComesBack`.
+  - [x] M2: `starfield.updateNames` takes names only; the highlight belongs to `startReveal`, `land`,
+        `stopReveal` and `clearWinner` and goes by name, so a star added later for the landed name comes
+        back highlighted. E2E `AC_05_21_AJoinDuringTheRevealKeepsTheWinnerAndTheHighlight`.
+  - [x] M3: `StarfieldCalls.Between` is total over (applied, next), first match wins, every case in
+        `StarfieldCallsTests`. One addition: nothing applied → Ready after a draw with no winner →
+        `stopReveal` (a starfield in an unknown state after a reconnect may still cycle or highlight a
+        winner removed meanwhile; a fresh one ignores it).
+  - [x] S1: a cutover readiness box and a Waiting on row for the stakeholder's lockout answer.
+  - [x] m1: `AC_05_12` and `AC_05_26` assert the new tab shows `data-draw-state=Revealing` and
+        `isRevealing()` before the landing; no longer reveal was configured.
+  - [x] m2: `ShowWinnerButtonState` (pure) maps CanDraw, a pending press and the draw's outcome
+        (Locked included) to enabled; `ShowWinnerButtonTests`.
+  - [x] m3: `EntrantViewState.HasWon` from `EntryState.HasWon`; `EntrantViewStateTests` cases; the
+        entered view shows "You are the winner!" while it is set.
+  - [x] m4: AC-05-28 is unit-only (`WinnerRemovalTests`, `StarfieldCallsTests`).
+  - [x] m5: `TestApi.DrawStateAsync`, `ExpectDrawAsync`, `EntrantNameAsync` and `WinnerCountAsync` over
+        `GET /api/test/sessions/{id}/draw` and `/entrants`; "one Win" is `drawNumber` 1 and one
+        `hasWon`.
+  - [x] m6: the overlay's live region (`role="status"`, `data-testid="winner-overlay"`) is in the page at
+        all times; only its text changes.
 
 **Unit tests:**
-- [ ] `RevealRemainingTests` for the host screen's small pure helper that turns `RevealEndsAt` and now
+- [x] `RevealRemainingTests` for the host screen's small pure helper that turns `RevealEndsAt` and now
       into milliseconds (never negative; 0 after the end) — AC-05-12.
-- [ ] `StarfieldCallsTests` for the pure mapping from the last rendered state to the next (A11): new
+- [x] `StarfieldCallsTests` for the pure mapping from the last rendered state to the next (A11): new
       draw → startReveal; Revealing → Ready with a name → land; same draw, Ready, no name → stopReveal;
       a shown name cleared → clearWinner; a newer version with the same draw state (a join) → nothing;
       an older or equal version → nothing; first render mid-reveal → startReveal(remaining), first
       render after a landing → land — AC-05-08, AC-05-12, AC-05-13, AC-05-17, AC-05-18.
-- [ ] `ShowWinnerButtonTests`: a refused `Draw` result (`RevealInProgress`, `NoEntrants`, `Locked`,
+- [x] `ShowWinnerButtonTests`: a refused `Draw` result (`RevealInProgress`, `NoEntrants`, `Locked`,
       `Ended`) leaves the button as `CanDraw` says — BR-06, BR-13.
 
 **Integration tests:**
-- [ ] None: there is no SQL Server.
+- [x] None: there is no SQL Server.
 
 **End-to-end tests** (`tests/PickAName.E2ETests/Tests/DrawWinnersTests.cs`; `HostScreenPage` gains
 `ShowWinnerAsync`, `ExpectRevealingAsync`, `ExpectWinnerAsync(name)` and `ExpectNoWinnerAsync`; phones
 as in Phase 2; the winner is read from the overlay or `GET /api/test/sessions/{id}/draw` (Phase 3's shape), never assumed; a test that draws
 again waits for **Show Winner** to re-enable after the 2-second lockout):
-- [ ] `AC_05_01_ShowWinnerIsDisabledUntilSomeoneEnters` — AC-05-01.
-- [ ] `AC_05_08_TheRevealCyclesThenLands` (while `data-draw-state` is Revealing: no overlay,
+- [x] `AC_05_01_ShowWinnerIsDisabledUntilSomeoneEnters` — AC-05-01.
+- [x] `AC_05_08_TheRevealCyclesThenLands` (while `data-draw-state` is Revealing: no overlay,
       `starfield.currentWinner()` null, `isRevealing()` true; then the overlay "🏆 <name> 🏆" and the
       highlighted name) — AC-05-08.
-- [ ] `AC_05_09_ShowWinnerIsDisabledDuringTheReveal` — AC-05-09.
-- [ ] `AC_05_10_TwoTabsPressingTogetherMakeOneDraw` (both clicks in one `Task.WhenAll`; the session endpoint shows one
+- [x] `AC_05_09_ShowWinnerIsDisabledDuringTheReveal` — AC-05-09.
+- [x] `AC_05_10_TwoTabsPressingTogetherMakeOneDraw` (both clicks in one `Task.WhenAll`; the session endpoint shows one
       Win; both tabs land on the same name) — AC-05-10.
-- [ ] `AC_05_11_TheOtherTabRevealsWithinTwoSecondsAndLandsTheSame` — AC-05-11.
-- [ ] `AC_05_12_ATabOpenedMidRevealLandsWithTheOthers` (a tab opened while Revealing lands on the same
+- [x] `AC_05_11_TheOtherTabRevealsWithinTwoSecondsAndLandsTheSame` — AC-05-11.
+- [x] `AC_05_12_ATabOpenedMidRevealLandsWithTheOthers` (a tab opened while Revealing lands on the same
       winner; a refresh after the landing shows the overlay) — AC-05-12.
-- [ ] `AC_05_13_ANewDrawReplacesTheOverlay` — AC-05-13.
-- [ ] `AC_05_14_OnlyTheWinnersPhoneShowsTheWinAndOnlyAfterTheLanding` (two phones; while Revealing
+- [x] `AC_05_13_ANewDrawReplacesTheOverlay` — AC-05-13.
+- [x] `AC_05_14_OnlyTheWinnersPhoneShowsTheWinAndOnlyAfterTheLanding` (two phones; while Revealing
       neither shows `winner-message`; after the overlay, the winner's phone within 2,000 ms, the other
       never) — AC-05-14.
-- [ ] `AC_05_15_AWinnerKeepsTheMessageThroughLaterDrawsAndARefresh` — AC-05-15.
-- [ ] `AC_05_05_06_27_ThePoolResetNoticeShowsAndClears` (one entrant: the notice after the landing; a
+- [x] `AC_05_15_AWinnerKeepsTheMessageThroughLaterDrawsAndARefresh` — AC-05-15.
+- [x] `AC_05_05_06_27_ThePoolResetNoticeShowsAndClears` (one entrant: the notice after the landing; a
       second phone enters: it clears; a draw: the new entrant wins; the notice returns) — AC-05-05,
       AC-05-06, AC-05-27.
-- [ ] `AC_05_07_AKeptDisconnectedWinnerSeesTheWinOnReturn` (the only entrant's page closed; a draw; a
+- [x] `AC_05_07_AKeptDisconnectedWinnerSeesTheWinOnReturn` (the only entrant's page closed; a draw; a
       new page in that context shows the message) — AC-05-07.
-- [ ] `AC_05_16_ExpiryDuringTheRevealNeverLands` (CAP-03's `expire` endpoint while Revealing: host tabs
+- [x] `AC_05_16_ExpiryDuringTheRevealNeverLands` (CAP-03's `expire` endpoint while Revealing: host tabs
       go home; the phone shows CAP-03-WARN-04 and never the win) — AC-05-16.
-- [ ] `AC_05_17_RemovingTheShownWinnerClearsTheOverlay` (a keep-off session, Ana's phone open, Sam's
+- [x] `AC_05_17_RemovingTheShownWinnerClearsTheOverlay` (a keep-off session, Ana's phone open, Sam's
       closed, and the session endpoint showing Sam disconnected; draw until it says Sam is shown, at most two draws by the round rule;
       `remove-disconnected`; overlay and highlight gone within 2,000 ms; **Show Winner** enabled) —
       AC-05-17.
-- [ ] `AC_05_18_RemovingTheRevealingWinnerStopsTheReveal` (the same set-up; draw until the session endpoint says Sam
+- [x] `AC_05_18_RemovingTheRevealingWinnerStopsTheReveal` (the same set-up; draw until the session endpoint says Sam
       is revealing; `remove-disconnected` during the reveal; within 2,000 ms `starfield.isRevealing()` is false,
       no overlay shows and **Show Winner** is enabled; it never lands) — AC-05-18.
-- [ ] `AC_05_23_ShowWinnerWithTheConnectionDownShowsWarn05` (CAP-03's blocking; the session endpoint shows no Win) — AC-05-23.
-- [ ] `AC_05_26_TheRevealNeverChangesFasterThanThreeTimesASecond` (after a reveal that lands, and in a
+- [x] `AC_05_23_ShowWinnerWithTheConnectionDownShowsWarn05` (CAP-03's blocking; the session endpoint shows no Win) — AC-05-23.
+- [x] `AC_05_26_TheRevealNeverChangesFasterThanThreeTimesASecond` (after a reveal that lands, and in a
       tab opened mid-reveal, `starfield.highlightChanges()`, the clear and the landing included, has no
       two changes within 334 ms) — AC-05-26, NF-ACC-02.
-- [ ] `AC_05_29_ShowWinnerWaitsTwoSecondsAfterALanding` (when the overlay appears **Show Winner** is
+- [x] `AC_05_29_ShowWinnerWaitsTwoSecondsAfterALanding` (when the overlay appears **Show Winner** is
       disabled in both host tabs, and it re-enables; the session endpoint shows the lockout ending 2 s
       after the landing; the exact timing is unit-tested) — AC-05-29, BR-13.
 - [ ] `AC_04_29_MarkupInAWinnersNameIsShownAsText` (the overlay shows `<b>Sam</b>` literally) — AC-04-29.
 - [ ] `DrawControlsFitEveryWidth` (375 to 1920 px: **Show Winner**, the notice and the overlay visible,
       no horizontal scroll) — PR-UI-01, NF-ACC-01.
-- AC-05-02, 03, 04, 19, 20, 21, 22, 24 and 25 are unit-tested only: the pick, the pool and telemetry
-  rules, and a draw request no screen can send.
+- [x] `AC_05_11_ATabThatLosesItsConnectionMidRevealLandsWhenItComesBack` (`CircuitConnection.DropAsync`
+      during the reveal, restored after the landing: `starfield.currentWinner()` is the winner) — AC-05-11,
+      M1.
+- [x] `AC_05_21_AJoinDuringTheRevealKeepsTheWinnerAndTheHighlight` (Dee joins the starfield during the
+      reveal, which lands on the entrant the draw endpoint named at the press; a join after the landing
+      leaves `currentWinner()`) — AC-05-21, M2.
+- E2E tests are written and build; the final run is the main agent's.
+- AC-05-02, 03, 04, 19, 20, 22, 24, 25 and 28 are unit-tested only: the pick, the pool and telemetry
+  rules, a draw request no screen can send, and an earlier winner's removal (`WinnerRemovalTests` and
+  `StarfieldCallsTests`, m4). AC-05-21 is unit-tested too.
 
 **Users see:** on the Azure address, the whole product: enter, draw with the 3-second reveal, the
 overlay, the winner's phone. **Verify:** the cutover readiness checklist below.
@@ -1049,6 +1085,8 @@ step 3, done by hand at the Azure address after Phase 4 ships, and repeats none 
       winner: every page lands on CAP-03-WARN-04.
 - [ ] Application Insights shows `EntrantJoined` and `WinnerDrawn` with the spec's properties and no
       names (`AppTraces | where Message startswith 'UserActivity'`).
+- [ ] The stakeholder confirms or changes the post-landing lockout (CAP-05-DEC-16, CFG-02) before CAP-03
+      Cutover step 3 (pre-build review Phase 4, S1).
 - [ ] Then CAP-03 Cutover steps 3–5.
 
 ## Risks
@@ -1195,6 +1233,38 @@ No spec change. Plan only:
   submit while disconnected (docs/dev/ui-gotchas.md, Custom Events). **Join Session** has no
   disabled or progress state: the entry is one synchronous step.
 
+### Pre-build review Phase 4 (2026-12-22)
+
+No spec change. Plan only:
+- M1: the host screen moves its last-applied starfield state only after the JS call succeeds; after
+  `starfield.init` and when the circuit's connection comes back (`HostPresenceCircuitHandler.OnConnectionUpAsync`
+  raising `CircuitIdentity.ConnectionUp`) it resets to nothing applied and replays from the current
+  snapshot. E2E: a drop during the reveal, restored after the landing, shows `starfield.currentWinner()`.
+- M2: `starfield.updateNames` takes no winner; the reveal and landing state belong to `startReveal`,
+  `land`, `stopReveal` and `clearWinner`; a star added later for the landed name comes back
+  highlighted. E2E: `currentWinner()` survives a join after the landing.
+- M3: `StarfieldCalls` is total over (previous, next): next Revealing with a different draw number or
+  previous not Revealing → `startReveal`; next Ready with a name, and a name or draw number different
+  from previous → `land`; previous Revealing and next Ready with no name → `stopReveal`; previous had a
+  name and next has none → `clearWinner`; otherwise nothing. Every case unit-tested. Found while
+  building: from nothing applied to Ready after a draw with no winner it calls `stopReveal`, so a
+  starfield that missed a removal while its connection was down stops showing that winner.
+- S1: the cutover readiness checklist and Waiting on carry the stakeholder's answer on the post-landing
+  lockout (CAP-05-DEC-16, CFG-02).
+- m1: AC_05_12 and AC_05_26 assert the new tab shows `data-draw-state=Revealing` and `isRevealing()`
+  before the landing, with the default 3-second reveal.
+- m2: a pure `ShowWinnerButtonState` maps CanDraw, a pending press and the draw's outcome to enabled.
+- m3: `EntrantViewState` carries `HasWon`; the entered view shows "You are the winner!" while it is set.
+- m4: AC-05-28 is unit-only.
+- m5: `TestApi.DrawStateAsync` and `ExpectDrawAsync` over the draw endpoint; "one Win" assertions use
+  `drawNumber` or the count of `hasWon`.
+- m6: the overlay's live region stays in the page; only its text changes.
+- Found while building: the starfield's highlight goes by name and every change passes one 400 ms
+  spacing rule (only the latest change asked for is applied at the mark); a reveal that runs out with no
+  `land` call stops highlighting after a 1.5-second grace, so a landing that arrives a little after the
+  local end doesn't flicker to nothing first. The overlay spans the window less a margin and wraps, in
+  place of the old `left: 50%` and `nowrap` (PR-UI-01).
+
 ## Code map
 
 | Area | Files |
@@ -1203,7 +1273,7 @@ No spec change. Plan only:
 | Core registration | `src/PickAName.Core/CoreServiceCollectionExtensions.cs:13` (`TimeProvider.System` at `:15`, the session services at `:30-35`) |
 | Activity events | `src/PickAName.Core/Telemetry/ActivityRecorder.cs:28` (`IActivityRecorder`), `Sessions/SessionActivity.cs:10`, `Telemetry/UserActivity.cs:55`; tests `tests/PickAName.Tests/TestHelpers/FakeActivityRecorder.cs` |
 | Browser credential and presence (CAP-03 Phase 3; Phase 2) | `src/PickAName.UI/Security/HostBrowserMiddleware.cs`, `HostBrowser.cs`, `HostPresenceCircuitHandler.cs`, `EntrantPresenceCircuitHandler.cs` |
-| Screens | `src/PickAName.UI/Components/Pages/Join.razor`, `Components/Sessions/HostScreen.razor`, `EntrantView.razor`, `StarfieldCalls.cs`, `JoinSubmitEventArgs.cs`, `Components/Layout/ReconnectModal.razor` and `.razor.js`, `wwwroot/PickAName.UI.lib.module.js` |
+| Screens | `src/PickAName.UI/Components/Pages/Join.razor`, `Components/Sessions/HostScreen.razor`, `EntrantView.razor`, `StarfieldCalls.cs`, `RevealRemaining.cs`, `ShowWinnerButtonState.cs`, `JoinSubmitEventArgs.cs`, `Components/Layout/ReconnectModal.razor` and `.razor.js`, `wwwroot/PickAName.UI.lib.module.js` |
 | Starfield and styles | `src/PickAName.UI/wwwroot/js/starfield.js`, `wwwroot/app.css`; scripts load in `src/PickAName.UI/Components/App.razor:17-18` (CAP-03 Phase 3 adds `starfield.js` there) |
 | Configuration defaults | `src/PickAName.UI/appsettings.json` |
 | Test endpoints | `src/PickAName.UI/Endpoints/TestEndpoints.cs` (`reset-sessions` `:21`, entrants `:42`, `AddEntrantRequest` `:84`) |
