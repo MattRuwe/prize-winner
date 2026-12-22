@@ -27,7 +27,10 @@ public sealed class HostScreenPage(IPage page)
 
     public ILocator EndCancel => page.GetByTestId("end-cancel");
 
-    /// <summary>The session id, from this tab's address (only valid once the host screen shows).</summary>
+    /// <summary>
+    /// The session id, from this tab's address: valid only while the host screen shows. Ending the session
+    /// sends the tab home, after which this is empty, so read it into a variable first.
+    /// </summary>
     public string SessionId => Regex.Match(page.Url, "/join/([A-Za-z0-9]{12})$").Groups[1].Value;
 
     public async Task<string> JoinLinkTextAsync()
@@ -46,6 +49,11 @@ public sealed class HostScreenPage(IPage page)
     /// <summary>Waits until the starfield's loop runs on a canvas in the page (pre-build review M4).</summary>
     public Task WaitForStarfieldRunningAsync() =>
         page.WaitForFunctionAsync("() => window.starfield && window.starfield.isRunning()");
+
+    /// <summary>Waits until the starfield no longer shows this name (CAP-04-BR-11: within 2 seconds).</summary>
+    public Task WaitForStarfieldNameGoneAsync(string name, float timeoutMs) =>
+        page.WaitForFunctionAsync("name => !window.starfield.currentNames().includes(name)", name,
+            new PageWaitForFunctionOptions { Timeout = timeoutMs });
 
     /// <summary>Waits until the starfield shows this name (CAP-03-BR-09: within 2 seconds).</summary>
     public Task WaitForStarfieldNameAsync(string name, float timeoutMs) =>

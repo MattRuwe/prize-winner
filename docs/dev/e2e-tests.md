@@ -179,8 +179,8 @@ If all three hold, the click never became one. Two known causes:
 ## Cutting the Circuit Off
 
 To test what a page does when the server can't be reached (CAP-03-WARN-05), the circuit's WebSocket
-has to close and every reconnect has to fail. `HostSessionTests.CircuitConnection` shows the way that
-works: an init script keeps a handle to each `/_blazor` WebSocket the page opens, the test closes it
+has to close and every reconnect has to fail. `Fixtures/CircuitConnection.cs` does it, and lets the
+page back with `RestoreAsync()`: an init script keeps a handle to each `/_blazor` WebSocket the page opens, the test closes it
 from inside the page with code 4000 (SignalR treats any code but 1000 as a lost connection), and
 `Page.RouteAsync` aborts every `/_blazor` HTTP request, which stops the negotiate step that starts
 every reconnect and the long-polling fallback. Install both before `GotoAsync`.
@@ -197,6 +197,13 @@ Two things that look right and don't work:
 The reconnect dialog opens with `showModal()`, so the page behind it is inert: assert the warning is
 visible, click with `Force` to try anyway, then confirm through a test endpoint that nothing reached
 the server.
+
+Restore promptly. Blazor 10 retries 10 times at once, then every 5 seconds for 10 more, then every 30
+seconds; restored within about 50 seconds of the drop, the page reconnects within about 5.
+
+A circuit that has reconnected can't then be paused and resumed: `Blazor.resumeCircuit()` fails with
+"Invocation canceled due to the underlying connection being closed", on any page (checked 2026-12-22,
+.NET 10.0.16). A test that needs both pauses and resumes first, then drops and restores.
 
 ## A Failure Only Playwright Sees May Be Anti-Abuse Throttling
 

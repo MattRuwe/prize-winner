@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The 500-entrant load test (CAP-04 plan A18; PR-OPS-12). A console on Microsoft.Playwright that
+    holds one host page and N light phone pages in one process on one machine. Deliberately not in
+    PickAName.slnx or PickAName.CI.slnf: it drives a running site (usually production's Azure address),
+    nothing in CI should start it, and it references no project here. See tools/load/README.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+
+</Project>

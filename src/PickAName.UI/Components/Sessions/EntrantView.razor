@@ -1,0 +1,276 @@
+@implements IDisposable
+@using Microsoft.Extensions.Options
+@inject RaffleSessionService Sessions
+@inject HostBrowser HostBrowser
+@inject CircuitIdentity Circuit
+@inject EntrantPresence Presence
+@inject NavigationManager Navigation
+@inject IOptions<RaffleSessionOptions> Options
+
+@* The entrant's phone at the join link (CAP-04-UC-01, UC-02; the UI table's Entry form and Entered view
+   rows): the entry form, the entered view, or CAP-03-WARN-04. Rendered by Join.razor for every browser
+   but the session's host, and only once interactive; it reads nothing until its first interactive
+   render, so it shows "Connecting…" until the session engine has answered (plan Phase 2). The engine
+   decides everything; EntrantViewState maps its answers to what shows where (PR-ARCH-02, PR-UI-03). *@
+<div class="entrant-view" data-testid="entrant-view">
+    @switch (_state.Screen)
+    {
+        case EntrantScreen.Ended:
+            <SessionEndedNotice />
+            break;
+
+        case EntrantScreen.Form:
+            @* data-offline-inline: with the connection down, ReconnectModal.razor.js leaves its dialog closed
+               and CAP-04-WARN-06 shows beside the button instead (plan A16, CAP-04-UC-01 4.exc.6). *@
+            <div class="entry-form" data-testid="entry-form" data-offline-inline="true">
+                @if (_state.SessionName is not null)
+                {
+                    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true" Class="entrant-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
+                }
+                @if (_state.RemovedNotice is not null)
+                {
+                    @* CAP-04-WARN-05 above the form (CAP-04-BR-07). *@
+                    <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="removed-notice">@_state.RemovedNotice</MudAlert>
+                }
+                <MudText Typo="Typo.body1" Class="mb-2">Join a session by entering your name:</MudText>
+
+                @* Plan A16: the submit carries the field's value as the browser has it (joinsubmit).
+                   preventDefault keeps the browser from posting the form, so the address never changes;
+                   data-join-form does the same while the connection is down, when Blazor's flag doesn't
+                   act (PickAName.UI.lib.module.js).
+                   No maxlength: the server counts user-perceived characters (plan A3, CAP-04-BR-01). The
+                   binding is for display only. *@
+                <form @onjoinsubmit="Submit" @onjoinsubmit:preventDefault data-join-form="true" novalidate>
+                    <MudTextField T="string" @bind-Value="_name" Label="Your name" Variant="Variant.Outlined" Immediate="true"
+                                  InputId="entrant-name" data-join-name="entrant-name" data-testid="entrant-name-input" />
+                    @if (_state.NameError is not null)
+                    {
+                        @* CAP-04-WARN-01 to WARN-03 under the field, the typed text kept (UC-01 4.exc.1 to 4.exc.3). *@
+                        <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-1" role="alert" data-testid="name-error">@_state.NameError</MudText>
+                    }
+
+                    <div class="join-actions mt-4">
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                                   data-testid="join-button">Join Session</MudButton>
+                        @if (_state.EntryError is not null)
+                        {
+                            @* CAP-04-WARN-04 beside the button (UC-01 4.exc.4). *@
+                            <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-2" role="alert" data-testid="entry-error">@_state.EntryError</MudText>
+                        }
+                        @* CAP-04-WARN-06 beside the button; app.css shows it only while body[data-connection=down]
+                           (plan A16, CAP-04-BR-13). *@
+                        <p class="offline-note" role="status" data-testid="offline-note">@EntrantMessages.CantReach</p>
+                    </div>
+                </form>
+            </div>
+            break;
+
+        case EntrantScreen.Entered:
+            @* CAP-04-UC-01 step 6, UC-02 step 3. No control of any kind (CAP-04-BR-08, AC-04-22). *@
+            <div class="entered-view" data-testid="entered-view">
+                @if (_state.SessionName is not null)
+                {
+                    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true" Class="entrant-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
+                }
+                <MudText Typo="Typo.body1">You've been entered with the name:</MudText>
+                @* CAP-04-BR-12: Razor text, never markup. *@
+                <MudText Typo="Typo.h4" HtmlTag="h2" Class="entered-name" data-testid="entered-name">@_state.EntrantName</MudText>
+            </div>
+            break;
+
+        default:
+            <MudText Typo="Typo.body1" data-testid="connecting">Connecting…</MudText>
+            break;
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string SessionId { get; set; } = "";
+
+    private readonly SnapshotSequencer _sequencer = new();
+    private EntrantViewState _state = EntrantViewState.Connecting;
+    private string? _name;
+    private string? _circuitId;
+    private string? _entrantId;
+    private IDisposable? _entrySubscription;
+    private IDisposable? _endedSubscription;
+    private bool _disposed;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Plan A5: nothing is read, attached or subscribed until the tab is interactive.
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // CAP-03 pre-build review Phase 3, M1: never call the engine with an empty credential.
+        if (!HostBrowser.HasCredential)
+        {
+            Navigation.Refresh(forceReload: true);
+            return;
+        }
+
+        _circuitId = Circuit.CircuitId;
+        if (_circuitId is null)
+        {
+            return;
+        }
+
+        var open = Sessions.OpenEntry(SessionId, HostBrowser.Credential!);
+        if (open.Outcome != OpenEntryOutcome.Entered)
+        {
+            Show(EntrantViewState.FromOpen(open));
+            return;
+        }
+
+        // CAP-04-BR-03, UC-02 step 2: this tab attaches to the device's entry and subscribes to it in one
+        // locked step, which also marks the entrant Connected (plan A5). After a .NET 10 circuit resume
+        // this runs again in the new circuit.
+        var attach = Sessions.AttachEntry(SessionId, HostBrowser.Credential!, _circuitId, OnEntryChanged, OnEnded);
+        if (attach.Outcome == AttachEntryOutcome.Entered)
+        {
+            Attached(attach.EntrantId!, attach.Subscription!, attach.State!.Version);
+        }
+
+        Show(EntrantViewState.FromAttach(attach, open.SessionName));
+    }
+
+    /// <summary>
+    /// Join Session (CAP-04-UC-01 steps 3-6). The name is the one the browser had in the field at the
+    /// submit (plan A16). TryEnter is one synchronous locked step, so this handler can't run twice at
+    /// once; a second submit from the device returns the entry already made (CAP-04-BR-03, 5.alt.1).
+    /// </summary>
+    private void Submit(JoinSubmitEventArgs args)
+    {
+        if (_state.Screen != EntrantScreen.Form || _circuitId is null)
+        {
+            return;
+        }
+
+        if (!HostBrowser.HasCredential)
+        {
+            Navigation.Refresh(forceReload: true);
+            return;
+        }
+
+        _name = JoinSubmitEventArgs.NameToEnter(args, _name);
+        var result = Sessions.TryEnter(SessionId, HostBrowser.Credential!, _name, _circuitId, OnEntryChanged, OnEnded);
+        if (result.Success)
+        {
+            // Plan A5: TryEnter attached and subscribed this tab; the ended-only subscription goes.
+            _endedSubscription?.Dispose();
+            _endedSubscription = null;
+            Attached(result.EntrantId!, result.Subscription!, result.State!.Version);
+        }
+
+        Show(EntrantViewState.AfterEntry(_state, result));
+    }
+
+    private void Attached(string entrantId, IDisposable subscription, long version)
+    {
+        _entrySubscription?.Dispose();
+        _entrySubscription = subscription;
+        _entrantId = entrantId;
+        _sequencer.Accept(version);
+        Presence.Attach(SessionId, entrantId);
+    }
+
+    private void Show(EntrantViewState state)
+    {
+        switch (state.Screen)
+        {
+            case EntrantScreen.Host:
+                // CAP-04-BR-09: Join.razor shows the host screen to this browser.
+                Navigation.Refresh(forceReload: true);
+                return;
+            case EntrantScreen.Ended:
+                ShowEnded();
+                return;
+            case EntrantScreen.Form when _endedSubscription is null:
+                // Plan A7: an open form hears only the end (CAP-04-UC-01 4.exc.5, AC-04-26).
+                var subscribed = Sessions.SubscribeEnded(SessionId, OnEnded);
+                if (subscribed.IsEnded)
+                {
+                    ShowEnded();
+                    return;
+                }
+
+                _endedSubscription = subscribed.Subscription;
+                break;
+        }
+
+        if (state.Prefill is not null)
+        {
+            _name = state.Prefill;
+        }
+
+        _state = state;
+        StateHasChanged();
+    }
+
+    // Plan A7: this entry's own changes only, in version order.
+    private void OnEntryChanged(EntryState entry) =>
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed || !_sequencer.Accept(entry.Version))
+            {
+                return;
+            }
+
+            if (entry.Removed)
+            {
+                // CAP-04-UC-03, BR-07: the entry is gone; this tab goes back to the form and hears only the end.
+                LetGoOfEntry();
+            }
+
+            Show(EntrantViewState.FromChange(entry, EntryMessages.Removed(Options.Value.EntrantRemovalDelaySeconds)));
+        });
+
+    // CAP-03-IF-02, CAP-04-BR-10: CAP-03-WARN-04 in place of the form or the entered view.
+    private void OnEnded(SessionEnded ended) =>
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed || !_sequencer.AcceptEnded())
+            {
+                return;
+            }
+
+            ShowEnded();
+        });
+
+    private void ShowEnded()
+    {
+        _sequencer.AcceptEnded();
+        LetGoOfEntry();
+        _endedSubscription?.Dispose();
+        _endedSubscription = null;
+        _state = EntrantViewState.Ended;
+        StateHasChanged();
+    }
+
+    private void LetGoOfEntry()
+    {
+        _entrySubscription?.Dispose();
+        _entrySubscription = null;
+        if (_entrantId is not null)
+        {
+            Presence.Clear(SessionId, _entrantId);
+            _entrantId = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+
+        // Plan A5: this tab no longer keeps the entrant connected.
+        if (_entrantId is not null && _circuitId is not null)
+        {
+            Sessions.EntrantDetached(SessionId, _entrantId, _circuitId);
+        }
+
+        LetGoOfEntry();
+        _endedSubscription?.Dispose();
+    }
+}

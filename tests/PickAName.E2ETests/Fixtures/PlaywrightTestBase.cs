@@ -55,6 +55,26 @@ public abstract class PlaywrightTestBase
         return page;
     }
 
+    /// <summary>
+    /// A phone: a separate browser (<see cref="NewDeviceAsync"/>) at a phone's size, 390 × 844 (CAP-04
+    /// plan Phase 2). Its own cookies, so its own device for CAP-04-BR-03.
+    /// </summary>
+    protected async Task<IPage> NewPhoneAsync()
+    {
+        var page = await NewDeviceAsync();
+        await page.SetViewportSizeAsync(390, 844);
+        return page;
+    }
+
+    /// <summary>Another tab of a phone's browser (same cookies), at the phone's size; works after the phone's page closed.</summary>
+    protected static async Task<IPage> NewPhoneTabAsync(IPage phone)
+    {
+        var page = await phone.Context.NewPageAsync();
+        Log(page, "phone tab");
+        await page.SetViewportSizeAsync(390, 844);
+        return page;
+    }
+
     private static void Log(IPage page, string label)
     {
         page.Console += (_, message) => Console.WriteLine($"[{label} {message.Type}] {message.Text}");

@@ -42,6 +42,11 @@ builder.Services.AddScoped<CircuitIdentity>();
 builder.Services.AddScoped<HostPresenceCircuitHandler>();
 builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<HostPresenceCircuitHandler>());
 
+// CAP-04 plan A5: entrant presence from the phone's circuit, the same pattern beside the host's.
+builder.Services.AddScoped<EntrantPresence>();
+builder.Services.AddScoped<EntrantPresenceCircuitHandler>();
+builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<EntrantPresenceCircuitHandler>());
+
 
 var app = builder.Build();
 

@@ -10,10 +10,11 @@ public sealed class JoinPage(IPage page)
     /// <summary>CAP-03-WARN-04.</summary>
     public ILocator SessionEnded => Root.GetByTestId("session-ended");
 
-    /// <summary>The entrant experience until CAP-04 (no host controls).</summary>
-    public ILocator EntrantPlaceholder => Root.GetByTestId("entrant-placeholder");
+    /// <summary>The entrant experience: CAP-04's entry form (no host controls).</summary>
+    public ILocator EntryForm => Root.GetByTestId("entry-form");
 
-    public ILocator EntrantSessionName => EntrantPlaceholder.GetByTestId("session-name");
+    /// <summary>"Session: &lt;name&gt;" on the entry form (AC-04-01).</summary>
+    public ILocator EntrantSessionName => EntryForm.GetByTestId("session-name");
 
     public ILocator HostScreen => Root.GetByTestId("host-screen");
 

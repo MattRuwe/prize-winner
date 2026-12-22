@@ -9,7 +9,7 @@
 
 @* One address per session; the server decides what it shows (plan A6): the host screen to the browser
    that created the session (CAP-03-BR-03, BR-12, UC-02 1.alt.1), the entrant experience to every other
-   browser (UC-02 2.exc.1; a placeholder until CAP-04), CAP-03-WARN-04 for an ended or unknown id
+   browser (UC-02 2.exc.1; CAP-04's entry form and entered view), CAP-03-WARN-04 for an ended or unknown id
    (CAP-03-BR-07). Prerender shows only "Connecting…", so no browser sees a flash of the host screen
    (pre-build review Phase 3, m8). *@
 <div data-testid="join-page">
@@ -19,7 +19,7 @@
             <HostScreen @key="SessionId" SessionId="@SessionId" />
             break;
         case JoinView.Entrant:
-            <EntrantPlaceholder @key="SessionId" SessionId="@SessionId" />
+            <EntrantView @key="SessionId" SessionId="@SessionId" />
             break;
         case JoinView.Ended:
             <div class="join-message"><SessionEndedNotice /></div>

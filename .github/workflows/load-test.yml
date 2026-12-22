@@ -1,0 +1,51 @@
+name: Load test (by hand)
+
+# CAP-04 plan A18: the 500-phone load test on one GitHub-hosted runner, for when the operator's own
+# machine can't hold 500 phones (tools/load/README.md). Started by hand only, never on push. A larger
+# runner is billed per minute (a few dollars a run); the repository owner creates it first and passes
+# its label as `runner`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Site to load (the Azure address), e.g. https://example.azurecontainerapps.io"
+        required: true
+        type: string
+      phones:
+        description: "Phones to enter"
+        required: true
+        default: "500"
+        type: string
+      runner:
+        description: "Runner label (a larger Linux runner with about 16 cores and 64 GB)"
+        required: true
+        default: "ubuntu-latest"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build the load test
+        run: dotnet build tools/load/PickAName.LoadTest --nologo
+
+      - name: Install Chromium
+        run: dotnet run --project tools/load/PickAName.LoadTest --no-build -- install --with-deps
+
+      - name: Run
+        env:
+          LOAD_URL: ${{ inputs.url }}
+          LOAD_PHONES: ${{ inputs.phones }}
+        run: dotnet run --project tools/load/PickAName.LoadTest --no-build -- --url "$LOAD_URL" --phones "$LOAD_PHONES"

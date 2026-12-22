@@ -60,6 +60,21 @@ bindings without `@` work and this one hides. It builds clean.
 the model, set `For` on each field, and compute form validity with `Validator.TryValidateObject`.
 Show validation messages beside the field (NF-ERR-03). The service validates again.
 
+## Custom Events
+
+A custom event (`@onjoinsubmit`, CAP-04 plan A16) needs three things, and missing any one fails in
+the browser, not the build:
+
+- **The `[EventHandler]` attributes sit on a public static class named `EventHandlers`.** Under any
+  other name the Razor compiler doesn't see them, compiles `@onjoinsubmit` as a plain attribute, and
+  the browser fails the render batch with `'@onjoinsubmit' is not a valid attribute name`; the circuit
+  dies and the page sits on its prerendered markup.
+- **The browser registers it** in `wwwroot/PickAName.UI.lib.module.js`, `afterWebStarted(blazor)`.
+- **`:preventDefault` acts only while the circuit is connected.** With the connection down Blazor drops
+  the event before preventing the default, so a `<form>` submit becomes a real GET to the same address
+  and the reload loses what was typed. Stop such a form's submit in your own capture listener as well
+  (`data-join-form` in the same file).
+
 ## Phones
 
 **Every page works at 375, 768, 1024, 1280 and 1920 pixels wide.**

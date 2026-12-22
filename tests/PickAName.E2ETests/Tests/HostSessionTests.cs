@@ -7,7 +7,7 @@ namespace PickAName.E2ETests.Tests;
 /// <summary>
 /// CAP-03 Host a Raffle Session, through the screens (plan Phase 3). Another tab is a second page in
 /// the test's browser; another device is a second browser context; entrants come from the test
-/// endpoint (CAP-04 is not built yet). The rules themselves are unit-tested.
+/// endpoint. The rules themselves are unit-tested.
 /// </summary>
 [TestClass]
 public partial class HostSessionTests : PlaywrightTestBase
@@ -208,7 +208,7 @@ public partial class HostSessionTests : PlaywrightTestBase
 
         // CAP-03-BR-12: the host is never offered entry.
         await Expect(join.HostScreen).ToBeVisibleAsync();
-        await Expect(join.EntrantPlaceholder).ToHaveCountAsync(0);
+        await Expect(join.EntryForm).ToHaveCountAsync(0);
     }
 
     [TestMethod]
@@ -219,9 +219,9 @@ public partial class HostSessionTests : PlaywrightTestBase
 
         await other.OpenAsync(host.SessionId);
 
-        // CAP-03-BR-03: the entrant experience (a placeholder until CAP-04), with the session's name.
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
-        await Expect(other.EntrantSessionName).ToHaveTextAsync(HolidayParty);
+        // CAP-03-BR-03: the entrant experience (CAP-04's entry form), with the session's name.
+        await Expect(other.EntryForm).ToBeVisibleAsync();
+        await Expect(other.EntrantSessionName).ToHaveTextAsync($"Session: {HolidayParty}");
         await Expect(other.HostScreen).ToHaveCountAsync(0);
         await Expect(other.HostControls).ToHaveCountAsync(0);
     }
@@ -274,7 +274,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         await Expect(new HostScreenPage(secondTab).Root).ToBeVisibleAsync();
         var other = new JoinPage(await NewDeviceAsync());
         await other.OpenAsync(sessionId);
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
+        await Expect(other.EntryForm).ToBeVisibleAsync();
 
         await first.OpenEndConfirmAsync();
         await first.EndConfirm.ClickAsync();
@@ -293,7 +293,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         await Expect(other.SessionEnded).ToBeVisibleAsync();
         await other.OpenAsync(sessionId);
         await Expect(other.SessionEnded).ToBeVisibleAsync();
-        await Expect(other.EntrantPlaceholder).ToHaveCountAsync(0);
+        await Expect(other.EntryForm).ToHaveCountAsync(0);
         Assert.AreEqual(0, await TestApi.LiveSessionCountAsync());
     }
 
@@ -323,7 +323,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         var oldId = old.SessionId;
         var other = new JoinPage(await NewDeviceAsync());
         await other.OpenAsync(oldId);
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
+        await Expect(other.EntryForm).ToBeVisibleAsync();
         var home = new HomePage(Page);
         await home.OpenInteractiveAsync();
 
@@ -346,7 +346,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         var sessionId = host.SessionId;
         var other = new JoinPage(await NewDeviceAsync());
         await other.OpenAsync(sessionId);
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
+        await Expect(other.EntryForm).ToBeVisibleAsync();
         var home = new HomePage(Page);
         await home.OpenInteractiveAsync();
         await home.EndAndStartNew.ClickAsync();
@@ -359,10 +359,10 @@ public partial class HostSessionTests : PlaywrightTestBase
         await Expect(Page).ToHaveURLAsync($"{BaseUrl}/");
         await home.WaitInteractiveAsync();
         await Expect(home.AlreadyHostingMessage).ToHaveTextAsync($"You already have a session running: {HolidayParty}.");
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
+        await Expect(other.EntryForm).ToBeVisibleAsync();
         await Expect(other.SessionEnded).ToHaveCountAsync(0);
         await other.OpenAsync(sessionId);
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
+        await Expect(other.EntryForm).ToBeVisibleAsync();
         Assert.AreEqual(1, await TestApi.LiveSessionCountAsync());
         Assert.IsTrue(await TestApi.KeepDisconnectedEntrantsAsync(sessionId));
     }
@@ -419,7 +419,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         var sessionId = host.SessionId;
         var other = new JoinPage(await NewDeviceAsync());
         await other.OpenAsync(sessionId);
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
+        await Expect(other.EntryForm).ToBeVisibleAsync();
 
         await TestApi.ExpireAsync(sessionId);
 
@@ -441,7 +441,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         var sessionId = host.SessionId;
         var other = new JoinPage(await NewDeviceAsync());
         await other.OpenAsync(sessionId);
-        await Expect(other.EntrantPlaceholder).ToBeVisibleAsync();
+        await Expect(other.EntryForm).ToBeVisibleAsync();
 
         // The reset stands in for the memory a restart loses (CAP-03-BR-10).
         await StackReset.ResetAsync();
@@ -453,7 +453,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         await Expect(home.SessionEnded).ToBeVisibleAsync();
         await Expect(home.GetStarted).ToBeVisibleAsync();
         await Expect(other.SessionEnded).ToBeVisibleAsync();
-        await Expect(other.EntrantPlaceholder).ToHaveCountAsync(0);
+        await Expect(other.EntryForm).ToHaveCountAsync(0);
     }
 
     [TestMethod]
@@ -466,7 +466,7 @@ public partial class HostSessionTests : PlaywrightTestBase
             await join.OpenAsync(id);
 
             await Expect(join.SessionEnded).ToBeVisibleAsync();
-            await Expect(join.EntrantPlaceholder).ToHaveCountAsync(0);
+            await Expect(join.EntryForm).ToHaveCountAsync(0);
             await Expect(join.HostScreen).ToHaveCountAsync(0);
         }
     }
@@ -596,56 +596,4 @@ public partial class HostSessionTests : PlaywrightTestBase
     private Task ExpectNoHorizontalScrollAsync() =>
         Page.WaitForFunctionAsync(
             "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth");
-
-    /// <summary>
-    /// Cuts this page off from the server: the circuit's WebSocket closes, and every later HTTP request
-    /// to <c>/_blazor</c> (the negotiate step every reconnect starts with, and the long-polling fallback)
-    /// fails, so Blazor can't get back (plan Phase 3; pre-build review m7). Install it before the page
-    /// is opened.
-    /// <para>
-    /// The socket is closed from inside the page, not through <c>RouteWebSocketAsync</c>: in Playwright
-    /// for .NET 1.51 a routed socket that closes kills the Playwright connection
-    /// (<c>KeyNotFoundException</c> in <c>WebSocketRoute.OnMessage</c>, because the close event carries no
-    /// code), and the browser's offline mode leaves open WebSockets alone.
-    /// </para>
-    /// </summary>
-    private sealed class CircuitConnection
-    {
-        private static readonly Regex Circuit = new("/_blazor");
-
-        // Keeps every circuit socket the page opens, so the test can close them with a code Blazor
-        // treats as a lost connection (4000; SignalR reports any code but 1000 as an error).
-        private const string TrackCircuitSockets = """
-            (() => {
-              const Native = window.WebSocket;
-              const open = [];
-              window.WebSocket = class extends Native {
-                constructor(url, protocols) {
-                  super(url, protocols);
-                  if (String(url).includes('/_blazor')) open.push(this);
-                }
-              };
-              window.__dropCircuit = () => { for (const socket of open.splice(0)) socket.close(4000, 'Connection down (test)'); };
-            })();
-            """;
-
-        private readonly IPage _page;
-        private volatile bool _down;
-
-        private CircuitConnection(IPage page) => _page = page;
-
-        public static async Task<CircuitConnection> InterceptAsync(IPage page)
-        {
-            var connection = new CircuitConnection(page);
-            await page.AddInitScriptAsync(TrackCircuitSockets);
-            await page.RouteAsync(Circuit, route => connection._down ? route.AbortAsync() : route.ContinueAsync());
-            return connection;
-        }
-
-        public async Task DropAsync()
-        {
-            _down = true;
-            await _page.EvaluateAsync("() => window.__dropCircuit()");
-        }
-    }
 }

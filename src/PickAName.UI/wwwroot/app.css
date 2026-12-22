@@ -46,9 +46,42 @@
 }
 
 .home,
-.entrant-placeholder,
+.entrant-view,
 .join-message {
     text-align: center;
+}
+
+/* CAP-04 entrant phone (EntrantView.razor). One narrow column, so a long name or session name wraps
+   instead of scrolling sideways (PR-UI-01). */
+.entrant-view {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 0.5rem;
+}
+
+.entrant-session-name,
+.entered-name {
+    overflow-wrap: anywhere;
+}
+
+/* CAP-04-WARN-06 beside Join Session (plan A16): ReconnectModal.razor.js sets body[data-connection]
+   to "down" while the circuit is disconnected, retrying or paused. Then the note shows and taps on the
+   button stop at the browser. pointer-events doesn't disable the button: Enter in the field still
+   submits, and that submit never reaches the server, which is harmless (CAP-04-BR-13: no entry is
+   made, and the typed name stays in the field). */
+.offline-note {
+    display: none;
+    margin: 0.5rem 0 0;
+    color: var(--mud-palette-error);
+}
+
+body[data-connection="down"] .offline-note {
+    display: block;
+}
+
+body[data-connection="down"] [data-testid="join-button"] {
+    pointer-events: none;
+    opacity: 0.6;
 }
 
 .starfield-content .qr-panel {

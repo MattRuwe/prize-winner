@@ -1,9 +1,9 @@
 # Implementation Plan — CAP-04 Enter a Raffle and CAP-05 Draw Winners
 
-> **Status: In progress** (2026-12-22): Phase 1 done.
+> **Status: In progress** (2026-12-22): Phases 1-3 done; Phase 4 next.
 >
 > - **Phase 1**, the entry engine: Done (2026-12-22; 223 unit pass, CAP-03 E2E 29 pass)
-> - **Phase 2**, the entrant's phone: Not started
+> - **Phase 2**, the entrant's phone: Done (2026-12-22; 302 unit, 52 E2E pass; load test 500 phones locally, p95 360 ms)
 > - **Phase 3**, the draw engine: Done (2026-12-22; 284 unit, CAP-03 E2E 29 pass)
 > - **Phase 4**, drawing on the host screen and the winner's phone: Not started
 >
@@ -62,7 +62,7 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
 | 1 | Entry engine in Core: name rules (CALC-01), unique names, one entry per device, the entrant limit, entrant presence and the 2-minute removal timer, entrant-scoped updates, EntrantJoined (CAP-04-UC-01 to UC-03, no screen) | Yes, dark | No | Done (2026-12-22) |
-| 2 | The entrant's phone: entry form, entered view, return after refresh or lock, removal notice, connection messages, host count and starfield updates; load-test tool (CAP-04-UC-01 to UC-03) | Yes | Yes, on the Azure address | Not started |
+| 2 | The entrant's phone: entry form, entered view, return after refresh or lock, removal notice, connection messages, host count and starfield updates; load-test tool (CAP-04-UC-01 to UC-03) | Yes | Yes, on the Azure address | Done (2026-12-22) |
 | 3 | Draw engine in Core: eligibility and rounds, the fair pick, the reveal and its landing timer, wins on the entrant's view, removal of winners, WinnerDrawn (CAP-05-UC-01 to UC-03, no screen) | Yes, dark | No | Done (2026-12-22) |
 | 4 | Drawing on screen: **Show Winner**, the reveal in the starfield, the overlay, the pool-reset notice, "You are the winner!" on the phone (CAP-05-UC-01 to UC-03) | Yes | Yes, on the Azure address | Not started |
 
@@ -641,13 +641,15 @@ Needs: Phase 1; CAP-03 Phase 3 (`Join.razor`, `HostBrowser`, `CircuitIdentity`, 
 `ReconnectModal`, `HostPresenceCircuitHandler`, `GET /api/test/sessions/{id}`, the second-browser-context
 helper, the E2E page objects).
 
-- [ ] `src/PickAName.UI/Components/Sessions/EntrantView.razor` replaces CAP-03's
+- [x] `src/PickAName.UI/Components/Sessions/EntrantView.razor` replaces CAP-03's
       `EntrantPlaceholder.razor` in `Join.razor`'s entrant branch (CAP-03 A6). Prerender shows
       "Connecting…" only (UI table); once interactive it calls `OpenEntry` with `HostBrowser`'s
       credential and shows one of:
       - the entry form: "Session: <name>" when named (AC-04-01, AC-04-02), "Join a session by entering
-        your name:", a form with a `MudTextField` labelled **Your name** (PR-UI-12) and **Join Session**,
-        disabled and showing progress while it works (UI table); the field has no `maxlength` (A3). The
+        your name:", a form with a `MudTextField` labelled **Your name** (PR-UI-12) and **Join Session**
+        (UI table); the field has no `maxlength` (A3). *Built:* `TryEnter` is one synchronous locked
+        step, so the handler can't run twice at once and there is no wait to show progress for; a second
+        submit returns the entry already made (BR-03), so no disabled or progress state was added. The
         form submits through the `joinsubmit` custom event, whose arguments carry the field's current
         value read in the browser (A16), and the handler passes that value to `TryEnter`; the field's
         binding is for display only. WARN-01 to 03 under the field and WARN-04 beside the button, with
@@ -670,79 +672,106 @@ helper, the E2E page objects).
       Each element a test drives has a `data-testid` (`entry-form`, `entrant-name-input`,
       `join-button`, `name-error`, `entry-error`, `removed-notice`, `entered-view`, `entered-name`,
       `offline-note`). Delete `EntrantPlaceholder.razor`.
-- [ ] `wwwroot/PickAName.UI.lib.module.js` (A16): `afterWebStarted(blazor)` registers `joinsubmit`;
-      `Components/Sessions/JoinSubmitEventArgs.cs` and its `[EventHandler]` registration.
-- [ ] `src/PickAName.UI/Security/EntrantPresenceCircuitHandler.cs` and a scoped `EntrantPresence` holder
+- [x] `wwwroot/PickAName.UI.lib.module.js` (A16): `afterWebStarted(blazor)` registers `joinsubmit`;
+      `Components/Sessions/JoinSubmitEventArgs.cs` and its `[EventHandler]` registration, on a class that
+      must be named `EventHandlers` (docs/dev/ui-gotchas.md, Custom Events). The same file stops the
+      browser's own submit of a `form[data-join-form]` in a capture listener: with the connection down,
+      Blazor's `:preventDefault` doesn't act and the form was posted as a GET, reloading the page and
+      losing the typed name (found by hand, 2026-12-22).
+- [x] `src/PickAName.UI/Security/EntrantPresenceCircuitHandler.cs` and a scoped `EntrantPresence` holder
       (the attached session and entrant), registered beside CAP-03's handler in `Program.cs`; the
       circuit id comes from CAP-03 Phase 3's `CircuitIdentity` (A5).
-- [ ] `ReconnectModal.razor.js` (CAP-03 A11 and Phase 3's pause and resume states): sets
+- [x] `ReconnectModal.razor.js` (CAP-03 A11 and Phase 3's pause and resume states): sets
       `document.body.dataset.connection` to `down`, `failed` or `up`, and skips its dialog for the down
       states while a `[data-offline-inline]` element is on the page; `wwwroot/app.css` shows
-      `.offline-note` and disables `[data-testid=join-button]` under `body[data-connection=down]` (A16).
-- [ ] The host screen needs no change: CAP-03 Phase 3 already re-renders the count and the starfield
+      `.offline-note` and sets `pointer-events: none` on `[data-testid=join-button]` under
+      `body[data-connection=down]` (A16). That stops taps only; Enter in the field still submits, which
+      can't reach the server and is harmless (pre-build review Phase 2).
+- [x] The host screen needs no change: CAP-03 Phase 3 already re-renders the count and the starfield
       from the host snapshot, and Phase 1 raises it for entries and removals (BR-11).
-- [ ] Every message is the spec's text (CAP-04-WARN-01 to 06, CAP-03-WARN-04), beside its control
+- [x] Every message is the spec's text (CAP-04-WARN-01 to 06, CAP-03-WARN-04), beside its control
       (PR-UI-03).
-- [ ] Load-test tool (A18): `tools/load/PickAName.LoadTest/` (a console on Microsoft.Playwright
+- [x] Load-test tool (A18): `tools/load/PickAName.LoadTest/` (a console on Microsoft.Playwright
       1.51.0, pinned at `Directory.Packages.props:66`) that creates its own session, holds the host page
       and N light phones in one process, and reports entry-to-host times and its own memory;
       `tools/load/README.md` (how to run it, the machine it needs, how to read the container's CPU and
       memory in the Azure portal for the run's window, and why it stays out of the solution and the CI
       filter); `.github/workflows/load-test.yml` (`workflow_dispatch` with `url` and `phones` inputs,
       one larger runner, for when the operator's machine can't reach 500).
-- [ ] Test data reset: no tables.
+- [x] Test data reset: no tables.
+
+**Pre-build review Phase 2** (2026-12-22; Spec corrections):
+- [x] M1: CAP-03's private `CircuitConnection` moved to `tests/PickAName.E2ETests/Fixtures/CircuitConnection.cs`
+      with `RestoreAsync()`; `HostSessionTests` uses it; AC_04_27, AC_04_28 and the reconnect half of
+      AC_04_21 restore while Blazor is still retrying.
+- [x] M2: `TestApi.EntrantsAsync`, `EntrantNamesAsync` and `ExpectEntrantConnectedAsync` read
+      `GET /api/test/sessions/{id}/entrants`; AC_04_20, AC_04_21 and AC_04_27 use them.
+- [x] M3: `AC_04_12_AReconnectAndACircuitResumeKeepTheEntry`. Pause and resume first, then drop and
+      restore: a circuit that has reconnected can't then be resumed in Blazor 10 (on the host screen
+      too; docs/dev/e2e-tests.md).
+- [x] M4: CAP-03's E2E tests and `JoinPage` point at `entry-form` and its `session-name`
+      ("Session: <name>"); the `.entrant-placeholder` CSS rule is gone.
+- [x] M5: the load tool uses one context per phone browser and clears its cookies once each phone's
+      circuit has started; memory measured on the first run and written in `tools/load/README.md`,
+      with the Playwright install step. It is built by hand, not by `verify` (README says why).
+- [x] Minor: pure `EntrantViewState` and `JoinSubmitEventArgs.NameToEnter`; the form uses
+      `@onjoinsubmit:preventDefault` and `createEventArgs` finds the `<input data-join-name>`; AC_04_03
+      and AC_04_27 check the address is unchanged after a submit; CSS uses `pointer-events` only;
+      `AttachEntryOutcome.NoEntry` shows the plain form; `NewPhoneAsync` sets 390 × 844; the stale
+      `PlaywrightTestBase.cs:29` citation fixed.
 
 **Unit tests:**
-- [ ] `EntrantViewStateTests` for the small pure mapping from `OpenEntry` and `TryEnter` results to what
+- [x] `EntrantViewStateTests` for the small pure mapping from `OpenEntry` and `TryEnter` results to what
       the view shows and where each message goes (under the field, beside the button, above the form,
       in place of the form) — AC-04-05, AC-04-06, AC-04-07, AC-04-15, AC-04-21, AC-04-26. The rules
       themselves are Phase 1's.
-- [ ] `JoinSubmitEventArgsTests`: the handler uses the event's `Name`, not the bound value, when they
+- [x] `JoinSubmitEventArgsTests`: the handler uses the event's `Name`, not the bound value, when they
       differ (the edit made while disconnected) — AC-04-27, A16.
 
 **Integration tests:**
-- [ ] None: there is no SQL Server.
+- [x] None: there is no SQL Server.
 
 **End-to-end tests** (`tests/PickAName.E2ETests/Tests/EnterRaffleTests.cs`, page object
 `PageObjects/EntryPage.cs`). The test's own context is the host browser. Each phone is a new browser
-context from CAP-03 Phase 3's second-browser-context helper on `PlaywrightTestBase` (the base creates
-its one context at `tests/PickAName.E2ETests/Fixtures/PlaywrightTestBase.cs:29` today), given a
-390 × 844 viewport by a thin `NewPhoneAsync()` wrapper, and closed in `CleanupAsync`. A second tab is a second page
+context from CAP-03 Phase 3's second-browser-context helper, `NewDeviceAsync()`
+(`tests/PickAName.E2ETests/Fixtures/PlaywrightTestBase.cs:49`), given a 390 × 844 viewport by a thin
+`NewPhoneAsync()` wrapper (`:62`, which calls `SetViewportSizeAsync(390, 844)`), and closed in
+`CleanupAsync`. All written 2026-12-22; they run in the phase's final run. A second tab is a second page
 in the same context. Seeded entrants come from the test endpoint (A17).
-- [ ] `AC_04_01_02_TheFormShowsTheSessionNameWhenThereIsOne` (named and unnamed sessions) — AC-04-01, AC-04-02.
-- [ ] `AC_04_03_AnEntryShowsOnThePhoneAndInEveryHostTabWithinTwoSeconds` (two host tabs; the count and
+- [x] `AC_04_01_02_TheFormShowsTheSessionNameWhenThereIsOne` (named and unnamed sessions) — AC-04-01, AC-04-02.
+- [x] `AC_04_03_AnEntryShowsOnThePhoneAndInEveryHostTabWithinTwoSeconds` (two host tabs; the count and
       `starfield.currentNames()` with a 2,000 ms `Expect` timeout, BR-11) — AC-04-03.
-- [ ] `AC_04_05_06_07_RefusalsShowBesideTheFieldAndKeepTheText` (empty; 31 characters; "sam" with
+- [x] `AC_04_05_06_07_RefusalsShowBesideTheFieldAndKeepTheText` (empty; 31 characters; "sam" with
       "Sam" seeded; the host count unchanged) — AC-04-05, AC-04-06, AC-04-07, PR-UI-04.
-- [ ] `AC_04_15_AFullSessionShowsWarn04BesideTheButton` (500 seeded) — AC-04-15.
-- [ ] `AC_04_12_RefreshAndReopenReturnToTheEntry` (a reload, then the link in a new tab of the same
+- [x] `AC_04_15_AFullSessionShowsWarn04BesideTheButton` (500 seeded) — AC-04-15.
+- [x] `AC_04_12_RefreshAndReopenReturnToTheEntry` (a reload, then the link in a new tab of the same
       context: the entered view, the same name, no form, the host count unchanged) — AC-04-12.
-- [ ] `AC_04_13_TwoTabsSubmittingMakeOneEntry` (both tabs at the form, both submit) — AC-04-13.
-- [ ] `AC_04_14_AnotherPhoneGetsTheForm` — AC-04-14.
-- [ ] `AC_04_17_AFullSessionStillShowsAnEntrantTheirEntry` (499 seeded; the phone enters, refreshes) — AC-04-17.
-- [ ] `AC_04_18_AClosedPhoneStaysInAKeepOnSession` (the phone's page closed: the host count and name
+- [x] `AC_04_13_TwoTabsSubmittingMakeOneEntry` (both tabs at the form, both submit) — AC-04-13.
+- [x] `AC_04_14_AnotherPhoneGetsTheForm` — AC-04-14.
+- [x] `AC_04_17_AFullSessionStillShowsAnEntrantTheirEntry` (499 seeded; the phone enters, refreshes) — AC-04-17.
+- [x] `AC_04_18_AClosedPhoneStaysInAKeepOnSession` (the phone's page closed: the host count and name
       stay; a new page in that context shows the entered view) — AC-04-18 (the hour is unit-tested).
-- [ ] `AC_04_20_ARemovedEntrantLeavesEveryHostTab` (a keep-off session; the phone's page closed; wait
+- [x] `AC_04_20_ARemovedEntrantLeavesEveryHostTab` (a keep-off session; the phone's page closed; wait
       until `GET /api/test/sessions/{id}` shows that entrant disconnected; `remove-disconnected`; the count down and the name gone within 2,000 ms; a second phone enters the
       same name) — AC-04-20.
-- [ ] `AC_04_21_ARemovedPhoneIsToldWhyAndCanEnterAgain` (the phone's page closed and, once
+- [x] `AC_04_21_ARemovedPhoneIsToldWhyAndCanEnterAgain` (the phone's page closed and, once
       `GET /api/test/sessions/{id}` shows it disconnected, `remove-disconnected`; a new page shows
       WARN-05 naming 2 minutes, the field holding the old name; Join Session → the entered view; and an
       entered phone that is open when its entrant is removed switches to the same form) — AC-04-21, A7.
-- [ ] `AC_04_22_TheEnteredViewHasNoControls` (no button, link or input inside `entered-view`) — AC-04-22.
-- [ ] `AC_04_23_24_HostBrowsersAndJoinLinks` (the host browser sees its host screen at its own link;
+- [x] `AC_04_22_TheEnteredViewHasNoControls` (no button, link or input inside `entered-view`) — AC-04-22.
+- [x] `AC_04_23_24_HostBrowsersAndJoinLinks` (the host browser sees its host screen at its own link;
       the same browser opens another session's link and enters it) — AC-04-23, AC-04-24.
-- [ ] `AC_04_25_26_EndedSessionsShowEnded` (an unknown link; a form open when the host ends: WARN-04
+- [x] `AC_04_25_26_EndedSessionsShowEnded` (an unknown link; a form open when the host ends: WARN-04
       replaces it; an entered phone when the host ends: WARN-04) — AC-04-25, AC-04-26, CAP-03-IF-02.
-- [ ] `AC_04_27_JoinWithTheConnectionDownShowsWarn06BesideTheButton` (CAP-03's `RouteWebSocketAsync`
-      plus `RouteAsync("**/_blazor**")` blocking; the note beside the button, the typed name kept, a
+- [x] `AC_04_27_JoinWithTheConnectionDownShowsWarn06BesideTheButton` (`Fixtures/CircuitConnection.cs`,
+      pre-build review Phase 2 M1; the note beside the button, the typed name kept, a
       count of 0 from `GET /api/test/sessions/{id}`; while still blocked the name is edited to "Sam Lee 2";
       then the routes are removed, the circuit reconnects, the note goes, and **Join Session** shows the
       entered view with "Sam Lee 2", the edited name, as the host's starfield does) — AC-04-27, BR-13, A16.
-- [ ] `AC_04_28_ADroppedEnteredViewShowsWarn06OverThePage` (the same blocking after entering) — AC-04-28.
-- [ ] `AC_04_29_MarkupInANameIsShownAsText` (`<b>Sam</b>`: the phone's heading and
+- [x] `AC_04_28_ADroppedEnteredViewShowsWarn06OverThePage` (the same blocking after entering) — AC-04-28.
+- [x] `AC_04_29_MarkupInANameIsShownAsText` (`<b>Sam</b>`: the phone's heading and
       `starfield.currentNames()` hold the literal characters, and no `b` element exists) — AC-04-29, BR-12.
-- [ ] `EntryViewsFitEveryWidth` (375, 768, 1024, 1280 and 1920 px: the form and the entered view fully
+- [x] `EntryViewsFitEveryWidth` (375, 768, 1024, 1280 and 1920 px: the form and the entered view fully
       visible, no horizontal scroll) — PR-UI-01, NF-ACC-01.
 - AC-04-04, 08 to 11, 16, 19, 30 and 31 are unit-tested only: name rules, races, timers and telemetry,
   with nothing more to see on screen. The real 2 minutes and the reconnect-failed **Reload** of
@@ -1034,7 +1063,7 @@ step 3, done by hand at the Azure address after Phase 4 ships, and repeats none 
 | Scripted entries fill a session (no human check or rate limit on Join Session) | Accepted for now (decided 2026-12-22, CAP-04-DEC-16, A19): bounded at 500 per session, one per browser, unique names; watch `EntrantJoined` counts after cutover and revisit if abused |
 | `RemovedEntries` grows with churn in a long keep-off session | Bounded by the session's life (it ends 30 minutes after its host leaves); one short string per removal |
 | The fairness test fails by chance on a fair source | 30,000 draws with bounds of ±500 are 6.1 standard deviations wide, about one false failure in 350 million runs (Spec corrections) |
-| A Playwright route can't sever the circuit on the entry form | CAP-03's fallback: a Development-only endpoint that aborts a circuit's connection; settle it in Phase 2's pre-build review |
+| A Playwright route can't sever the circuit on the entry form | Settled in Phase 2: `Fixtures/CircuitConnection.cs` severs and restores it on any page |
 | A projector laptop draws 500 animated names slowly | The old site drew every name the same way; the load test's draw checks the host page stays responsive |
 
 ## Spec corrections
@@ -1149,6 +1178,23 @@ No spec change. Plan only:
 - m6: the fairness test runs `DrawPool.Choose` with the real `CryptoDrawRandom`; the `System.Random` guard
   doesn't flag `RandomNumberGenerator` (`SessionIds.cs`).
 
+### Pre-build review Phase 2 (2026-12-22)
+
+No spec change. Plan only:
+- M1: `CircuitConnection` is a shared E2E fixture with `RestoreAsync()`; it replaces the
+  `RouteWebSocketAsync` blocking AC_04_27 named (that route kills Playwright 1.51's connection;
+  docs/dev/e2e-tests.md). The Risks row about severing the circuit on the entry form is settled: it works.
+- M2: E2E waits on connected flags and counts read `GET /api/test/sessions/{id}/entrants` through `TestApi`.
+- M3: `AC_04_12_AReconnectAndACircuitResumeKeepTheEntry` added (pause and resume, then a reconnect).
+- M4: CAP-03's E2E tests repointed from the placeholder to the entry form.
+- M5: the load tool's cookie handling, its first measurement (500 phones, about 6.5 GB, p95 360 ms
+  locally; the host needs a browser of its own) and its build by hand (tools/load/README.md).
+- Minor: pure classes for the view's mapping and the submitted name; the address checked after a
+  submit; `pointer-events` only; `NoEntry` shows the plain form; the `:29` citation.
+- Found while building: the `EventHandlers` class name Razor requires, and the browser's own form
+  submit while disconnected (docs/dev/ui-gotchas.md, Custom Events). **Join Session** has no
+  disabled or progress state: the entry is one synchronous step.
+
 ## Code map
 
 | Area | Files |
@@ -1164,7 +1210,7 @@ No spec change. Plan only:
 | Session engine tests (CAP-03 Phase 2) | `tests/PickAName.Tests/Sessions/` (`RaffleSessionServiceTests.cs`, `SessionActivityTests.cs`, `RaffleSessionExpiryTests.cs`), `TestHelpers/SessionFixture.cs` |
 | Guard tests | `tests/PickAName.Tests/Architecture/` (`HtmlEscapingGuardTests.cs:21`; new `GlobalizationGuardTests` and `DrawRandomGuardTests`) |
 | E2E fixtures, page objects, tests | `tests/PickAName.E2ETests/Fixtures/PlaywrightTestBase.cs:17-33`, `PageObjects/`, `Tests/EnterRaffleTests.cs`, `Tests/DrawWinnersTests.cs` |
-| Load test | `tools/load/PickAName.LoadTest/`, `.github/workflows/load-test.yml` |
+| Load test | `tools/load/PickAName.LoadTest/`, `tools/load/README.md`, `.github/workflows/load-test.yml` |
 | Replica size | `infra/modules/web-app.bicep:36-37` |
 | Old site, for porting | branch `archive/original-site`: `PrizeWinner/Hubs/PrizeWinnerHub.cs` (`SelectWinner`), `Components/Pages/Home.razor` (the Joining and SessionJoined views, Show Winner, the overlay), `wwwroot/js/starfield.js` (`updateNames`, the winner style), `wwwroot/app.css` (`.starfield-winner-overlay`) |
 
