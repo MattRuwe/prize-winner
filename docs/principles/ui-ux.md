@@ -229,3 +229,20 @@ renders with `InteractiveServer`. `GuestLayout` (the sign-in page and other page
 aren't signed in) brings its own.
 
 **Discharges.** None.
+
+---
+
+### PR-UI-14: Sample names stay in the background; the one highlighted name is "Your name"
+
+**Principle.** Decorative names (the still sky on the home and create pages, any mockup or empty
+state) are first names from many backgrounds, all quiet and close in size. When one is highlighted
+as a winner, it reads "Your name", never a real person's name.
+
+**Why.** The brightest name on the home page was read as the site's name, and a single featured name
+picks one culture over the others (stakeholder, 2026-12-22). "Your name" says what the site does
+without featuring anyone.
+
+**Applied here.** `Components/Layout/StillSky.razor` holds the list. The live host screen is
+unaffected: its names are always the people in the room.
+
+**Discharges.** None.
