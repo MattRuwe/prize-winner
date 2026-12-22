@@ -53,10 +53,13 @@ param webMaxReplicas int = 1
 param webAllowedIpRanges array = []
 
 @description('The address people use (https://www.example.com), for the links the app builds. Empty means the web app\'s Azure address.')
-param webPublicUrl string = ''
+param webPublicUrl string = environmentKind == 'production' ? 'https://www.picka.name' : ''
 
 @description('The web app\'s custom domains, each with the name of the managed certificate Azure issued for it: [{ name, certificate }]. They must be listed here: a redeploy without them removes them from the app (infra/SETUP.md: Changing the Infrastructure).')
-param webCustomDomains array = []
+param webCustomDomains array = environmentKind == 'production' ? [
+  { name: 'www.picka.name', certificate: 'cert-www-picka-name' }
+  { name: 'picka.name', certificate: 'cert-picka-name' }
+] : []
 
 @description('More web app settings, for an ephemeral environment (ASPNETCORE_ENVIRONMENT=Staging, its banner).')
 param webExtraSettings array = []
