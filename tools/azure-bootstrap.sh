@@ -218,10 +218,11 @@ image_for() {   # image_for <app> <image name> <dockerfile>
 }
 [ -n "$(git status --porcelain)" ] && warn "The working tree has uncommitted changes; a first image build includes them."
 
-WEB_IMAGE="$(image_for "$AZURE_WEB_APP" "$AZURE_NAME_PREFIX-web" src/PickAName.UI/Dockerfile)"
+# die inside $(...) only ends the subshell, so each call site exits on its own.
+WEB_IMAGE="$(image_for "$AZURE_WEB_APP" "$AZURE_NAME_PREFIX-web" src/PickAName.UI/Dockerfile)" || exit 1
 app_params=(webImage="$WEB_IMAGE")
 if [ "$HAS_FUNCTIONS" = true ]; then
-    FUNC_IMAGE="$(image_for "$AZURE_FUNCTIONS_APP" "$AZURE_NAME_PREFIX-func" src/PickAName.Functions/Dockerfile)"
+    FUNC_IMAGE="$(image_for "$AZURE_FUNCTIONS_APP" "$AZURE_NAME_PREFIX-func" src/PickAName.Functions/Dockerfile)" || exit 1
     app_params+=(functionsImage="$FUNC_IMAGE")
 fi
 

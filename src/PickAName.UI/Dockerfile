@@ -13,10 +13,10 @@ COPY ["src/PickAName.UI/PickAName.UI.csproj", "src/PickAName.UI/"]
 # plain restore followed by a RID publish re-resolves the graph and throws this layer's cache away.
 RUN dotnet restore "src/PickAName.UI/PickAName.UI.csproj" -r linux-x64 -p:PublishReadyToRun=true
 
-COPY src/PickAName.Shared/ src/PickAName.Shared/
-COPY src/PickAName.Core/ src/PickAName.Core/
-COPY src/PickAName.ServiceDefaults/ src/PickAName.ServiceDefaults/
-COPY src/PickAName.UI/ src/PickAName.UI/
+# One COPY for all the sources. Per-project COPYs failed in ACR's classic builder with "failed to
+# get layer ... layer does not exist": PickAName.Shared holds only its csproj, so its COPY made an
+# empty layer, which that builder can't export.
+COPY src/ src/
 
 # ReadyToRun precompiles to native code: less JIT work at startup (paid on every scale-from-zero)
 # and much less resident memory, since .NET maps JIT'd pages twice under W^X. It needs a RID, which
