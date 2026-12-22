@@ -1,13 +1,14 @@
 @rendermode InteractiveServer
 
 @* The interactive chrome, and the one home of MudBlazor's providers (PR-UI-13). A reusable component
-   inside a static layout must opt in to interactivity itself. *@
-<MudThemeProvider />
+   inside a static layout must opt in to interactivity itself. Always dark: the host screen is shown on
+   projectors in dim rooms, and phones in the same room match it (PickANameTheme). *@
+<MudThemeProvider Theme="PickANameTheme.Theme" IsDarkMode="true" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<MudAppBar Elevation="1" Dense="true">
-    <MudLink Href="/" Typo="Typo.h6" Color="Color.Inherit" Underline="Underline.None" Class="mr-6">Pick-a-Name</MudLink>
+<MudAppBar Elevation="0" Dense="true" Class="top-bar">
+    <MudLink Href="/" Color="Color.Inherit" Underline="Underline.None" Class="wordmark">Pick-a-Name</MudLink>
     <MudSpacer />
 </MudAppBar>

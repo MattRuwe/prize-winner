@@ -13,7 +13,7 @@
    (UC-01 2.alt.1.4). *@
 @* data-interactive: "yes" once the circuit has rendered the form; typing before that is lost. *@
 <div data-testid="create-session" class="create-session mx-auto" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
-    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Create a new session</MudText>
+    <MudText Typo="Typo.h2" HtmlTag="h1" Class="page-title">Create a new session</MudText>
 
     <EditForm Model="_form" OnSubmit="CreateAsync">
         @* No maxlength: browsers count UTF-16 units, and the server counts user-perceived characters

@@ -10,8 +10,19 @@
 @* The home page (CAP-03 UI table, Home row). It never shows the host screen (CAP-03-DEC-11, plan A21). *@
 @* data-interactive: "yes" once the circuit has rendered the page, so a test can wait for it. *@
 <div data-testid="home" class="home" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
-    <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true">Pick-a-Name</MudText>
-    <MudText Typo="Typo.body1" Class="mb-6">Easily enroll and select winners during your events!</MudText>
+    @* A still frame of the host screen's starfield: names at different depths, one landed in gold.
+       Decoration only, so screen readers skip it. *@
+    <div class="home-field" aria-hidden="true">
+        @foreach (var (name, x, y, size, alpha, gold) in FieldNames)
+        {
+            <span class="@(gold ? "home-star home-star-gold" : "home-star")"
+                  style="--x:@x;--y:@y;font-size:@(size)em;opacity:@alpha">@name</span>
+        }
+    </div>
+
+    <div class="home-copy">
+    <MudText Typo="Typo.h1" HtmlTag="h1" Class="home-title">Pick-a-Name</MudText>
+    <MudText Typo="Typo.body1" Class="home-line">Easily enroll and select winners during your events!</MudText>
 
     @if (_hosted is not null)
     {
@@ -28,9 +39,25 @@
         <MudButton Href="/new" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
                    data-testid="get-started">Let's Get Started</MudButton>
     }
+    </div>
 </div>
 
 @code {
+    // The still starfield behind the title: name, left %, top %, size in rem, opacity, landed.
+    private static readonly (string Name, int X, int Y, double Size, double Alpha, bool Gold)[] FieldNames =
+    [
+        ("Priya", 58, 8, 1.4, 0.35, false),
+        ("Marcus Bell", 74, 20, 2.6, 0.7, false),
+        ("Ana Lucía", 52, 30, 1.1, 0.25, false),
+        ("Dev Okafor", 64, 44, 4.2, 1, true),
+        ("Grace", 86, 56, 1.6, 0.4, false),
+        ("Hiroshi", 54, 66, 2.2, 0.55, false),
+        ("Sam W.", 78, 76, 1.2, 0.3, false),
+        ("Kai", 90, 34, 3, 0.8, false),
+        ("Jenny K.", 60, 86, 1.8, 0.45, false),
+        ("Luis", 46, 52, 0.95, 0.2, false),
+    ];
+
     private RaffleSessionSnapshot? _hosted;
     private bool _showEnded;
 

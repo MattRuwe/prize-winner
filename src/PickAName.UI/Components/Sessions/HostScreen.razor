@@ -41,15 +41,23 @@
             {
                 <MudText Typo="Typo.h4" HtmlTag="h1" Class="host-session-name" data-testid="session-name">@_snapshot.Name</MudText>
             }
-            <div class="qr-panel">
-                <h2 class="qr-heading">Scan QR code to join.</h2>
-                <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
-                <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
-                <p class="entrant-count">Entrants: <span data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
-                @if (_snapshot.EntrantCount == 0)
-                {
-                    <p data-testid="empty-state">No one has joined yet. Scan the QR code to enter.</p>
-                }
+            @* The audience's part of the screen, drawn as a raffle ticket: the QR code on the stub, the rest
+               past the perforation. The host's controls sit below it, off the ticket. *@
+            <div class="qr-panel ticket">
+                <div class="ticket-stub">
+                    <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
+                </div>
+                <div class="ticket-body">
+                    <h2 class="qr-heading">Scan QR code to join.</h2>
+                    <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
+                    <p class="entrant-count">Entrants: <span class="entrant-count-number" data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
+                    @if (_snapshot.EntrantCount == 0)
+                    {
+                        <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code to enter.</p>
+                    }
+                </div>
+            </div>
+            <div class="host-controls">
                 @* CAP-05-UC-01: Show Winner in the QR panel, as on the old site, with no confirmation (DEC-11).
                    Enabled only when the session says CanDraw (BR-06, BR-13) and no press of this tab is waiting. *@
                 <div class="draw-controls">
@@ -62,7 +70,7 @@
                         <p class="pool-reset-notice" data-testid="pool-reset-notice">@DrawMessages.EveryoneHasWon</p>
                     }
                 </div>
-                <MudButton OnClick="ConfirmEndAsync" Variant="Variant.Outlined" Color="Color.Error" Class="mt-2"
+                <MudButton OnClick="ConfirmEndAsync" Variant="Variant.Text" Color="Color.Secondary" Class="end-session"
                            data-testid="end-session">End session</MudButton>
             </div>
         </div>

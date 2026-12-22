@@ -25,7 +25,7 @@
             <div class="entry-form" data-testid="entry-form" data-offline-inline="true">
                 @if (_state.SessionName is not null)
                 {
-                    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true" Class="entrant-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
+                    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true" Class="entrant-session-name form-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
                 }
                 @if (_state.RemovedNotice is not null)
                 {
@@ -51,7 +51,7 @@
 
                     <div class="join-actions mt-4">
                         <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
-                                   data-testid="join-button">Join Session</MudButton>
+                                   FullWidth="true" data-testid="join-button">Join Session</MudButton>
                         @if (_state.EntryError is not null)
                         {
                             @* CAP-04-WARN-04 beside the button (UC-01 4.exc.4). *@
@@ -67,20 +67,23 @@
 
         case EntrantScreen.Entered:
             @* CAP-04-UC-01 step 6, UC-02 step 3. No control of any kind (CAP-04-BR-08, AC-04-22). *@
-            <div class="entered-view" data-testid="entered-view">
+            @* Drawn as the entrant's raffle ticket; it turns gold when they win. *@
+            <div class="@(_state.HasWon ? "entered-view entry-ticket entry-ticket-won" : "entered-view entry-ticket")" data-testid="entered-view">
                 @if (_state.SessionName is not null)
                 {
-                    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true" Class="entrant-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
+                    <MudText Typo="Typo.h5" HtmlTag="h1" Class="entrant-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
                 }
-                <MudText Typo="Typo.body1">You've been entered with the name:</MudText>
-                @* CAP-04-BR-12: Razor text, never markup. *@
-                <MudText Typo="Typo.h4" HtmlTag="h2" Class="entered-name" data-testid="entered-name">@_state.EntrantName</MudText>
-                @if (_state.HasWon)
-                {
-                    @* CAP-05-BR-09, UC-02 step 2: under the name once the reveal has landed, for the rest of the
-                       session (plan A12). *@
-                    <MudText Typo="Typo.h4" HtmlTag="p" Class="winner-message mt-4" data-testid="winner-message">@EntrantMessages.YouWon</MudText>
-                }
+                <div class="entry-ticket-main">
+                    <MudText Typo="Typo.body1" Class="entered-label">You've been entered with the name:</MudText>
+                    @* CAP-04-BR-12: Razor text, never markup. *@
+                    <MudText Typo="Typo.h3" HtmlTag="h2" Class="entered-name" data-testid="entered-name">@_state.EntrantName</MudText>
+                    @if (_state.HasWon)
+                    {
+                        @* CAP-05-BR-09, UC-02 step 2: under the name once the reveal has landed, for the rest of the
+                           session (plan A12). *@
+                        <MudText Typo="Typo.h3" HtmlTag="p" Class="winner-message" data-testid="winner-message">@EntrantMessages.YouWon</MudText>
+                    }
+                </div>
             </div>
             break;
 

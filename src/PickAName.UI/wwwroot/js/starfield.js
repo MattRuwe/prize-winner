@@ -93,23 +93,24 @@ window.starfield = (function () {
             }
 
             const scale = 1 - star.z / MAX_Z;
-            const fontSize = Math.max(12, Math.min(40, 14 + scale * 28));
+            const fontSize = Math.max(14, Math.min(52, 16 + scale * 36));
             const opacity = Math.max(0.15, Math.min(1, scale * 1.3));
 
             ctx.save();
             ctx.globalAlpha = opacity;
-            ctx.font = 'bold ' + fontSize + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+            ctx.font = '800 ' + fontSize + 'px "Big Shoulders Display", "Atkinson Hyperlegible", sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
             if (shown !== null && star.name === shown.name) {
-                ctx.shadowColor = '#d4a017';
-                ctx.shadowBlur = 20;
-                ctx.fillStyle = '#b8860b';
+                ctx.globalAlpha = 1;
+                ctx.shadowColor = 'rgba(255, 194, 51, 0.8)';
+                ctx.shadowBlur = 24;
+                ctx.fillStyle = '#ffc233';
             } else {
-                ctx.shadowColor = 'rgba(27, 110, 194, 0.4)';
-                ctx.shadowBlur = 6;
-                ctx.fillStyle = '#1b6ec2';
+                ctx.shadowColor = 'rgba(185, 200, 255, 0.35)';
+                ctx.shadowBlur = 8;
+                ctx.fillStyle = '#b9c8ff';
             }
 
             ctx.fillText(star.name, screenX, screenY);
