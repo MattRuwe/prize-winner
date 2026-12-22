@@ -258,12 +258,18 @@ public class EntrantPresenceTests
     }
 
     // CAP-03-BR-06, pre-build review M2: nothing about an ended or reset session's entrants is left.
+    // CAP-05-BR-10, CAP-05 pre-build review Phase 3, m2: nor its draw, with a reveal's landing timer
+    // or a lockout's unlock timer running.
     [TestMethod]
-    [DataRow("host end")]
-    [DataRow("replace")]
-    [DataRow("expiry")]
-    [DataRow("reset")]
-    public void AnEndedOrResetSessionLeavesNoEntrantStateBehind(string how)
+    [DataRow("host end", "revealing")]
+    [DataRow("replace", "revealing")]
+    [DataRow("expiry", "revealing")]
+    [DataRow("reset", "revealing")]
+    [DataRow("host end", "locked")]
+    [DataRow("replace", "locked")]
+    [DataRow("expiry", "locked")]
+    [DataRow("reset", "locked")]
+    public void AnEndedOrResetSessionLeavesNoEntrantStateBehind(string how, string draw)
     {
         var (f, id, _, sam) = KeepOffWithSam();
         var ben = f.Enter(id, "Ben", circuitId: "ben-tab");
@@ -275,8 +281,17 @@ public class EntrantPresenceTests
         f.Service.EntrantCircuitUp(id, cy.EntrantId!, "cy-tab");
         f.Enter(id, "Di", circuitId: "di-tab");
         f.Service.EntrantCircuitDown(id, f.Service.Find(id)!.Entrants.Single(e => e.Name == "Di").EntrantId, "di-tab");
+        f.Picks.Next(0);
+        f.Draw(id);
+        if (draw == "locked")
+        {
+            f.Time.Advance(TimeSpan.FromSeconds(3));
+        }
+
         var session = f.SessionObject(id);
         var entrants = session.Entrants.ToList();
+        Assert.IsNotNull(draw == "locked" ? session.UnlockTimer : session.LandingTimer, "fixture: a " + draw + " timer");
+        Assert.IsNotEmpty(session.Wins, "fixture: a win");
         Assert.IsNotEmpty(session.RemovedEntries, "fixture: removed entries");
         Assert.IsTrue(entrants.Any(e => e.RemovalTimer is not null), "fixture: a removal timer");
         Assert.AreEqual(2, f.EntrantCircuitCount(), "fixture: Cy's and Di's circuits");
@@ -294,6 +309,11 @@ public class EntrantPresenceTests
         Assert.IsEmpty(session.Entrants);
         Assert.IsEmpty(session.EntrantsByNameKey);
         Assert.IsEmpty(session.EntrantsByDeviceKey);
+        Assert.IsNull(session.LandingTimer);
+        Assert.IsNull(session.UnlockTimer);
+        Assert.IsNull(session.LockoutDrawNumber);
+        Assert.IsNull(session.ShownWinId);
+        Assert.IsEmpty(session.Wins);
         foreach (var entrant in entrants)
         {
             Assert.IsNull(entrant.RemovalTimer, entrant.Name);

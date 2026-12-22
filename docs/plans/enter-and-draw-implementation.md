@@ -4,7 +4,7 @@
 >
 > - **Phase 1**, the entry engine: Done (2026-12-22; 223 unit pass, CAP-03 E2E 29 pass)
 > - **Phase 2**, the entrant's phone: Not started
-> - **Phase 3**, the draw engine: Not started
+> - **Phase 3**, the draw engine: Done (2026-12-22; 284 unit, CAP-03 E2E 29 pass)
 > - **Phase 4**, drawing on the host screen and the winner's phone: Not started
 >
 > **History:** Plan written 2026-12-21.
@@ -63,7 +63,7 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
 |---|---|---|---|---|
 | 1 | Entry engine in Core: name rules (CALC-01), unique names, one entry per device, the entrant limit, entrant presence and the 2-minute removal timer, entrant-scoped updates, EntrantJoined (CAP-04-UC-01 to UC-03, no screen) | Yes, dark | No | Done (2026-12-22) |
 | 2 | The entrant's phone: entry form, entered view, return after refresh or lock, removal notice, connection messages, host count and starfield updates; load-test tool (CAP-04-UC-01 to UC-03) | Yes | Yes, on the Azure address | Not started |
-| 3 | Draw engine in Core: eligibility and rounds, the fair pick, the reveal and its landing timer, wins on the entrant's view, removal of winners, WinnerDrawn (CAP-05-UC-01 to UC-03, no screen) | Yes, dark | No | Not started |
+| 3 | Draw engine in Core: eligibility and rounds, the fair pick, the reveal and its landing timer, wins on the entrant's view, removal of winners, WinnerDrawn (CAP-05-UC-01 to UC-03, no screen) | Yes, dark | No | Done (2026-12-22) |
 | 4 | Drawing on screen: **Show Winner**, the reveal in the starfield, the overlay, the pool-reset notice, "You are the winner!" on the phone (CAP-05-UC-01 to UC-03) | Yes | Yes, on the Azure address | Not started |
 
 ### Waiting on
@@ -110,8 +110,8 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
   check and its change under the store's one lock (`RaffleSessionStore.Gate`, CAP-03 A1), bumps
   `Version`, captures snapshots, and raises callbacks and activity events after releasing it (CAP-03
   A7). CAP-03 Phase 2 already shaped the session for this work
-  (`src/PickAName.Core/Sessions/RaffleSession.cs`: `Entrant` at `:81`, `Win` at `:97`, `PoolRound` at
-  `:55`, ended-only `SessionSubscriber` at `:100`, `EntrantSnapshot` at `:122`, `WinnerReveal` at `:128`);
+  (`src/PickAName.Core/Sessions/RaffleSession.cs` at `93e9611`: `Entrant` at `:96`, `Win` at `:141`, `PoolRound`
+  at `:71`, ended-only `SessionSubscriber` at `:144`, `EntrantSnapshot` at `:166`, `WinnerReveal` at `:172`);
   Phases 1 and 3 open with a "Reconcile with CAP-03 Phase 2" checklist that adjusts those shapes to this
   plan, and each phase's pre-build review re-checks that list against the code as it stands then.
   CAP-03 A16's stand-ins are replaced: `TryAddEntrant` (`RaffleSessionService.cs:367`) becomes
@@ -269,9 +269,9 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
   `Landed = false`), clears the shown win, sets the draw state to Revealing and
   `RevealEndsAt = DrawnAt + revealDuration` (in timestamp ticks), and creates a one-shot landing timer
   for that draw number. CAP-03 Phase 2's `Win(EntrantId, WonAt, PoolRound)`
-  (`src/PickAName.Core/Sessions/RaffleSession.cs:97`) loses `WonAt`, a wall-clock `DateTimeOffset` that
-  nothing may time a reveal by, and its `WinnerReveal(EntrantId, Name, StartedAt)` (`:128`) on
-  `RaffleSessionSnapshot.Reveal` (`:114`) is deleted: it would put the winner's name in every host snapshot
+  (`src/PickAName.Core/Sessions/RaffleSession.cs:141` at `93e9611`) loses `WonAt`, a wall-clock `DateTimeOffset` that
+  nothing may time a reveal by, and its `WinnerReveal(EntrantId, Name, StartedAt)` (`:172`) on
+  `RaffleSessionSnapshot.Reveal` (`:158`) is deleted: it would put the winner's name in every host snapshot
   at the press. In its place the host snapshot carries a `DrawView`: `DrawState`, `DrawNumber`,
   `RevealEndsAt` (timestamp), `ShownWinnerName` (set only once landed), `CanDraw` (CAP-05-BR-06: entrants, Ready,
   and the post-landing lockout over) and `EveryoneHasWon` (CAP-05-CALC-02 while Ready, for CAP-05-WARN-01). The host screen component runs on
@@ -344,9 +344,10 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
   Returns to an entry, refusals, removals and landings record nothing. CAP-03's AE-02 and AE-03
   `winCount` counts landed wins only: a reveal cut off by the end never landed (CAP-05-BR-10), and a
   removed entrant's wins are gone (CAP-05-BR-11); CAP-03 Phase 2 counts `Wins.Count`
-  (`src/PickAName.Core/Sessions/RaffleSessionService.cs:544` for the events,
-  `src/PickAName.Core/Sessions/RaffleSession.cs:72` for the snapshot), which Phase 3 changes to the
-  landed count.
+  (`src/PickAName.Core/Sessions/RaffleSessionService.cs:502` in `EndLocked` for the events,
+  `src/PickAName.Core/Sessions/RaffleSession.cs:88` for the snapshot, at `93e9611`), which Phase 3 changes to the
+  landed count; `EntryState.HasWon` comes from `HasWonLocked` (`RaffleSessionService.Entry.cs:543`), which
+  Phase 3 changes to landed wins only.
 - **A15 Configuration** (CAP-04-CFG-01, CFG-02, CAP-05-CFG-01; CAP-03 A15). `RaffleSessionOptions`
   (section `RaffleSessions`) gains `EntrantRemovalDelaySeconds` 120 [30, 1800], `MaxEntrantNameLength`
   30 [10, 60] and `RevealDurationSeconds` 3 [1, 10], validated at startup like CAP-03's. WARN-02 shows
@@ -393,7 +394,9 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
   `[{ "entrantId": "…", "name": "Sam", "connected": true, "hasWon": false }]` in join order (404 for an
   unknown or ended session); Phase 2's E2E waits for a phone to show as disconnected read it. Phase 3
   adds wins, `PoolRound`, the draw state, the lockout and the revealing winner's name to whichever
-  endpoint its pre-build review picks.
+  endpoint its pre-build review picks. **Pre-build review Phase 3 (m5):** a new `GET /api/test/sessions/{id}/draw`
+  (`DrawTestEndpoints.cs`); its shape is in Phase 3's checklist. Ids, not names: names come from the
+  entrants endpoint.
 - **A18 Load-test a full session before cutover** (PR-OPS-12, PR-BIZ-04; CAP-03-CFG-02; the CAP-03
   plan's Risks row "500 entrant circuits on 0.5 vCPU / 1 GiB"). `tools/load/PickAName.LoadTest/` is a
   small console on Microsoft.Playwright that runs everything in one process on one machine, so every
@@ -760,101 +763,137 @@ That review re-checks the reconcile list below against the code on `main`.
 Needs: Phase 1.
 
 **Reconcile with CAP-03 Phase 2** (the same file as Phase 1's list):
-- [ ] Delete `WinnerReveal(EntrantId, Name, StartedAt)` and `RaffleSessionSnapshot.Reveal`; the snapshot
+- [x] Delete `WinnerReveal(EntrantId, Name, StartedAt)` and `RaffleSessionSnapshot.Reveal`; the snapshot
       carries `DrawView` instead (A10). The winner's name must not reach a browser before the landing
       (CAP-05-BR-07), and reveal timing comes from `TimeProvider` timestamps, never a wall-clock
       `DateTimeOffset`.
-- [ ] `Win(EntrantId, WonAt, PoolRound)` keeps `EntrantId` and `PoolRound`, drops `WonAt`, and gains
+- [x] `Win(EntrantId, WonAt, PoolRound)` keeps `EntrantId` and `PoolRound`, drops `WonAt`, and gains
       `WinId`, `DrawNumber`, `DrawnAt` (timestamp) and `Landed` (data entity Win).
-- [ ] `PoolRound` is the one name for the round, on the session and on each win (A9).
-- [ ] `RaffleSessionSnapshot.WinCount`, and the `winCount` of CAP-03's AE-02 and AE-03, count landed
+- [x] `PoolRound` is the one name for the round, on the session and on each win (A9).
+- [x] `RaffleSessionSnapshot.WinCount`, and the `winCount` of CAP-03's AE-02 and AE-03, count landed
       wins only (A14).
+- [x] `RaffleSessionService`'s constructor takes `IDrawRandom` (A9); `tests/PickAName.Tests/TestHelpers/ScriptedDrawRandom.cs`
+      (scripted indices, the counts it was asked for, refuses an unscripted pick) and `SessionFixture`'s new
+      `random`, `revealSeconds` and `lockoutSeconds` parameters, defaulting to the options' (pre-build review m3).
 
 **Work:**
-- [ ] `src/PickAName.Core/Sessions/IDrawRandom.cs` and `CryptoDrawRandom.cs` (A9), registered as a
+- [x] `src/PickAName.Core/Sessions/IDrawRandom.cs` and `CryptoDrawRandom.cs` (A9), registered as a
       singleton in `AddCoreServices` (`src/PickAName.Core/CoreServiceCollectionExtensions.cs:13`).
-- [ ] `Sessions/DrawPool.cs` (A9; CAP-05-CALC-01, CALC-02): `Choose` and `EveryoneHasWon`.
-- [ ] `RaffleSession` gains `DrawCount`, `DrawState` (Ready), `RevealEndsAt`, `ShownWinId` and the
+- [x] `Sessions/DrawPool.cs` (A9; CAP-05-CALC-01, CALC-02): `Choose` and `EveryoneHasWon`.
+- [x] `RaffleSession` gains `DrawCount`, `DrawState` (Ready), `RevealEndsAt`, `ShownWinId` and the
       landing timer (CAP-05's RaffleSession attributes; `PoolRound` is already there).
-- [ ] `Sessions/DrawView.cs` (A10) on `RaffleSessionSnapshot`: `DrawState`, `DrawNumber`,
+- [x] `Sessions/DrawView.cs` (A10) on `RaffleSessionSnapshot`: `DrawState`, `DrawNumber`,
       `RevealEndsAt`, `ShownWinnerName`, `CanDraw`, `EveryoneHasWon`.
-- [ ] `Sessions/RaffleSessionService.Draw.cs` (A9, A10): `Draw(sessionId, browserCredential)` with
-      outcomes `Started(drawNumber)`, `NotHost`, `NoEntrants`, `RevealInProgress` and `Ended`; the
-      landing callback; AE-01 `WinnerDrawn` on `Started` only (A14).
-- [ ] `EntryState.HasWon` from landed wins; `OpenEntry` returns it (A12).
-- [ ] Phase 1's shared `Remove` discards the entrant's wins, clears the shown win or stops the reveal,
-      and disposes the landing timer when it stops it (A13).
-- [ ] Ending a session disposes the landing timer (CAP-05-BR-10).
-- [ ] `RaffleSessionOptions.RevealDurationSeconds` and `PostLandingLockoutSeconds` (2, range 0–10;
+- [x] `Sessions/RaffleSessionService.Draw.cs` (A9, A10): `Draw(sessionId, browserCredential)` with
+      outcomes `Started(drawNumber)`, `NotHost`, `NoEntrants`, `RevealInProgress`, `Locked` and `Ended`; a
+      null or empty credential is `NotHost`, checked before hashing (pre-build review m4); the
+      landing callback; AE-01 `WinnerDrawn` on `Started` only (A14). Durations become timestamp ticks
+      through `TimeProvider.TimestampFrequency` (m4).
+- [x] `EntryState.HasWon` from landed wins; `OpenEntry` returns it (A12).
+- [x] Phase 1's shared `RemoveLocked(session, IReadOnlyList<Entrant>)` (`RaffleSessionService.Entry.cs:465`)
+      applies A13 per entrant: discards the entrant's wins, clears the shown win or stops the reveal,
+      and disposes the landing timer when it stops it. Removing the shown winner during the
+      post-landing lockout also cancels the lockout, so `CanDraw` is true at once (pre-build review m4).
+- [x] Ending a session disposes the landing timer (CAP-05-BR-10); `ResetAll` disposes the landing and
+      unlock timers too (pre-build review m2).
+- [x] `RaffleSessionOptions.RevealDurationSeconds` and `PostLandingLockoutSeconds` (2, range 0–10;
       CAP-05-CFG-02) (A15).
-- [ ] The post-landing lockout (A10, CAP-05-BR-13): `LockedUntil`, the unlock timer, `Draw` → `Locked`,
-      `CanDraw` false until it passes; ending the session disposes the unlock timer.
-- [ ] `GET /api/test/sessions/{id}` includes wins, the reveal and the lockout (A17).
-- [ ] No component calls `Draw` yet (ships dark, PR-DEL-12).
+- [x] The post-landing lockout (A10, CAP-05-BR-13): the unlock timer, `Draw` → `Locked`, `CanDraw` false
+      until it passes; ending the session disposes the unlock timer. The unlock callback is
+      authoritative (pre-build review M1): under the lock, if the draw number still matches, it clears
+      the lockout state (`LockoutDrawNumber`) and bumps the version; `CanDraw` and `Draw` → `Locked` read
+      only that state, never the clock. `LockedUntil` is kept for the test endpoint only. Same pattern as
+      the landing timer.
+- [x] A new Development-only `GET /api/test/sessions/{id}/draw` in `src/PickAName.UI/Endpoints/DrawTestEndpoints.cs`,
+      mapped by one line from `TestEndpoints.cs` (A17; pre-build review m5). Shape, for Phase 4's E2E:
+      `{ "drawNumber": 1, "state": "Ready" | "Revealing" | "Locked", "canDraw": false, "poolRound": 1,
+      "landedWinnerEntrantId": "…" | null, "revealingEntrantId": "…" | null, "msSinceLanding": 500 | null,
+      "lockoutRemainingMs": 1500 | null }`; `Locked` is Ready inside the lockout; `landedWinnerEntrantId` is
+      the shown win's entrant; `revealingEntrantId` (added beyond m5's list, for AC_05_18's "draw until Sam
+      is revealing") is the entrant of the reveal in progress; 404 for an unknown or ended session; no
+      names. Entrant ids come from `GET /api/test/sessions/{id}/entrants`.
+- [x] No component calls `Draw` yet (ships dark, PR-DEL-12).
 
 **Unit tests** (`tests/PickAName.Tests/Sessions/`, `FakeTimeProvider`, and `ScriptedDrawRandom` unless
 the test says otherwise):
-- [ ] `DrawPoolTests.CALC_01_TheWorkedExample` (Ana, Ben, Cy; scripted picks give Ben, then Cy, then
+- [x] `DrawPoolTests.CALC_01_TheWorkedExample` (Ana, Ben, Cy; scripted picks give Ben, then Cy, then
       Ana as the only eligible; Dee enters; Dee; round 2 with four eligible) — CALC-01.
-- [ ] `DrawPoolTests.CALC_02_TheWorkedExample` (Ana and Ben won: true; Ben removed: true; Cy enters:
+- [x] `DrawPoolTests.CALC_02_TheWorkedExample` (Ana and Ben won: true; Ben removed: true; Cy enters:
       false; no entrants: false) — CALC-02.
-- [ ] `DrawPoolTests.EachIndexPicksADistinctEligibleEntrant` (indices 0 to n − 1 for n = 1, 3 and 500
+- [x] `DrawPoolTests.EachIndexPicksADistinctEligibleEntrant` (indices 0 to n − 1 for n = 1, 3 and 500
       map to n different entrants) — BR-03.
-- [ ] `DrawFairnessTests.AC_05_03_EachOfThreeIsPickedAboutAThird` (the real `CryptoDrawRandom`: 30,000
-      first draws of a round, each entrant between 9,500 and 10,500; Spec corrections) — AC-05-03, BR-03.
-- [ ] `CryptoDrawRandomTests.ValuesAreInRange` (n = 1 always gives 0; n = 7 over 10,000 calls gives only
+- [x] `DrawFairnessTests.AC_05_03_EachOfThreeIsPickedAboutAThird` (`DrawPool.Choose` with the real `CryptoDrawRandom`
+      (m6): 30,000 first draws of a round, each entrant between 9,500 and 10,500; Spec corrections) — AC-05-03, BR-03.
+- [x] `CryptoDrawRandomTests.ValuesAreInRange` (n = 1 always gives 0; n = 7 over 10,000 calls gives only
       0 to 6) — A9.
-- [ ] `DrawRandomGuardTests.NothingInSessionsUsesSystemRandom` and `TheGuardCatchesIt` (a scan floor and
-      a planted `new Random()` and `Random.Shared`, PR-TEST-12) — A9, BR-03.
-- [ ] `DrawServiceTests.AC_05_01_NoEntrantsMeansNoDraw` (`CanDraw` false; `Draw` → `NoEntrants`, no win,
+- [x] `DrawRandomGuardTests.NothingInSessionsUsesSystemRandom` and `TheGuardCatchesIt` (a scan floor and
+      a planted `new Random()` and `Random.Shared`, PR-TEST-12; `RandomNumberGenerator`, as in `SessionIds.cs`,
+      is not flagged, pre-build review m6) — A9, BR-03.
+- [x] `DrawServiceTests.AC_05_01_NoEntrantsMeansNoDraw` (`CanDraw` false; `Draw` → `NoEntrants`, no win,
       version unchanged, no AE; with one entrant `CanDraw` is true) — AC-05-01, BR-06.
-- [ ] `DrawServiceTests.AC_05_02_ADrawRecordsOneWinInRoundOne` (every Win field from hand: `PoolRound` 1,
+- [x] `DrawServiceTests.AC_05_02_ADrawRecordsOneWinInRoundOne` (every Win field from hand: `PoolRound` 1,
       draw 1, `Landed` false; `DrawState` Revealing; the host snapshot holds no winner name) — AC-05-02, PR-TEST-02.
-- [ ] `DrawServiceTests.AC_05_04_TheLastEligibleEntrantWins` — AC-05-04, BR-02.
-- [ ] `DrawServiceTests.AC_05_05_27_EveryoneWonThenANewRound` (the notice is true after each landing;
+- [x] `DrawServiceTests.AC_05_04_TheLastEligibleEntrantWins` — AC-05-04, BR-02.
+- [x] `DrawServiceTests.AC_05_05_27_EveryoneWonThenANewRound` (the notice is true after each landing;
       the next draw starts round 2 with `startedNewRound`; a single entrant drawn twice) — AC-05-05,
       AC-05-27, BR-04, BR-05.
-- [ ] `DrawServiceTests.AC_05_06_ANewEntrantClearsTheNoticeAndIsPickedNext` — AC-05-06.
-- [ ] `DrawServiceTests.AC_05_07_AKeptDisconnectedEntrantCanWinAndSeesItOnReturn` — AC-05-07, DEC-02.
-- [ ] `RevealTests.AC_05_08_TheRevealLandsAtThreeSeconds` (at 2.999 s: Revealing, no winner name in the
+- [x] `DrawServiceTests.AC_05_06_ANewEntrantClearsTheNoticeAndIsPickedNext` — AC-05-06.
+- [x] `DrawServiceTests.AC_05_07_AKeptDisconnectedEntrantCanWinAndSeesItOnReturn` — AC-05-07, DEC-02.
+- [x] `RevealTests.AC_05_08_TheRevealLandsAtThreeSeconds` (at 2.999 s: Revealing, no winner name in the
       snapshot; at 3.000 s: landed, `ShownWinnerName` set, Ready, host callback raised) — AC-05-08, BR-07.
-- [ ] `RevealTests.AC_05_09_ADrawDuringTheRevealChangesNothing` — AC-05-09, BR-06.
-- [ ] `DrawConcurrencyTests.AC_05_10_SimultaneousDrawsMakeOneWin` (two threads, 1,000 iterations: one
+- [x] `RevealTests.AC_05_09_ADrawDuringTheRevealChangesNothing` — AC-05-09, BR-06.
+- [x] `DrawConcurrencyTests.AC_05_10_SimultaneousDrawsMakeOneWin` (two threads, 1,000 iterations: one
       `Started`, one `RevealInProgress`, one Win) — AC-05-10.
-- [ ] `RevealTests.AC_05_12_ALateSubscriberGetsTheSameEndTime` (subscribed at 1.2 s: `RevealEndsAt` is
+- [x] `RevealTests.AC_05_12_ALateSubscriberGetsTheSameEndTime` (subscribed at 1.2 s: `RevealEndsAt` is
       1.8 s away; after the landing a new subscriber gets `ShownWinnerName`) — AC-05-12, DEC-12.
-- [ ] `RevealTests.AC_05_13_ANewDrawClearsTheShownWinner` — AC-05-13.
-- [ ] `RevealTests.AC_05_14_OnlyTheWinnersViewChangesAndOnlyAtTheLanding` (entrant subscribers: none
+- [x] `RevealTests.AC_05_13_ANewDrawClearsTheShownWinner` — AC-05-13.
+- [x] `RevealTests.AC_05_14_OnlyTheWinnersViewChangesAndOnlyAtTheLanding` (entrant subscribers: none
       called at the press; the winner's at the landing with `HasWon`; the others never) — AC-05-14,
       BR-09, DEC-09.
-- [ ] `RevealTests.AC_05_15_AWinnerKeepsTheWinThroughLaterDrawsAndRounds` (and through `OpenEntry`, as
+- [x] `RevealTests.AC_05_15_AWinnerKeepsTheWinThroughLaterDrawsAndRounds` (and through `OpenEntry`, as
       after a refresh) — AC-05-15.
-- [ ] `RevealTests.AC_05_16_EndingMidRevealNeverLands` (a host end and an expiry at 1.5 s, then
+- [x] `RevealTests.AC_05_16_EndingMidRevealNeverLands` (a host end and an expiry at 1.5 s, then
       `Advance(5 s)`: no landing, no `HasWon`, nothing raised after `Ended`; AE-02 and AE-03 report
       `winCount` 0) — AC-05-16, BR-10, A14.
-- [ ] `WinnerRemovalTests.AC_05_17_RemovingTheShownWinnerClearsTheOverlay` (no new Win; `CanDraw` true
+- [x] `WinnerRemovalTests.AC_05_17_RemovingTheShownWinnerClearsTheOverlay` (no new Win; `CanDraw` true
       with Ana left) — AC-05-17, BR-11.
-- [ ] `WinnerRemovalTests.AC_05_18_RemovingTheRevealingWinnerStopsTheReveal` (Ready, no Win for Sam;
+- [x] `WinnerRemovalTests.AC_05_18_RemovingTheRevealingWinnerStopsTheReveal` (Ready, no Win for Sam;
       the timer at 3 s does nothing) — AC-05-18.
-- [ ] `WinnerRemovalTests.AC_05_28_RemovingAnEarlierWinnerLeavesTheOverlay` (Ana won draw 1,
+- [x] `WinnerRemovalTests.AC_05_28_RemovingAnEarlierWinnerLeavesTheOverlay` (Ana won draw 1,
       Ben's overlay shows from draw 2; Ana is removed: Ben's overlay stays, Ana's win is gone) —
       AC-05-28, CAP-05-UC-03 2.alt.1, BR-11.
-- [ ] `WinnerRemovalTests.AC_05_19_AReEnteredWinnerHasNoWinsAndIsEligible` — AC-05-19, CAP-04-BR-07.
-- [ ] `WinnerRemovalTests.AC_05_20_RemovingTheLastNonWinnerShowsTheNotice` — AC-05-20.
-- [ ] `RevealTests.AC_05_21_AnEntrantJoiningMidRevealDoesNotChangeTheWinner` — AC-05-21, BR-08.
-- [ ] `DrawServiceTests.AC_05_22_OnlyTheHostCanDraw` (another credential, and none: `NotHost`, no Win) —
+- [x] `WinnerRemovalTests.AC_05_19_AReEnteredWinnerHasNoWinsAndIsEligible` — AC-05-19, CAP-04-BR-07.
+- [x] `WinnerRemovalTests.AC_05_20_RemovingTheLastNonWinnerShowsTheNotice` — AC-05-20.
+- [x] `RevealTests.AC_05_21_AnEntrantJoiningMidRevealDoesNotChangeTheWinner` — AC-05-21, BR-08.
+- [x] `DrawServiceTests.AC_05_22_OnlyTheHostCanDraw` (another credential, and none: `NotHost`, no Win) —
       AC-05-22, BR-01.
-- [ ] `SessionActivityTests.AC_05_24_WinnerDrawnIsRecordedOnceWithoutNames` (exact properties for the
+- [x] `SessionActivityTests.AC_05_24_WinnerDrawnIsRecordedOnceWithoutNames` (exact properties for the
       worked example's draws 3 and 5; refused draws record nothing) — AC-05-24, DEC-14.
-- [ ] `RevealTests.AC_05_25_TheRevealFollowsConfiguration` (6 s) and `RaffleSessionOptionsTests` (0, 1,
+- [x] `RevealTests.AC_05_25_TheRevealFollowsConfiguration` (6 s) and `RaffleSessionOptionsTests` (0, 1,
       10, 11 seconds) — AC-05-25, CFG-01.
-- [ ] `LockoutTests.AC_05_29_ShowWinnerStaysDisabledForTwoSecondsAfterALanding` (landing at 3 s:
+- [x] `LockoutTests.AC_05_29_ShowWinnerStaysDisabledForTwoSecondsAfterALanding` (landing at 3 s:
       `CanDraw` false and `Draw` → `Locked` with no Win at 4.999 s; at 5 s the unlock raises a new
       version with `CanDraw` true; CFG-02 = 0 unlocks at the landing; 10 s accepted, 11 s refused at
       startup) — AC-05-29, BR-13, CFG-02.
-- [ ] `DrawConcurrencyTests.LandingRacingRemovalIsConsistent` (at 3.000 s the landing and Sam's removal
+- [x] `DrawConcurrencyTests.LandingRacingRemovalIsConsistent` (at 3.000 s the landing and Sam's removal
       race: either landed and then cleared, or stopped; never a shown winner who isn't an entrant) —
       A10, A13.
+
+- [x] `DrawServiceTests.ADrawOnAnEndedSessionIsRefused` (ended, unknown and malformed ids → `Ended`) —
+      CAP-05-BR-10 (pre-build review m3).
+- [x] `DrawServiceTests.AddCoreServicesResolvesTheCryptoDrawRandom` — A9 (m3).
+- [x] `LockoutTests.AC_05_29_ALockoutOfZeroUnlocksAtTheLanding` — AC-05-29, CFG-02.
+- [x] `LockoutTests.TheUnlockTimerDecidesEvenWhenItFiresEarly` (the callback called directly at 3.5 s
+      unlocks; a stale or repeated ticket does nothing) — BR-13 (M1).
+- [x] `LockoutTests.EndingDuringTheLockoutDisposesTheUnlockTimer` (nothing raised after the end) — BR-10 (m3).
+- [x] `LockoutTests.RemovingTheShownWinnerDuringTheLockoutCancelsIt` — BR-11, BR-13 (m4).
+- [x] `RevealTests.TheLandingTrustsTheDrawNumberNotTheClock` (an early landing lands; a stale ticket does nothing) — A10.
+- [x] `DrawPoolTests`: `CALC_01_ASingleEntrantWinsEveryDraw`, `CALC_01_NoEntrantsMeansNoDraw`,
+      `CALC_01_AnEarlierRoundsWinDoesNotCount`, `IndicesSkipEntrantsWhoWonThisRound` — CALC-01, BR-02.
+- [x] `EntrantPresenceTests.AnEndedOrResetSessionLeavesNoEntrantStateBehind` and
+      `SessionTestEndpointsTests.ResetDisposesRemovalTimers` extended to the landing and unlock timers (m2).
+- [x] `DrawTestEndpointsTests` (the shape through Ready, Revealing, Locked and Ready on a fake clock; 404s;
+      Development only) — A17 (m5).
 
 **Integration tests:**
 - [ ] None: there is no SQL Server.
@@ -913,7 +952,7 @@ Needs: Phases 2 and 3.
 
 **End-to-end tests** (`tests/PickAName.E2ETests/Tests/DrawWinnersTests.cs`; `HostScreenPage` gains
 `ShowWinnerAsync`, `ExpectRevealingAsync`, `ExpectWinnerAsync(name)` and `ExpectNoWinnerAsync`; phones
-as in Phase 2; the winner is read from the overlay or `GET /api/test/sessions/{id}`, never assumed; a test that draws
+as in Phase 2; the winner is read from the overlay or `GET /api/test/sessions/{id}/draw` (Phase 3's shape), never assumed; a test that draws
 again waits for **Show Winner** to re-enable after the 2-second lockout):
 - [ ] `AC_05_01_ShowWinnerIsDisabledUntilSomeoneEnters` — AC-05-01.
 - [ ] `AC_05_08_TheRevealCyclesThenLands` (while `data-draw-state` is Revealing: no overlay,
@@ -1089,11 +1128,32 @@ No spec change. Plan only:
 - m4: the globalization guard also rejects `-alpine` and plain `-chiseled` base image tags (`-extra` allowed).
 - m5: a repeat `TryEnter` or attach from the same circuit replaces that circuit's subscription (A5).
 
+### Pre-build review Phase 3 (2026-12-22)
+
+No spec change. Plan only:
+- M1: the unlock timer's callback is authoritative: under the lock, if the draw number still matches,
+  it clears the lockout state and bumps the version; `CanDraw` and `Draw` → `Locked` read only that
+  state, never the clock; `LockedUntil` is for the test endpoint only; a test calls the callback early.
+  Same pattern as the landing timer (A10).
+- m1: `file:line` citations updated to `93e9611` (A1, A10, A14, Code map); A13 is applied per entrant in
+  `RemoveLocked(session, IReadOnlyList<Entrant>)`, the landed-only change is in `HasWonLocked`.
+- m2: `ResetAll` disposes the landing and unlock timers too; the reset and end tests cover them.
+- m3: tests for a draw on an ended session, ending during the lockout and `AddCoreServices` resolving
+  `CryptoDrawRandom`; the constructor change, `ScriptedDrawRandom` and `SessionFixture`'s new parameters
+  are checklist items.
+- m4: `Draw` treats a null or empty credential as `NotHost` before hashing; `Locked` is in its outcome
+  list; removing the shown winner during the lockout cancels the lockout; durations convert through
+  `TimeProvider.TimestampFrequency`.
+- m5: a new Development-only `GET /api/test/sessions/{id}/draw` (`DrawTestEndpoints.cs`, one mapping line),
+  shape in Phase 3's checklist, with `revealingEntrantId` added for Phase 4's AC_05_18.
+- m6: the fairness test runs `DrawPool.Choose` with the real `CryptoDrawRandom`; the `System.Random` guard
+  doesn't flag `RandomNumberGenerator` (`SessionIds.cs`).
+
 ## Code map
 
 | Area | Files |
 |---|---|
-| Session engine (CAP-03 Phase 2 on `main`; this plan's Phases 1 and 3) | `src/PickAName.Core/Sessions/`: `RaffleSessionService.cs` (`TryAddEntrant` `:367`, `SetEntrantConnected` `:404`, `Subscribe` `:442`, `SubscribeEnded` `:452`, `EndLocked` `:535`), `RaffleSession.cs` (`:19-131`), `SnapshotSequencer.cs:9`, `SessionResults.cs`, `.Entry.cs`, `.Draw.cs`, `EntrantName.cs`, `DeviceEntryKey.cs`, `DrawPool.cs`, `IDrawRandom.cs`, `CryptoDrawRandom.cs`, `EntryState.cs`, `CaseFoldFull.cs`, `DrawView.cs`, `RemovalDelayText.cs`, `RaffleSessionOptions.cs`, `SessionActivity.cs` |
+| Session engine (CAP-03 Phase 2 on `main`; this plan's Phases 1 and 3) | `src/PickAName.Core/Sessions/`: `RaffleSessionService.cs` (`Subscribe` `:372`, `SubscribeEnded` `:382`, `ResetAll` `:455`, `EndLocked` `:489` at `93e9611`), `.Entry.cs` (`RemoveLocked` `:465`, `HasWonLocked` `:543`), `RaffleSession.cs` (`:19-175`), `SnapshotSequencer.cs:9`, `SessionResults.cs`, `.Entry.cs`, `.Draw.cs`, `EntrantName.cs`, `DeviceEntryKey.cs`, `DrawPool.cs`, `IDrawRandom.cs`, `CryptoDrawRandom.cs`, `EntryState.cs`, `CaseFoldFull.cs`, `DrawView.cs`, `RemovalDelayText.cs`, `RaffleSessionOptions.cs`, `SessionActivity.cs` |
 | Core registration | `src/PickAName.Core/CoreServiceCollectionExtensions.cs:13` (`TimeProvider.System` at `:15`, the session services at `:30-35`) |
 | Activity events | `src/PickAName.Core/Telemetry/ActivityRecorder.cs:28` (`IActivityRecorder`), `Sessions/SessionActivity.cs:10`, `Telemetry/UserActivity.cs:55`; tests `tests/PickAName.Tests/TestHelpers/FakeActivityRecorder.cs` |
 | Browser credential and presence (CAP-03 Phase 3; Phase 2) | `src/PickAName.UI/Security/HostBrowserMiddleware.cs`, `HostBrowser.cs`, `HostPresenceCircuitHandler.cs`, `EntrantPresenceCircuitHandler.cs` |

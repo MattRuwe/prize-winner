@@ -62,13 +62,62 @@ internal sealed class RaffleSession
     /// <summary>The last entrant sequence handed out: join order (plan A4).</summary>
     public long LastEntrantSequence { get; set; }
 
+    /// <summary>
+    /// Every win of a current entrant, landed or still revealing (data entity Win, CAP-05). A removed
+    /// entrant's wins go with them (CAP-05-BR-11); the rest go with the session (CAP-03-BR-06).
+    /// </summary>
     public List<Win> Wins { get; } = [];
 
     /// <summary>
-    /// The draw pool's round (CAP-05 keeps the old site's "no repeat until everyone has won"): a win
-    /// in an earlier round doesn't keep anyone out of this one. Always 1 until CAP-05.
+    /// The draw pool's round, the spec's currentRound (CAP-05-CALC-01 step 3, plan A9): a win in an
+    /// earlier round doesn't keep anyone out of this one. Starts at 1.
     /// </summary>
     public int PoolRound { get; set; } = 1;
+
+    /// <summary>The last draw number handed out (data entity Win.drawNumber); 0 before the first draw.</summary>
+    public int DrawCount { get; set; }
+
+    /// <summary>CAP-05 RaffleSession.drawState: Revealing from the press until the landing (plan A10).</summary>
+    public DrawState DrawState { get; set; } = DrawState.Ready;
+
+    /// <summary>
+    /// While Revealing: when the reveal lands, as a <see cref="TimeProvider.GetTimestamp"/> value
+    /// (CAP-05-BR-07, PR-DATA-07). Null while Ready.
+    /// </summary>
+    public long? RevealEndsAt { get; set; }
+
+    /// <summary>
+    /// CAP-05 RaffleSession.shownWin: the landed win the overlay shows; null before the first landing,
+    /// from the next press, and after its entrant is removed (CAP-05-UC-03 step 2).
+    /// </summary>
+    public string? ShownWinId { get; set; }
+
+    /// <summary>The one-shot landing timer while Revealing (plan A10).</summary>
+    public ITimer? LandingTimer { get; set; }
+
+    /// <summary>
+    /// The draw whose landing started the post-landing lockout now in force (CAP-05-BR-13); null when
+    /// none is. Set at the landing, cleared only by the unlock timer's callback, a removal of the shown
+    /// winner or the session's end, so <c>CanDraw</c> never reads the clock (pre-build review Phase 3, M1).
+    /// </summary>
+    public int? LockoutDrawNumber { get; set; }
+
+    /// <summary>
+    /// CAP-05 RaffleSession.showWinnerLockedUntil as a timestamp, for the Development test endpoint
+    /// only: nothing decides by it (pre-build review Phase 3, M1).
+    /// </summary>
+    public long? LockedUntil { get; set; }
+
+    /// <summary>The one-shot unlock timer while the lockout is in force (plan A10).</summary>
+    public ITimer? UnlockTimer { get; set; }
+
+    /// <summary>
+    /// CAP-05-BR-06: at least one current entrant, Ready, and the post-landing lockout over (BR-13).
+    /// </summary>
+    public bool CanDraw => Entrants.Count > 0 && DrawState == DrawState.Ready && LockoutDrawNumber is null;
+
+    /// <summary>CAP-03-AE-02, AE-03 and the snapshot's winCount: wins whose reveal landed (plan A14).</summary>
+    public int LandedWinCount => Wins.Count(w => w.Landed);
 
     /// <summary>Raised by every change a viewer can see, so tabs can drop stale snapshots (plan A7).</summary>
     public long Version { get; set; } = 1;
@@ -85,8 +134,23 @@ internal sealed class RaffleSession
         JoinLink,
         Version,
         Entrants.Select(e => new EntrantSnapshot(e.EntrantId, e.Name, e.IsConnected)).ToArray(),
-        Wins.Count,
-        Reveal: null);
+        LandedWinCount,
+        DrawViewLocked());
+
+    /// <summary>
+    /// Plan A10: what the host tabs show of the draw. The winner's name is in it only once landed
+    /// (CAP-05-BR-07).
+    /// </summary>
+    private DrawView DrawViewLocked()
+    {
+        var shown = ShownWinId is null ? null : Wins.Find(w => w.WinId == ShownWinId);
+        var shownName = shown is null ? null : Entrants.Find(e => e.EntrantId == shown.EntrantId)?.Name;
+
+        // CAP-05-BR-05: the notice shows only while no reveal is playing.
+        var everyoneHasWon = DrawState == DrawState.Ready
+            && DrawPool.EveryoneHasWon(Entrants.Select(e => e.EntrantId).ToArray(), Wins.Select(w => w.ToPoolWin()), PoolRound);
+        return new DrawView(DrawState, DrawCount, RevealEndsAt, shownName, CanDraw, everyoneHasWon);
+    }
 }
 
 /// <summary>
@@ -137,8 +201,33 @@ internal sealed class Entrant
 /// <summary>An entrant's phone: its own changes and the end only (plan A7).</summary>
 internal sealed record EntrySubscriber(Action<EntryState> OnChanged, Action<SessionEnded> OnEnded);
 
-/// <summary>A win (CAP-05), tagged with the pool round it was drawn in.</summary>
-internal sealed record Win(string EntrantId, DateTimeOffset WonAt, int PoolRound);
+/// <summary>
+/// A win (data entity Win, CAP-05; plan A10). Read and changed only under the store's lock. Times are
+/// <see cref="TimeProvider.GetTimestamp"/> values, never wall-clock times (PR-DATA-07).
+/// </summary>
+internal sealed class Win
+{
+    /// <summary>A GUID, never shown.</summary>
+    public required string WinId { get; init; }
+
+    public required string EntrantId { get; init; }
+
+    /// <summary>The spec's roundNumber: the session's pool round when drawn.</summary>
+    public required int PoolRound { get; init; }
+
+    public required int DrawNumber { get; init; }
+
+    /// <summary>The press (Win.drawnAt), as a timestamp.</summary>
+    public required long DrawnAt { get; init; }
+
+    /// <summary>True once the reveal landed (CAP-05-BR-07, BR-09).</summary>
+    public bool Landed { get; set; }
+
+    /// <summary>The landing, as a timestamp; null until then.</summary>
+    public long? LandedAt { get; set; }
+
+    public PoolWin ToPoolWin() => new(EntrantId, PoolRound);
+}
 
 /// <summary>Someone watching a session. <c>OnChanged</c> is null for an ended-only subscription (plan A7, m10).</summary>
 internal sealed record SessionSubscriber(Action<RaffleSessionSnapshot>? OnChanged, Action<SessionEnded> OnEnded);
@@ -155,7 +244,7 @@ public sealed record RaffleSessionSnapshot(
     long Version,
     IReadOnlyList<EntrantSnapshot> Entrants,
     int WinCount,
-    WinnerReveal? Reveal)
+    DrawView Draw)
 {
     public int EntrantCount => Entrants.Count;
 
@@ -165,11 +254,6 @@ public sealed record RaffleSessionSnapshot(
 /// <summary>An entrant as a viewer sees it: never the device credential.</summary>
 public sealed record EntrantSnapshot(string EntrantId, string Name, bool IsConnected);
 
-/// <summary>
-/// Room for CAP-05's winner reveal (who, and when the reveal started), so every host tab can show the
-/// same reveal. Always null until CAP-05 (pre-build review m11).
-/// </summary>
-public sealed record WinnerReveal(string EntrantId, string Name, DateTimeOffset StartedAt);
 
 /// <summary>A session ended. <see cref="Version"/> is its final version (plan A7).</summary>
 public sealed record SessionEnded(string SessionId, EndReason Reason, long Version);

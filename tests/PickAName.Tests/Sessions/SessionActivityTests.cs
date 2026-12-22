@@ -154,4 +154,76 @@ public class SessionActivityTests
             }
         }
     }
+
+    // AC-05-24, CAP-05-AE-01, CAP-05-DEC-14, PR-SEC-12: CAP-05-CALC-01's worked example, one event per
+    // draw at the press, exact properties; refused draws record nothing.
+    [TestMethod]
+    public void AC_05_24_WinnerDrawnIsRecordedOnceWithoutNames()
+    {
+        var f = new SessionFixture();
+        var s = f.Create();
+        var id = s.SessionId;
+
+        // Refused: no entrants, another browser, no credential, an ended session.
+        f.Service.Draw(id, SessionFixture.BrowserA);
+        f.Enter(id, "Ana Lopez");
+        f.Enter(id, "Ben Okafor");
+        f.Enter(id, "Cy Park");
+        f.Service.Draw(id, SessionFixture.BrowserB);
+        f.Service.Draw(id, null);
+
+        // Draws 1 to 3: Ben, Cy, Ana. Refused in between: during a reveal, during the lockout.
+        f.Picks.Next(1, 1, 0, 0, 2);
+        f.Draw(id);
+        f.Service.Draw(id, SessionFixture.BrowserA);
+        f.Time.Advance(TimeSpan.FromSeconds(3));
+        f.Service.Draw(id, SessionFixture.BrowserA);
+        f.Time.Advance(TimeSpan.FromSeconds(2));
+        f.Draw(id);
+        f.LandAndUnlock();
+        f.Draw(id);
+        f.LandAndUnlock();
+
+        // Dee enters; draw 4 is Dee; draw 5 starts round 2 over all four.
+        f.Enter(id, "Dee Ng");
+        f.Draw(id);
+        f.LandAndUnlock();
+        f.Draw(id);
+
+        var expected = new[]
+        {
+            new Dictionary<string, object?> { ["sessionId"] = id, ["roundNumber"] = 1, ["drawNumber"] = 1, ["eligibleCount"] = 3, ["entrantCount"] = 3, ["startedNewRound"] = false },
+            new Dictionary<string, object?> { ["sessionId"] = id, ["roundNumber"] = 1, ["drawNumber"] = 2, ["eligibleCount"] = 2, ["entrantCount"] = 3, ["startedNewRound"] = false },
+            new Dictionary<string, object?> { ["sessionId"] = id, ["roundNumber"] = 1, ["drawNumber"] = 3, ["eligibleCount"] = 1, ["entrantCount"] = 3, ["startedNewRound"] = false },
+            new Dictionary<string, object?> { ["sessionId"] = id, ["roundNumber"] = 1, ["drawNumber"] = 4, ["eligibleCount"] = 1, ["entrantCount"] = 4, ["startedNewRound"] = false },
+            new Dictionary<string, object?> { ["sessionId"] = id, ["roundNumber"] = 2, ["drawNumber"] = 5, ["eligibleCount"] = 4, ["entrantCount"] = 4, ["startedNewRound"] = true },
+        };
+        var events = f.Activity.Named("WinnerDrawn");
+        Assert.HasCount(5, events);
+        for (var i = 0; i < expected.Length; i++)
+        {
+            Assert.AreEqual("Create", events[i].ActionCategory, $"event {i}");
+            Assert.AreEqual(ActivityOutcome.Success, events[i].Outcome, $"event {i}");
+            CollectionAssert.AreEquivalent(expected[i].ToList(), events[i].Properties.ToList(), $"event {i}");
+        }
+
+        // Ended: refused, nothing recorded.
+        f.Service.End(id, SessionFixture.BrowserA);
+        f.Service.Draw(id, SessionFixture.BrowserA);
+        Assert.HasCount(5, f.Activity.Named("WinnerDrawn"));
+
+        // No entrant or session name, credential or its hash in any value.
+        var forbidden = new[]
+        {
+            "Ana Lopez", "Ben Okafor", "Cy Park", "Dee Ng", "Holiday Party 2026",
+            SessionFixture.BrowserA, Core.Sessions.HostCredential.Hash(SessionFixture.BrowserA),
+        };
+        foreach (var value in f.Activity.Events.SelectMany(e => e.Properties.Values).Select(v => v?.ToString() ?? ""))
+        {
+            foreach (var bad in forbidden)
+            {
+                Assert.DoesNotContain(bad, value);
+            }
+        }
+    }
 }

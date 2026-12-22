@@ -13,6 +13,7 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
     public const string EndedAction = "RaffleSessionEnded";
     public const string ExpiredAction = "RaffleSessionExpired";
     public const string EntrantJoinedAction = "EntrantJoined";
+    public const string WinnerDrawnAction = "WinnerDrawn";
 
     /// <summary>CAP-03-AE-01 (Create).</summary>
     public void Created(RaffleSessionSnapshot session, bool replacedPreviousSession) =>
@@ -44,6 +45,22 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
             new("sessionId", sessionId),
             new("entrantCount", entrantCount),
             new("reentry", reentry),
+        ]);
+
+    /// <summary>
+    /// CAP-05-AE-01 (Create): a successful draw only, at the press (CAP-05-DEC-14). roundNumber keeps the
+    /// spec's name for the pool round (plan A9). No entrant name.
+    /// </summary>
+    public void WinnerDrawn(string sessionId, int roundNumber, int drawNumber, int eligibleCount, int entrantCount,
+        bool startedNewRound) =>
+        recorder.Record(WinnerDrawnAction, "Create", ActivityOutcome.Success,
+        [
+            new("sessionId", sessionId),
+            new("roundNumber", roundNumber),
+            new("drawNumber", drawNumber),
+            new("eligibleCount", eligibleCount),
+            new("entrantCount", entrantCount),
+            new("startedNewRound", startedNewRound),
         ]);
 
     /// <summary>CAP-03-AE-03 (SessionLifecycle).</summary>

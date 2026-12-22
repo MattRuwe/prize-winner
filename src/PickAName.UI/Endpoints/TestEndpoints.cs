@@ -69,6 +69,7 @@ public static class TestEndpoints
 
         // CAP-04 (plan A17): the entrants endpoints, in their own file.
         app.MapEntryTestEndpoints(group);
+        app.MapDrawTestEndpoints(group);
 
         return app;
     }

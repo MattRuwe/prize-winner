@@ -10,7 +10,8 @@ namespace PickAName.Tests.TestHelpers;
 /// A session service over a fresh store, a fake clock at a fixed instant and a fake activity recorder.
 /// Defaults are the spec's: CAP-03-CFG-01 30 minutes, CFG-02 500 entrants, CFG-03 60 characters;
 /// CAP-04-CFG-01 and CFG-02 default to the options' own defaults (2 minutes, 30 characters;
-/// pre-build review m2).
+/// pre-build review m2), and so do CAP-05-CFG-01 and CFG-02 (3 seconds, 2 seconds). Draws pick from
+/// <see cref="Picks"/>, a scripted source, unless a test passes its own (CAP-05 plan A9).
 /// </summary>
 public sealed class SessionFixture
 {
@@ -21,9 +22,12 @@ public sealed class SessionFixture
     public const string BaseUrl = "https://www.picka.name";
 
     public SessionFixture(int absenceMinutes = 30, int maxEntrants = 500, int maxNameLength = 60,
-        DateTimeOffset? start = null, int? removalDelaySeconds = null, int? maxEntrantNameLength = null)
+        DateTimeOffset? start = null, int? removalDelaySeconds = null, int? maxEntrantNameLength = null,
+        int? revealSeconds = null, int? lockoutSeconds = null, IDrawRandom? random = null)
     {
         var defaults = new RaffleSessionOptions();
+        RevealSeconds = revealSeconds ?? defaults.RevealDurationSeconds;
+        LockoutSeconds = lockoutSeconds ?? defaults.PostLandingLockoutSeconds;
         Time = new FakeTimeProvider(start ?? new DateTimeOffset(2026, 12, 21, 18, 0, 0, TimeSpan.Zero));
         Service = new RaffleSessionService(
             Store,
@@ -34,10 +38,13 @@ public sealed class SessionFixture
                 MaxNameLength = maxNameLength,
                 EntrantRemovalDelaySeconds = removalDelaySeconds ?? defaults.EntrantRemovalDelaySeconds,
                 MaxEntrantNameLength = maxEntrantNameLength ?? defaults.MaxEntrantNameLength,
+                RevealDurationSeconds = revealSeconds ?? defaults.RevealDurationSeconds,
+                PostLandingLockoutSeconds = lockoutSeconds ?? defaults.PostLandingLockoutSeconds,
             }),
             Options.Create(new AppOptions { BaseUrl = BaseUrl }),
             Time,
             Activity,
+            random ?? Picks,
             NullLogger<RaffleSessionService>.Instance);
     }
 
@@ -48,6 +55,34 @@ public sealed class SessionFixture
     public FakeActivityRecorder Activity { get; } = new();
 
     public RaffleSessionService Service { get; }
+
+    /// <summary>The scripted draw source the service uses unless the test passed its own.</summary>
+    public ScriptedDrawRandom Picks { get; } = new();
+
+    /// <summary>A draw by the host browser (BrowserA unless given) that must start; returns its draw number.</summary>
+    public int Draw(string sessionId, string credential = BrowserA)
+    {
+        var result = Service.Draw(sessionId, credential);
+        Assert.AreEqual(DrawOutcome.Started, result.Outcome, "Fixture draw failed");
+        return result.DrawNumber!.Value;
+    }
+
+    /// <summary>
+    /// Lets the reveal land (CAP-05-CFG-01) and then the post-landing lockout pass (CFG-02), in two
+    /// steps: one <c>FakeTimeProvider.Advance</c> doesn't fire a timer that a callback created during it.
+    /// </summary>
+    public void LandAndUnlock()
+    {
+        Time.Advance(TimeSpan.FromSeconds(RevealSeconds));
+        Time.Advance(TimeSpan.FromSeconds(LockoutSeconds));
+    }
+
+    public int RevealSeconds { get; }
+
+    public int LockoutSeconds { get; }
+
+    /// <summary>The host tabs' view of the draw, from a fresh read.</summary>
+    public DrawView DrawView(string sessionId) => Service.Find(sessionId)!.Draw;
 
     /// <summary>Creates a session that must succeed and returns it.</summary>
     public RaffleSessionSnapshot Create(string credential = BrowserA, string? name = "Holiday Party 2026",

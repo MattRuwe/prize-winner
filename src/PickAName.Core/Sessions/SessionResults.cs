@@ -162,6 +162,43 @@ public sealed record AttachEntryResult(
     string? RemovedPreviousName,
     string? RemovedMessage);
 
+/// <summary>How a draw request ended (CAP-05-UC-01, plan A9). Every refusal changes nothing.</summary>
+public enum DrawOutcome
+{
+    /// <summary>A win is recorded and the reveal started (CAP-05-UC-01 steps 2 to 4).</summary>
+    Started,
+    /// <summary>Not the session's host browser, or no credential (CAP-05-BR-01).</summary>
+    NotHost,
+    /// <summary>CAP-05-BR-06, UC-01 1.exc.1 and 2.exc.1.</summary>
+    NoEntrants,
+    /// <summary>CAP-05-BR-06, UC-01 1.exc.2.</summary>
+    RevealInProgress,
+    /// <summary>The post-landing lockout is in force (CAP-05-BR-13).</summary>
+    Locked,
+    /// <summary>Unknown, malformed or ended (CAP-05-BR-10).</summary>
+    Ended,
+}
+
+/// <summary>What <see cref="RaffleSessionService.Draw"/> did (PR-ARCH-05). The winner isn't in it (CAP-05-BR-07).</summary>
+public sealed record DrawResult(DrawOutcome Outcome, int? DrawNumber)
+{
+    public bool Success => Outcome == DrawOutcome.Started;
+}
+
+/// <summary>
+/// A session's draw as the Development test endpoint reports it (pre-build review Phase 3, m5). State
+/// is "Ready", "Revealing" or "Locked" (Ready inside the post-landing lockout).
+/// </summary>
+public sealed record DrawTestState(
+    int DrawNumber,
+    string State,
+    bool CanDraw,
+    int PoolRound,
+    string? LandedWinnerEntrantId,
+    string? RevealingEntrantId,
+    long? MsSinceLanding,
+    long? LockoutRemainingMs);
+
 /// <summary>What a page shows for a join link (CAP-03-BR-03, BR-07, BR-12; plan A6).</summary>
 public enum ViewerRole
 {

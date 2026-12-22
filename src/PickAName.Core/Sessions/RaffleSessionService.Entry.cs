@@ -459,8 +459,8 @@ public sealed partial class RaffleSessionService
     /// <summary>
     /// CAP-04-UC-03 step 1: the name and the place are freed with the entrant, the device is
     /// remembered as removed (CAP-04-BR-07, plan A8), its circuits and timer go, and the host tabs and
-    /// that entrant's own subscribers are told after the lock (CAP-04-BR-11, plan A7). CAP-05 Phase 3
-    /// adds the wins.
+    /// that entrant's own subscribers are told after the lock (CAP-04-BR-11, plan A7). Their wins go in
+    /// the same step (CAP-05-BR-11, plan A13).
     /// </summary>
     private Removal RemoveLocked(RaffleSession session, IReadOnlyList<Entrant> entrants)
     {
@@ -480,6 +480,7 @@ public sealed partial class RaffleSessionService
             entrant.RemovalTimer?.Dispose();
             entrant.RemovalTimer = null;
             entrant.DisconnectGeneration++;
+            RemoveWinsLocked(session, entrant);
             captured.Add((entrant, entrant.Subscribers.Values.ToArray()));
             entrant.Subscribers.Clear();
         }
@@ -539,9 +540,12 @@ public sealed partial class RaffleSessionService
     private static EntryState StateLocked(RaffleSession session, Entrant entrant) =>
         new(session.Version, session.Name, entrant.Name, HasWonLocked(session, entrant), Removed: false);
 
-    /// <summary>CAP-05-BR-09. CAP-05 Phase 3 counts landed wins only (plan A12); there are none before it.</summary>
+    /// <summary>
+    /// CAP-05-BR-09, plan A12: a landed win in this session, in any round. A win still revealing doesn't
+    /// count, so no phone learns of it before the landing (CAP-05-DEC-09).
+    /// </summary>
     private static bool HasWonLocked(RaffleSession session, Entrant entrant) =>
-        session.Wins.Exists(w => w.EntrantId == entrant.EntrantId);
+        session.Wins.Exists(w => w.Landed && w.EntrantId == entrant.EntrantId);
 
     private static List<Change> ChangesLocked(List<RaffleSession> dirty) =>
         dirty.Distinct().Select(ChangedLocked).ToList();

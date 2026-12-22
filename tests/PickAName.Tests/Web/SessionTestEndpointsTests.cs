@@ -203,7 +203,8 @@ public class SessionTestEndpointsTests
         Assert.AreEqual(HttpStatusCode.NotFound, (await client.PostAsync("/api/test/sessions/k7Qm2xVt9LpR/remove-disconnected", null)).StatusCode);
     }
 
-    // Plan A17: reset-sessions ends nothing and raises nothing, so it disposes the removal timers itself.
+    // Plan A17: reset-sessions ends nothing and raises nothing, so it disposes the removal timers itself,
+    // and CAP-05's landing and unlock timers (pre-build review Phase 3, m2).
     [TestMethod]
     public async Task ResetDisposesRemovalTimers()
     {
@@ -222,12 +223,30 @@ public class SessionTestEndpointsTests
             entrant = e;
         }
 
+        // A reveal in one session (its landing timer), a landed draw in another (its unlock timer).
+        Assert.AreEqual(DrawOutcome.Started, sessions.Draw(s.SessionId, SessionFixture.BrowserA).Outcome);
+        var locked = sessions.Create(SessionFixture.BrowserB, null).Session!;
+        sessions.TryEnter(locked.SessionId, SessionFixture.NewCredential(), "Ana", "ana-tab", _ => { }, _ => { });
+        Assert.AreEqual(DrawOutcome.Started, sessions.Draw(locked.SessionId, SessionFixture.BrowserB).Outcome);
+        Assert.IsTrue(sessions.LandIfStillRevealing(new RaffleSessionService.DrawTicket(locked.SessionId, 1)));
+        object revealing;
+        object landed;
+        lock (store.Gate)
+        {
+            revealing = store.Find(s.SessionId)!;
+            landed = store.Find(locked.SessionId)!;
+            Assert.IsNotNull(((RaffleSession)revealing).LandingTimer, "fixture: a landing timer is running");
+            Assert.IsNotNull(((RaffleSession)landed).UnlockTimer, "fixture: an unlock timer is running");
+        }
+
         Assert.IsTrue((await client.PostAsync("/api/test/reset-sessions", null)).IsSuccessStatusCode);
 
         lock (store.Gate)
         {
             Assert.IsNull(((Entrant)entrant).RemovalTimer);
             Assert.AreEqual(0, store.EntrantCircuitIndexCount);
+            Assert.IsNull(((RaffleSession)revealing).LandingTimer);
+            Assert.IsNull(((RaffleSession)landed).UnlockTimer);
         }
     }
 

@@ -22,6 +22,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
     private readonly string _baseUrl;
     private readonly TimeProvider _time;
     private readonly SessionActivity _activity;
+    private readonly IDrawRandom _random;
     private readonly ILogger<RaffleSessionService> _logger;
 
     public RaffleSessionService(
@@ -30,6 +31,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         IOptions<AppOptions> appOptions,
         TimeProvider time,
         IActivityRecorder activity,
+        IDrawRandom random,
         ILogger<RaffleSessionService> logger)
     {
         _store = store;
@@ -37,6 +39,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         _baseUrl = appOptions.Value.BaseUrl;
         _time = time;
         _activity = new SessionActivity(activity);
+        _random = random;
         _logger = logger;
     }
 
@@ -456,9 +459,11 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
     {
         lock (_store.Gate)
         {
-            // CAP-04 plan A17: no session ends, so the removal timers are disposed here.
+            // CAP-04 plan A17: no session ends, so the removal timers, and CAP-05's landing and unlock
+            // timers, are disposed here (pre-build review Phase 3, m2).
             foreach (var session in _store.All)
             {
+                DiscardDrawLocked(session);
                 DiscardEntrantsLocked(session);
             }
 
@@ -499,9 +504,14 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
             subscribers,
             entrySubscribers,
             session.Entrants.Count,
-            session.Wins.Count);
+            // CAP-03-AE-02, AE-03: landed wins only; a reveal cut off by the end never landed (CAP-05-BR-10).
+            session.LandedWinCount);
         session.Subscribers.Clear();
         session.HostCircuits.Clear();
+
+        // CAP-05-BR-10: the end wins. The landing and unlock timers go in this locked step, so a reveal
+        // in progress never lands.
+        DiscardDrawLocked(session);
         DiscardEntrantsLocked(session);
         return ended;
     }

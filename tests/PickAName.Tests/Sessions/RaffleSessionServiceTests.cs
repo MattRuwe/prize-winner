@@ -41,7 +41,8 @@ public class RaffleSessionServiceTests
         Assert.AreEqual(0, created.EntrantCount);
         Assert.AreEqual(0, created.WinCount);
         Assert.AreEqual(1L, created.Version);
-        Assert.IsNull(created.Reveal);
+        // CAP-05 RaffleSession: Ready, no draw yet, no winner shown; no entrants, so no draw (BR-06).
+        Assert.AreEqual(new DrawView(DrawState.Ready, 0, null, null, false, false), created.Draw);
 
         // A fresh read through the service, by id and by host.
         var read = f.Service.Find(created.SessionId)!;

@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PickAName.Core.Sessions;
 
 /// <summary>
-/// CAP-03-CFG-01 to CFG-03 and CAP-04-CFG-01 and CFG-02, from the <c>RaffleSessions</c> section. A value outside its range stops
+/// CAP-03-CFG-01 to CFG-03, CAP-04-CFG-01 and CFG-02, and CAP-05-CFG-01 and CFG-02, from the <c>RaffleSessions</c> section. A value outside its range stops
 /// startup (ValidateOnStart) instead of misbehaving (CAP-03 plan A15).
 /// </summary>
 public sealed class RaffleSessionOptions
@@ -32,4 +32,15 @@ public sealed class RaffleSessionOptions
     /// <summary>CAP-04-CFG-02: the longest entrant name, in user-perceived characters after preparing (CAP-04-BR-01).</summary>
     [Range(10, 60)]
     public int MaxEntrantNameLength { get; set; } = 30;
+
+    /// <summary>CAP-05-CFG-01: how long the names cycle before the winner lands (CAP-05-BR-07).</summary>
+    [Range(1, 10)]
+    public int RevealDurationSeconds { get; set; } = 3;
+
+    /// <summary>
+    /// CAP-05-CFG-02: how long Show Winner stays disabled after a winner lands (CAP-05-BR-13); 0 means no
+    /// lockout. The default is pending the stakeholder's confirmation (CAP-05-DEC-16).
+    /// </summary>
+    [Range(0, 10)]
+    public int PostLandingLockoutSeconds { get; set; } = 2;
 }
