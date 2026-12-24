@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — all but joining by code (CAP-04-UC-04) implemented 2026-12-22 |
+| Status | ◐ Partial — implemented 2026-12-22, joining by code (CAP-04-UC-04) 2026-12-24; still to confirm in production that wrong codes are counted per connection (CAP-04-BR-16) |
 | Last Updated | 2026-12-24 (join by typed code added: CAP-04-UC-04; amended by CAP-06) |
 | Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md); join code: [join-code-implementation.md](../plans/join-code-implementation.md) |
 

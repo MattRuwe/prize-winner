@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — built 2026-12-24, not yet verified in production |
+| Status | ✓ Implemented — 2026-12-24 |
 | Last Updated | 2026-12-24 |
 | Implementation Plan | [manage-entrants-implementation.md](../plans/manage-entrants-implementation.md) |
 

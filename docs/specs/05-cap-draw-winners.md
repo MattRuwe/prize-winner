@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — implemented 2026-12-22; CAP-06's amendment to BR-11 and UC-03 built 2026-12-24, not yet verified in production |
+| Status | ✓ Implemented — 2026-12-22; CAP-06's amendment to BR-11 and UC-03 implemented 2026-12-24 |
 | Last Updated | 2026-12-24 (amended by CAP-06: BR-11, UC-02, UC-03) |
 | Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md) |
 

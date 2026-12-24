@@ -1,8 +1,8 @@
 # Implementation Plan — CAP-06 Manage Entrants
 
-> **Status: Built, not yet verified in production** (2026-12-24).
+> **Status: Done** (2026-12-24).
 >
-> - **Phase 1**: Built 2026-12-24 (455 unit and 120 E2E tests pass)
+> - **Phase 1**: Done 2026-12-24, verified in production (f80e658; 455 unit and 120 E2E tests pass)
 >
 > **History:** Plan written 2026-12-24.
 > Round 1 (2026-12-24, overview v1.8.1): 0 critical, 1 major, 1 stakeholder, 6 minor, 0 dropped. Settled
@@ -37,7 +37,7 @@ any live session (CAP-03-BR-10), so it ships when no event is running.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Remove, block and unblock from the **Manage people** panel (CAP-06-UC-01, UC-02), and the phone's messages | Yes | Yes | Built 2026-12-24 |
+| 1 | Remove, block and unblock from the **Manage people** panel (CAP-06-UC-01, UC-02), and the phone's messages | Yes | Yes | Done 2026-12-24, verified in production (f80e658) |
 
 One phase: the panel is useless without the engine, and the engine alone changes nothing anyone sees.
 

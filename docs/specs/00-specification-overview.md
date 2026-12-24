@@ -8,9 +8,9 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.8.2 |
+| Version | 1.8.3 |
 | Last Updated | 2026-12-24 |
-| Status | In Progress: CAP-03 to CAP-06 specified; CAP-06 not built yet |
+| Status | In Progress: CAP-03 to CAP-06 specified and live; one production check left on CAP-04 |
 
 ---
 
@@ -75,10 +75,10 @@ CAP-01 and CAP-02 referred to.
 |----|-----------|----------|--------|--------------|------|
 | CAP-01 | User Identity & Authentication | — | ⊘ Shelved | None | [spec](01-cap-user-identity-authentication.md) — template foundation; no accounts in this product. Its code is still present and is removed by the first plan |
 | CAP-02 | Permission-Based Authorization | — | ⊘ Shelved | CAP-01 | [spec](02-cap-permission-based-authorization.md) — as CAP-01 |
-| CAP-03 | Host a Raffle Session | Must Have | ◐ Partial | None | [spec](03-cap-host-raffle-session.md) — 6-digit join code and **Copy link** added 2026-12-24, not built yet; enlarged QR view added 2026-12-22 (sessions start with a big QR code and a name list; the host shrinks it to draw); amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
-| CAP-04 | Enter a Raffle | Must Have | ◐ Partial | CAP-03 | [spec](04-cap-enter-raffle.md) — joining by typed code on the home page (CAP-04-UC-04) added 2026-12-24, not built yet; amended by CAP-03 (2026-12-22): BR-11, BR-12 and AC-04-29 name the enlarged QR view's name list; join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
-| CAP-05 | Draw Winners | Must Have | ◐ Partial | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — amended by CAP-06 (2026-12-24, built, not yet verified in production): BR-11 and UC-03 cover a host removal; amended by CAP-03 (2026-12-22): Show Winner, the overlay and the pool-reset notice show only in the standard view (BR-05, BR-07, UC-01); one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
-| CAP-06 | Manage Entrants | Could Have | ◐ Partial | CAP-03, CAP-04, CAP-05 | [spec](06-cap-manage-entrants.md) — built 2026-12-24, not yet verified in production: a **Manage people** panel where the host finds a person and removes them, with or without a block for the session, and can unblock. Locking entries, connection status and voiding a win are out (CAP-06-DEC-12) |
+| CAP-03 | Host a Raffle Session | Must Have | ✓ Implemented | None | [spec](03-cap-host-raffle-session.md) — 6-digit join code and **Copy link** added 2026-12-24; enlarged QR view added 2026-12-22 (sessions start with a big QR code and a name list; the host shrinks it to draw); amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
+| CAP-04 | Enter a Raffle | Must Have | ◐ Partial | CAP-03 | [spec](04-cap-enter-raffle.md) — joining by typed code on the home page (CAP-04-UC-04) added 2026-12-24 and live, still to confirm in production that wrong codes are counted per connection; amended by CAP-03 (2026-12-22): BR-11, BR-12 and AC-04-29 name the enlarged QR view's name list; join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
+| CAP-05 | Draw Winners | Must Have | ✓ Implemented | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — amended by CAP-06 (2026-12-24): BR-11 and UC-03 cover a host removal; amended by CAP-03 (2026-12-22): Show Winner, the overlay and the pool-reset notice show only in the standard view (BR-05, BR-07, UC-01); one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
+| CAP-06 | Manage Entrants | Could Have | ✓ Implemented | CAP-03, CAP-04, CAP-05 | [spec](06-cap-manage-entrants.md) — implemented 2026-12-24: a **Manage people** panel where the host finds a person and removes them, with or without a block for the session, and can unblock. Locking entries, connection status and voiding a win are out (CAP-06-DEC-12) |
 
 New capabilities take the next unused number. A number is never reused, even when a capability is
 dropped.
@@ -189,6 +189,7 @@ None.
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.8.3 | 2026-12-24 | CAP-06 implemented and verified in production; CAP-03 and CAP-05 back to Implemented; CAP-04 waits on one production check of the join code |
 | 1.8.2 | 2026-12-24 | CAP-06 pre-build review: Escape works wherever the focus is (AC-06-28); no focus move after **Show Winner**; AC-03-28 and AC-03-30 name **Manage people** |
 | 1.8.1 | 2026-12-24 | CAP-06 review round 1: CAP-06-DEC-14 (stakeholder: **Show Winner** hides the panel in that tab); BR-11 adds **Close** and Escape; BR-08 covers a blocked phone when the session ends; AC-06-28 to AC-06-30 |
 | 1.8.0 | 2026-12-24 | CAP-06 Manage Entrants specified: the host removes a person, with or without a block, from a **Manage people** panel that is hidden until opened, and can unblock (CAP-06-UC-01, UC-02, BR-01 to BR-11, AC-06-01 to AC-06-27). CAP-03, CAP-04 and CAP-05 amended; CAP-04-DEC-15 superseded; CAP-06-OQ-01 answered (CAP-06-DEC-01, DEC-12) |
