@@ -8,9 +8,9 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.7.2 |
+| Version | 1.8.1 |
 | Last Updated | 2026-12-24 |
-| Status | In Progress: CAP-03 to CAP-05 specified; CAP-06 not started (not in the first release) |
+| Status | In Progress: CAP-03 to CAP-06 specified; CAP-06 not built yet |
 
 ---
 
@@ -77,8 +77,8 @@ CAP-01 and CAP-02 referred to.
 | CAP-02 | Permission-Based Authorization | — | ⊘ Shelved | CAP-01 | [spec](02-cap-permission-based-authorization.md) — as CAP-01 |
 | CAP-03 | Host a Raffle Session | Must Have | ◐ Partial | None | [spec](03-cap-host-raffle-session.md) — 6-digit join code and **Copy link** added 2026-12-24, not built yet; enlarged QR view added 2026-12-22 (sessions start with a big QR code and a name list; the host shrinks it to draw); amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
 | CAP-04 | Enter a Raffle | Must Have | ◐ Partial | CAP-03 | [spec](04-cap-enter-raffle.md) — joining by typed code on the home page (CAP-04-UC-04) added 2026-12-24, not built yet; amended by CAP-03 (2026-12-22): BR-11, BR-12 and AC-04-29 name the enlarged QR view's name list; join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
-| CAP-05 | Draw Winners | Must Have | ✓ Implemented | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — amended by CAP-03 (2026-12-22): Show Winner, the overlay and the pool-reset notice show only in the standard view (BR-05, BR-07, UC-01); one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
-| CAP-06 | Manage Entrants | Could Have | ○ Not Started | CAP-03, CAP-04, CAP-05 | Not in the first release (2026-12-21; CAP-04-DEC-15). Candidates, none chosen yet: remove an entrant, entrant list with connection/winner status, lock entries, void last winner and redraw [NOT YET SPECIFIED: which are wanted] |
+| CAP-05 | Draw Winners | Must Have | ◐ Partial | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — amended by CAP-06 (2026-12-24, not built yet): BR-11 and UC-03 cover a host removal; amended by CAP-03 (2026-12-22): Show Winner, the overlay and the pool-reset notice show only in the standard view (BR-05, BR-07, UC-01); one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
+| CAP-06 | Manage Entrants | Could Have | ◐ Partial | CAP-03, CAP-04, CAP-05 | [spec](06-cap-manage-entrants.md) — specified 2026-12-24, not built yet: a **Manage people** panel where the host finds a person and removes them, with or without a block for the session, and can unblock. Locking entries, connection status and voiding a win are out (CAP-06-DEC-12) |
 
 New capabilities take the next unused number. A number is never reused, even when a capability is
 dropped.
@@ -92,7 +92,7 @@ dropped.
 - CAP-03 (no dependencies)
 - CAP-04 → CAP-03
 - CAP-05 → CAP-03, CAP-04
-- CAP-06 → CAP-03, CAP-04, CAP-05 (not in the first release)
+- CAP-06 → CAP-03, CAP-04, CAP-05
 
 ---
 
@@ -104,10 +104,12 @@ dropped.
 | Entrant | CAP-04 | CAP-03, CAP-05, CAP-06 | A name entered into one session from one device: entrantId, name (1–30 characters, unique in the session ignoring case), deviceEntryKey (lets only that device return to the entry), state (Connected, Disconnected, Removed), disconnectedSince, joinedAt. Removed entrants are discarded at once |
 | Win | CAP-05 | CAP-03, CAP-04, CAP-06 | One draw's result: winId, entrantId, roundNumber, drawNumber, drawnAt, revealLandsAt. Kept across rounds until the session ends; discarded when its entrant is removed. CAP-05 also adds currentRound, drawState (Ready, Revealing) and shownWin to RaffleSession |
 | WrongCodeCount | CAP-04 | None | Recent wrong join codes from one internet connection, and until when it has to wait (CAP-04-BR-16). Belongs to no session; held in passing, never kept |
+| BlockedDevice | CAP-06 | CAP-04 | A device the host has blocked from one session, with the name it had. Discarded when unblocked or when the session ends |
 
 **Entity Relationships:**
 ```
 RaffleSession has-many Entrant
+RaffleSession has-many BlockedDevice
 RaffleSession has-many Win
 Entrant belongs-to RaffleSession
 Entrant has-many Win
@@ -126,6 +128,9 @@ Win belongs-to RaffleSession
 | CAP-03-IF-01 | CAP-03 | CAP-04 | Session created | RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink, joinCode) |
 | CAP-03-IF-02 | CAP-03 | CAP-04, CAP-05, CAP-06 | Session ended (host, replaced, expired, restart) | RaffleSession (sessionId, endReason) |
 | CAP-03-IF-03 | CAP-04, CAP-05 | CAP-03 | Entrant enters, disconnects, reconnects or is removed; a draw starts or lands; a shown winner is removed; the pool-reset notice appears or clears | Entrant (name, state), Win, reveal state, pool-reset notice |
+| CAP-06-IF-01 | CAP-06 | CAP-03, CAP-04, CAP-05 | Host removes an entrant | Entrant (entrantId, sessionId), whether the device is blocked |
+| CAP-06-IF-02 | CAP-06 | CAP-04 | Host unblocks a device | BlockedDevice (sessionId, deviceEntryKey) |
+| CAP-06-IF-03 | CAP-04, CAP-05 | CAP-06 | Entrant enters or is removed; a reveal starts or lands | Entrant (entrantId, name), Win (entrantId, revealLandsAt), drawState |
 | CAP-04-IF-01 | CAP-04 | CAP-05 | Entrant enters or is removed | Entrant (entrantId, name, state); a removal discards the entrant's wins |
 | CAP-05-IF-01 | CAP-05 | CAP-04 | A draw's reveal lands | Win (entrantId); the winner's phone shows "You are the winner!" for the rest of the session |
 
@@ -163,7 +168,9 @@ Win belongs-to RaffleSession
 | Join code | A live session's 6-digit code, shown on the host screen as "482 913" and typed on the home page to join; can be reused once the session ends (CAP-03-BR-15) |
 | Wrong code | A 6-digit code typed on the home page that no live session has (CAP-04-BR-16) |
 | Entered view | What an entered phone sees: the session name, "You've been entered with the name:", the name, and "You are the winner!" once it has won |
-| Removed entrant | An entrant dropped after CAP-04-CFG-01 (default 2 minutes) disconnected, in a session that doesn't keep disconnected entrants; their name, place and wins are freed, and their phone may enter again |
+| Removed entrant | An entrant taken out by the host (CAP-06), or dropped after CAP-04-CFG-01 (default 2 minutes) disconnected in a session that doesn't keep disconnected entrants; their name, place and wins are freed, and their phone may enter again unless the host blocked it |
+| Blocked device | A phone or browser the host has kept out of one session (CAP-06-BR-07), until unblocked or the session ends |
+| Manage people panel | The list over the host screen where the host finds, removes and unblocks people (CAP-06-UC-01) |
 | Host browser | The browser that created a session; any of its tabs shows the host screen at the session's join link, and its home page shows CAP-03-WARN-03 instead |
 | Host absence | The time since the last host tab disconnected; at 30 minutes the session ends |
 | Disconnected entrant | An entrant whose device is not currently connected; kept (the default) or removed after 2 minutes per the session's setting; a kept one stays eligible |
@@ -174,9 +181,7 @@ Win belongs-to RaffleSession
 
 ## Open Questions
 
-| ID | Question | Raised | Blocks |
-|----|----------|--------|--------|
-| CAP-06-OQ-01 | Which host entrant controls are wanted (remove, list, lock, void/redraw)? | 2026-12-21, discovery | CAP-06 spec (not in the first release) |
+None.
 
 ---
 
@@ -184,6 +189,8 @@ Win belongs-to RaffleSession
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.8.1 | 2026-12-24 | CAP-06 review round 1: CAP-06-DEC-14 (stakeholder: **Show Winner** hides the panel in that tab); BR-11 adds **Close** and Escape; BR-08 covers a blocked phone when the session ends; AC-06-28 to AC-06-30 |
+| 1.8.0 | 2026-12-24 | CAP-06 Manage Entrants specified: the host removes a person, with or without a block, from a **Manage people** panel that is hidden until opened, and can unblock (CAP-06-UC-01, UC-02, BR-01 to BR-11, AC-06-01 to AC-06-27). CAP-03, CAP-04 and CAP-05 amended; CAP-04-DEC-15 superseded; CAP-06-OQ-01 answered (CAP-06-DEC-01, DEC-12) |
 | 1.7.2 | 2026-12-24 | Join code review round 2: CAP-04-CALC-02 names non-breaking spaces and dashes; CAP-03-UC-06 2.exc.1 and AC-03-40 say how CAP-03-WARN-07 closes; repeated code refusals are shown again (CAP-04 UI table) |
 | 1.7.1 | 2026-12-24 | Join code review round 1: CAP-04 WrongCodeCount.connection defines an IPv6 connection by its network part; CAP-04-DEC-18 reworded; both specs link the join code plan |
 | 1.7.0 | 2026-12-24 | CAP-03 and CAP-04 enhancement: join with a typed 6-digit code. CAP-03-BR-15 to BR-17, UC-06, AC-03-36 to AC-03-40, DEC-22 to DEC-25 (the code replaces the join link text on the host screen; **Copy link**); CAP-04-UC-04, BR-14 to BR-17, CALC-02, CFG-03 and CFG-04, AC-04-32 to AC-04-45, DEC-17 to DEC-21 (typed on the home page, joining first; 30 wrong codes a minute per connection). NF-SEC-11 note extended |

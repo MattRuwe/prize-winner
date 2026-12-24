@@ -2,8 +2,8 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Implemented — 2026-12-22 |
-| Last Updated | 2026-12-22 |
+| Status | ◐ Partial — implemented 2026-12-22; CAP-06's amendment to BR-11 and UC-03 not built yet |
+| Last Updated | 2026-12-24 (amended by CAP-06: BR-11, UC-02, UC-03) |
 | Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md) |
 
 [← Back to Overview](00-specification-overview.md)
@@ -28,8 +28,8 @@ watch.
 - **Depends on:** CAP-03 (Host a Raffle Session) — draws happen on a live session's host screen,
   only from its host browser, and stop when the session ends. CAP-04 (Enter a Raffle) — the entrants
   are who is drawn, and the entrant's phone shows the win.
-- **Required by:** CAP-06 (Manage Entrants) — would show and act on winners (not in the first
-  release).
+- **Required by:** CAP-06 (Manage Entrants) — removing someone clears their wins, and its
+  panel marks winners.
 
 ## Information Flows
 
@@ -141,8 +141,9 @@ watch.
    (CAP-05-BR-09).
 
 **Alternative Flows:**
-- **2.alt.1 The entrant is removed (a session that doesn't keep disconnected entrants):**
-  - 2.alt.1.1 Their wins are discarded; if they return they see CAP-04-WARN-05 and, if they enter
+- **2.alt.1 The entrant is removed (CAP-04-UC-03, or by the host, CAP-06-UC-01):**
+  - 2.alt.1.1 Their wins are discarded; if they return they see CAP-04-WARN-05 (or, after a host
+    removal, CAP-06-WARN-02 or CAP-06-WARN-03) and, if they enter
     again, no win (CAP-04-BR-07, CAP-05-BR-11).
 
 **Exception Flows:**
@@ -157,8 +158,8 @@ watch.
 **Triggering Persona:** System
 
 **Preconditions:**
-- The session doesn't keep disconnected entrants, and an entrant who has won is removed after being
-  disconnected for CAP-04-CFG-01 (CAP-04-UC-03).
+- An entrant who has won is removed: after being disconnected for CAP-04-CFG-01 in a session that
+  doesn't keep disconnected entrants (CAP-04-UC-03), or by the host in any session (CAP-06-UC-01).
 
 **Primary Flow:**
 1. System discards every Win of that entrant. The entrant no longer counts toward "everyone has won"
@@ -272,7 +273,7 @@ Relied on, not changed: entrantId, name, state.
 | CAP-05-BR-08 | The winner MUST be fixed at the press. Entrants who enter during the reveal, or other entrants removed during it, MUST NOT change the result | Sequencing | CAP-05-UC-01 step 3 |
 | CAP-05-BR-09 | The winner's phone MUST show "You are the winner!" within 2 seconds after the reveal lands, and MUST NOT show it before. IF the phone is disconnected THEN it MUST show it when it next connects. An entrant who has won MUST keep seeing it for the rest of the session, after later draws, new rounds, refreshes and reconnects. Phones of entrants who haven't won MUST show no change | Notification | CAP-05-UC-01 step 8; CAP-05-UC-02 step 2 |
 | CAP-05-BR-10 | IF the session ends during a reveal THEN the end MUST win: the reveal stops without landing, no phone shows a win, and CAP-03's end behavior applies. After a session ends no draw MUST be accepted | Sequencing | CAP-05-UC-01 5.exc.1 |
-| CAP-05-BR-11 | IF an entrant is removed (CAP-04-BR-06) THEN the system MUST discard all their Wins. IF they are the winner on screen or in a reveal THEN every host tab MUST clear the overlay and highlight (or stop the reveal without landing) within 2 seconds and enable **Show Winner** where CAP-05-BR-06 allows; the system MUST NOT draw again by itself | Constraint | CAP-05-UC-03; CAP-05-UC-01 5.exc.2 |
+| CAP-05-BR-11 | IF an entrant is removed (CAP-04-BR-06, or by the host, CAP-06-BR-04) THEN the system MUST discard all their Wins. IF they are the winner on screen or in a reveal THEN every host tab MUST clear the overlay and highlight (or stop the reveal without landing) within 2 seconds and enable **Show Winner** where CAP-05-BR-06 allows; the system MUST NOT draw again by itself | Constraint | CAP-05-UC-03; CAP-05-UC-01 5.exc.2 |
 | CAP-05-BR-12 | IF the host's connection is down when they choose Show Winner THEN the system MUST make no draw and show CAP-03-WARN-05 | Validation | CAP-05-UC-01 1.exc.3 |
 | CAP-05-BR-13 | WHEN a reveal lands, **Show Winner** MUST stay disabled on every host tab for CAP-05-CFG-02 (default 2 seconds), measured as elapsed time, so the winner stays on screen at least that long; a draw request during it MUST change nothing. A value of 0 means no lockout | Sequencing | CAP-05-UC-01 step 7 |
 

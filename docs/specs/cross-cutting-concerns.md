@@ -27,7 +27,7 @@ method (see *Inherited Cross-Cutting Requirements: Activity Telemetry* in
 [`../process/requirements-gathering.md`](../process/requirements-gathering.md)). It is not restated
 here.
 
-**Project overrides (2026-12-21, CAP-03-DEC-14; CAP-04-DEC-13 and CAP-05-DEC-14):** NF-ACT-01 to 03, 06 and 07 apply to Pick-a-Name's anonymous actions as CAP-03, CAP-04 and CAP-05 specify them: their activity events (CAP-03-AE-01 to AE-03, CAP-04-AE-01, CAP-05-AE-01) carry no actor identity and are emitted on success only; a refused or failed action emits no event, because with no actor it tells support nothing worth its cost. NF-ACT-04, NF-ACT-05 and NF-ACT-08 do not apply: there are no accounts, no sign-in and no admin-on-behalf actions (overview, Known Constraints).
+**Project overrides (2026-12-21, CAP-03-DEC-14; CAP-04-DEC-13, CAP-05-DEC-14 and CAP-06-DEC-11):** NF-ACT-01 to 03, 06 and 07 apply to Pick-a-Name's anonymous actions as CAP-03 to CAP-06 specify them: their activity events (CAP-03-AE-01 to AE-03, CAP-04-AE-01, CAP-05-AE-01, CAP-06-AE-01) carry no actor identity and are emitted on success only; a refused or failed action emits no event, because with no actor it tells support nothing worth its cost. NF-ACT-04, NF-ACT-05 and NF-ACT-08 do not apply: there are no accounts, no sign-in and no admin-on-behalf actions (overview, Known Constraints).
 
 **ID format:** `NF-{AREA}-{NN}`. IDs are permanent: a removed requirement keeps its row, marked
 "Removed" with the reason.

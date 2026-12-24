@@ -12,7 +12,7 @@ whose dependencies are all implemented.
 | Priority | ID | Capability | Dependencies | Notes |
 |----------|----|-----------|--------------|-------|
 | 1 | — | Azure setup and first deploy | CAP-03, CAP-04, CAP-05 (implemented 2026-12-22) | Follow infra/SETUP.md with the stakeholder, then the cutover readiness checklist in [plans/enter-and-draw-implementation.md](plans/enter-and-draw-implementation.md) and CAP-03 Cutover steps 3-5 |
-| 2 | CAP-06 | Manage Entrants | CAP-03, CAP-04, CAP-05 | Could Have; not in the first release; which controls is still open |
+| 2 | CAP-06 | Manage Entrants | CAP-03, CAP-04, CAP-05 | Could Have; specified 2026-12-24 ([spec](specs/06-cap-manage-entrants.md)): the host removes, blocks and unblocks people |
 
 ## Map
 

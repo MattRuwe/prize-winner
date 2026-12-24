@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | Status | ◐ Partial — all but joining by code (CAP-04-UC-04) implemented 2026-12-22 |
-| Last Updated | 2026-12-24 (join by typed code added: CAP-04-UC-04) |
+| Last Updated | 2026-12-24 (join by typed code added: CAP-04-UC-04; amended by CAP-06) |
 | Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md); join code: [join-code-implementation.md](../plans/join-code-implementation.md) |
 
 [← Back to Overview](00-specification-overview.md)
@@ -114,6 +114,11 @@ where a winner learns they won.
   - 1.alt.2.2 Continue at step 3. The new entry is a new entrant with no wins (CAP-04-BR-07).
 - **1.alt.3 The device already holds a current entry in this session:**
   - 1.alt.3.1 Continue at CAP-04-UC-02 step 2.
+- **1.alt.4 The host removed the device's entry without a block (CAP-06-UC-01):**
+  - 1.alt.4.1 System shows CAP-06-WARN-02 above the entry form, with the name field empty.
+  - 1.alt.4.2 Continue at step 3. The new entry is a new entrant with no wins (CAP-06-BR-06).
+- **1.alt.5 The host blocked the device (CAP-06-UC-01 6.alt.1):**
+  - 1.alt.5.1 System shows CAP-06-WARN-03 and no entry form (CAP-06-BR-07). This use case ends.
 - **5.alt.1 The same device submits twice (double tap, or the form open in two tabs):**
   - 5.alt.1.1 System makes one entry; the second submission shows the entered view for the entry
     already made (CAP-04-BR-03).
@@ -135,7 +140,7 @@ where a winner learns they won.
 - **4.exc.4 The session already holds CAP-03-CFG-02 (default 500) entrants:**
   - 4.exc.4.1 System makes no entry and shows CAP-04-WARN-04 beside the **Join Session** button,
     keeping what was typed. The entrant may try again later; a place frees up only if an entrant is
-    removed (CAP-04-UC-03).
+    removed (CAP-04-UC-03, CAP-06-UC-01).
 - **4.exc.5 The session ended while the form was open:**
   - 4.exc.5.1 System makes no entry and shows CAP-03-WARN-04 in place of the form.
 - **4.exc.6 The service can't be reached when Join Session is chosen:**
@@ -223,7 +228,7 @@ where a winner learns they won.
    session has the code (CAP-04-BR-15).
 4. System takes the entrant to that session exactly as if they had opened its join link: continue at
    CAP-04-UC-01 step 1, including its alternatives for the session's host browser (1.alt.1), a
-   removed entry (1.alt.2) and an existing entry (1.alt.3).
+   removed entry (1.alt.2, 1.alt.4), a blocked device (1.alt.5) and an existing entry (1.alt.3).
 
 **Exception Flows:**
 - **3.exc.1 The prepared code is not 6 digits:**
@@ -311,9 +316,10 @@ where a winner learns they won.
 | Connected | Disconnected | The device's connection drops (screen lock, network loss, page closed): every tab of the device showing the entered view has disconnected or left it; while any one of them is connected, the entrant is Connected | None |
 | Disconnected | Connected | The device reconnects or reopens the join link (CAP-04-UC-02) | The entry still exists |
 | Disconnected | Removed | CAP-04-CFG-01 passes with no reconnect (CAP-04-UC-03) | Session's keepDisconnectedEntrants is off |
+| Connected or Disconnected | Removed | The host removes the entrant (CAP-06-UC-01) | No reveal is playing (CAP-06-BR-05) |
 
 Removed is terminal: the entrant is discarded at once, its name and place are freed, and its wins
-are discarded. A returning device makes a new entrant (CAP-04-BR-07). When the session ends, every
+are discarded. A returning device makes a new entrant (CAP-04-BR-07, CAP-06-BR-06), unless the host blocked it (CAP-06-BR-07). When the session ends, every
 entrant in any state is discarded (CAP-03-BR-06).
 
 ### RaffleSession (owned by CAP-03)
@@ -345,7 +351,7 @@ the service restarts.
 | CAP-04-BR-04 | IF the session already holds CAP-03-CFG-02 (default 500) current entrants, connected or disconnected, THEN the system MUST refuse a new entry with CAP-04-WARN-04. Returning to an existing entry is not a new entry and MUST be allowed. Simultaneous entries MUST NOT take the session past the limit (CAP-03-BR-11) | Constraint | Before the Entrant is created — CAP-04-UC-01 step 4 |
 | CAP-04-BR-05 | IF the session's keepDisconnectedEntrants is on THEN a disconnected entrant MUST stay in the session, in the entrant count, in the starfield and in the drawing (CAP-05-BR-02) until the session ends, however long the device is away | Constraint | Whenever an entrant's device disconnects — CAP-04-UC-03 1.alt.1 |
 | CAP-04-BR-06 | IF the session's keepDisconnectedEntrants is off AND an entrant's device has been disconnected for CAP-04-CFG-01 (default 2 minutes) without a break THEN the system MUST remove the entrant: free the name and the place, discard their wins (CAP-05-BR-11), and update every host tab within 2 seconds. A reconnect before then MUST stop the timer, and the next disconnect starts it from zero. The timer measures elapsed time, so clock changes do not affect it | Sequencing | CAP-04-UC-03 step 1; CAP-04-UC-02 step 2 |
-| CAP-04-BR-07 | IF a device whose entry was removed opens the session while it is live THEN the system MUST show CAP-04-WARN-05 with the entry form, the name field filled in with the previous name, and MAY accept a new entry under the usual rules (CAP-04-BR-01, 02, 04). The new entrant MUST start with no wins | Constraint | CAP-04-UC-01 1.alt.2 |
+| CAP-04-BR-07 | IF a device whose entry was removed after a disconnect (CAP-04-BR-06) opens the session while it is live THEN the system MUST show CAP-04-WARN-05 with the entry form, the name field filled in with the previous name, and MAY accept a new entry under the usual rules (CAP-04-BR-01, 02, 04). The new entrant MUST start with no wins | Constraint | CAP-04-UC-01 1.alt.2 |
 | CAP-04-BR-08 | An entrant MUST NOT be able to withdraw their entry or change their name; the entered view MUST offer no control for either | Constraint | CAP-04-UC-02 step 3 |
 | CAP-04-BR-09 | The session's host browser MUST NOT be shown the entry form for its own session, and an entry submitted from it MUST be refused (CAP-03-BR-12). Any other browser, including one hosting a different session, MAY enter | Authorization | CAP-04-UC-01 1.alt.1; before the Entrant is created |
 | CAP-04-BR-10 | IF the join link is for an ended or unknown session, or the session ends before an entry is made, THEN the system MUST show CAP-03-WARN-04 and MUST NOT create an entrant | Constraint | CAP-04-UC-01 1.exc.1 and 4.exc.5 |
@@ -448,6 +454,8 @@ the service restarts.
 | CAP-04-UC-01 | 1.alt.1 | AC-04-23 |
 | CAP-04-UC-01 | 1.alt.2 | AC-04-21, AC-04-30 |
 | CAP-04-UC-01 | 1.alt.3 | AC-04-12 |
+| CAP-04-UC-01 | 1.alt.4 | AC-06-07, AC-06-08 (CAP-06) |
+| CAP-04-UC-01 | 1.alt.5 | AC-06-09, AC-06-10 (CAP-06) |
 | CAP-04-UC-01 | 5.alt.1 | AC-04-13 |
 | CAP-04-UC-01 | 1.exc.1 | AC-04-25 |
 | CAP-04-UC-01 | 4.exc.1 | AC-04-05 |
@@ -506,7 +514,7 @@ the service restarts.
 | CAP-04-DEC-12 | A browser that hosts a different session may enter this one; only the session's own host browser is kept out (CAP-03-BR-03, BR-12). Default chosen during spec writing | Follows CAP-03's rule; a host attending someone else's event is an ordinary attendee | Keep every hosting browser out of every session |
 | CAP-04-DEC-13 | One activity event, CAP-04-AE-01 EntrantJoined, on a successful entry only, with no entrant name; refusals, returns and removals emit none (follows CAP-03-DEC-14). Default chosen during spec writing | Counts entries without holding attendees' names | Events for refusals and removals |
 | CAP-04-DEC-14 | Message wording of CAP-04-WARN-01 to WARN-06. Default chosen during spec writing | Each says what to do next (NF-ERR-05) | None |
-| CAP-04-DEC-15 | The host can't remove or manage individual entrants in the first release; CAP-06 Manage Entrants stays Could Have (2026-12-21) | First release keeps the old site's controls plus the disconnect setting | Any CAP-06 control now |
+| CAP-04-DEC-15 | The host can't remove or manage individual entrants in the first release; CAP-06 Manage Entrants stays Could Have (2026-12-21). **Superseded 2026-12-24 by CAP-06-DEC-01:** the host can remove and block people | First release keeps the old site's controls plus the disconnect setting | Any CAP-06 control now |
 | CAP-04-DEC-16 | **Join Session** has no human check and no rate limit for now, a deliberate exception to NF-SEC-11 like CAP-03-DEC-10 (2026-12-22) | Each session is already bounded: at most 500 entrants, one entry per browser, unique names, and it ends; a per-address limit would block attendees sharing a venue's Wi-Fi, and a human check slows entry from a phone. Revisit if abused | A per-session entry rate limit; a human check (Cloudflare Turnstile); a per-address rate limit |
 | CAP-04-DEC-17 | The join code is typed on the home page (stakeholder, 2026-12-24) | One short address to show and remember, and anyone who lands there finds the box | A page of its own at a longer address; the code as part of the address (a typo is harder to notice and fix) |
 | CAP-04-DEC-18 | Wrong codes are limited per internet connection: 30 in a minute, then a one-minute wait; right codes never count. Joining by code has no human check, an exception to that half of NF-SEC-11 (stakeholder, 2026-12-24) | Stops a script from searching all one million codes quickly, while a crowd on one venue Wi-Fi can still join at once | No limit, as for Create Session and Join Session; the limit plus a human check |
@@ -522,7 +530,7 @@ the service restarts.
 | CAP-04-WARN-02 | Name over CAP-04-CFG-02 characters (CAP-04-BR-01) | Error | "Names can be up to 30 characters." (the number is the configured CAP-04-CFG-02 value) | P-02 Entrant | Shorten the name |
 | CAP-04-WARN-03 | Name already used in the session (CAP-04-BR-02) | Error | "Someone here is already using that name. Try adding an initial or a nickname." | P-02 Entrant | Change the name |
 | CAP-04-WARN-04 | Session full (CAP-04-BR-04) | Error | "This session is full, so no more entries can be accepted. You can try again later in case a place opens up." | P-02 Entrant | Try again later |
-| CAP-04-WARN-05 | A device whose entry was removed returns (CAP-04-BR-07) | Info | "You were removed from the drawing because your phone was disconnected for more than 2 minutes. Enter your name to join again." (the duration is the configured CAP-04-CFG-01 value) | P-02 Entrant | Enter again |
+| CAP-04-WARN-05 | A device whose entry was removed after a disconnect returns (CAP-04-BR-07); a host removal shows CAP-06-WARN-02 or CAP-06-WARN-03 instead | Info | "You were removed from the drawing because your phone was disconnected for more than 2 minutes. Enter your name to join again." (the duration is the configured CAP-04-CFG-01 value) | P-02 Entrant | Enter again |
 | CAP-04-WARN-06 | The service can't be reached for an entry or by an entered phone | Error | "Can't reach Pick-a-Name right now. Check your connection and try again." | P-02 Entrant | Retry; once reconnecting has given up, a **Reload** button reloads the page |
 | CAP-04-WARN-07 | Typed code is not 6 digits (CAP-04-BR-14) | Error | "Enter the 6-digit code shown on the host's screen." | P-02 Entrant | Fix the code |
 | CAP-04-WARN-08 | No live session has the typed code (CAP-04-BR-15) | Error | "No session is using that code. Check the code and try again." | P-02 Entrant | Check the code |
