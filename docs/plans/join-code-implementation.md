@@ -1,8 +1,8 @@
 # Implementation Plan — CAP-03 and CAP-04 Join Code
 
-> **Status: In progress** (2026-12-24).
+> **Status: Done** (2026-12-24).
 >
-> - **Phase 1**: In progress
+> - **Phase 1**: Done 2026-12-24, verified in production (261ea82; the stakeholder confirmed the two-network wrong-code check)
 >
 > **History:** Plan written 2026-12-24. Round 1 (2026-12-24, overview v1.7.1): 0 critical, 1 major, 1 stakeholder, 5 minor, 0 dropped. Settled the enlarged layout for a session with no name, when old wrong-code counts are cleared, and what to do if the production address check fails. Round 2 (2026-12-24, overview v1.7.2): 0 critical, 0 major, 0 stakeholder, 7 minor, 0 dropped. Settled how the copy messages close and are announced, and the production check's exact steps.
 >
@@ -34,7 +34,7 @@ available for a chat or an email.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Join code on every session, shown on both host views with Copy link; code box on the home page; wrong-code limit (CAP-04-UC-04, CAP-03-UC-06, CAP-03-BR-15 to BR-17) | Yes | Yes | In progress |
+| 1 | Join code on every session, shown on both host views with Copy link; code box on the home page; wrong-code limit (CAP-04-UC-04, CAP-03-UC-06, CAP-03-BR-15 to BR-17) | Yes | Yes | Done 2026-12-24, verified in production (261ea82) |
 
 One phase: a code on the screen with nowhere to type it, or a box with no codes, is no use to anyone.
 
@@ -174,7 +174,7 @@ Needs: nothing.
 - [x] Test data reset: `/api/test/reset-sessions` (`TestEndpoints.cs:21`) reaches `Clear`, which now also empties the code index and the wrong-code counts
 - [x] Existing tests: `RaffleSessionConcurrencyTests`' `Snapshot` helper passes a code; `HostScreenPage.JoinLinkTextAsync` (`:63`) reads the link from `data-copy-link`, and `HostSessionTests` and `QrViewTests` check the code where they checked the visible link; `QrViewTests.NoOneYet` has the new line
 - [x] `SessionFixture` takes the two new options and a code source; `HomePage` and `HostScreenPage` page objects get the form, the code, **Copy link** and its messages
-- [ ] Spec status: CAP-03 and CAP-04 back to Implemented, overview rows, once shipped
+- [x] Spec status: CAP-03 and CAP-04 back to Implemented, overview rows, once shipped
 
 **Unit tests** (expected values from the spec or hand arithmetic, never from running the code):
 - [x] `JoinCodesTests.AC_04_32_33_34_PreparingACode` — AC-04-32, AC-04-33, AC-04-34 (every CALC-02 example, a non-breaking space, an en dash, empty, null, a non-Latin digit)
