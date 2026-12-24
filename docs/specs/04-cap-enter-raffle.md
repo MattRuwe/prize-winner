@@ -2,16 +2,17 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Implemented — 2026-12-22 |
-| Last Updated | 2026-12-22 |
-| Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md) |
+| Status | ◐ Partial — all but joining by code (CAP-04-UC-04) implemented 2026-12-22 |
+| Last Updated | 2026-12-24 (join by typed code added: CAP-04-UC-04) |
+| Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md); join code: [join-code-implementation.md](../plans/join-code-implementation.md) |
 
 [← Back to Overview](00-specification-overview.md)
 
 ## Description
 
 Lets an event attendee get into a live drawing in a few seconds from their own phone, with no
-account: they scan the host's QR code (or open the join link), type their name, and see that they
+account: they scan the host's QR code (or type its 6-digit code on the home page, or open the join
+link), type their name, and see that they
 are in. The name must be one nobody else in the session is using, so the host can read out a winner
 without confusion. The phone remembers its entry, so a screen lock, a refresh or reopening the link
 brings the attendee back to the same entry instead of asking again, and each phone holds at most one
@@ -22,14 +23,14 @@ where a winner learns they won.
 
 ## Personas Involved
 
-- **P-02 Entrant:** Initiator — opens the join link, enters a name, and watches their phone for a win.
+- **P-02 Entrant:** Initiator — opens the join link or types the join code, enters a name, and watches their phone for a win.
 - **P-01 Host:** Viewer — sees the entrant count and the names in the starfield change as people
   enter and drop (on the CAP-03 host screen).
 
 ## Dependencies
 
 - **Depends on:** CAP-03 (Host a Raffle Session) — entrants join a live session through its join
-  link, under its entrant limit (CAP-03-CFG-02) and its disconnected-entrant setting, and the session's
+  link or join code, under its entrant limit (CAP-03-CFG-02) and its disconnected-entrant setting, and the session's
   end ends every entry.
 - **Required by:** CAP-05 (Draw Winners) — draws pick from this capability's entrants, and the
   entrant's phone shows the win. CAP-06 (Manage Entrants) — would act on these entrants (not in the
@@ -40,8 +41,8 @@ where a winner learns they won.
 **CAP-03-IF-01: Session opened for entry** (defined in CAP-03)
 - **Direction:** Inbound from CAP-03
 - **Trigger:** A session is created (CAP-03-UC-01).
-- **Data Passed:** RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink)
-- **Expected Behavior:** This capability accepts entries through the join link, shows the session
+- **Data Passed:** RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink, joinCode)
+- **Expected Behavior:** This capability accepts entries through the join link and the join code, shows the session
   name on the entrant's phone, applies keepDisconnectedEntrants (CAP-04-BR-05, CAP-04-BR-06) and refuses
   entries beyond CAP-03-CFG-02 (CAP-04-BR-04).
 
@@ -81,12 +82,13 @@ where a winner learns they won.
 **Triggering Persona:** P-02 Entrant
 
 **Preconditions:**
-- The entrant has the session's join link (usually by scanning the QR code on the host screen).
+- The entrant has the session's join link (usually by scanning the QR code on the host screen), or typed
+  its join code (CAP-04-UC-04).
 - The device is not the session's host browser (that browser sees the host screen; CAP-03-BR-12).
 - The device holds no current entry in this session (otherwise CAP-04-UC-02 applies).
 
 **Primary Flow:**
-1. Entrant opens the join link on their phone.
+1. Entrant opens the join link on their phone, or gets there by typing the join code (CAP-04-UC-04).
 2. System shows the entry form: the session name as "Session: <name>" when the session has one,
    the line "Join a session by entering your name:", a **Your name** field and a **Join Session**
    button.
@@ -206,11 +208,49 @@ where a winner learns they won.
 **Postconditions:**
 - The entrant no longer exists in the session; their name and place are free.
 
+### CAP-04-UC-04: Join with a Code
+
+**Triggering Persona:** P-02 Entrant
+
+**Preconditions:**
+- The entrant can see or has been told a session's join code (CAP-03-BR-16).
+
+**Primary Flow:**
+1. Entrant opens the home page and types the join code in the **Join code** field.
+2. Entrant chooses **Join** (or presses the keyboard's enter key).
+3. System prepares the code (CAP-04-CALC-02), checks that it is 6 digits (CAP-04-BR-14), that this
+   internet connection is not waiting after too many wrong codes (CAP-04-BR-16), and that a live
+   session has the code (CAP-04-BR-15).
+4. System takes the entrant to that session exactly as if they had opened its join link: continue at
+   CAP-04-UC-01 step 1, including its alternatives for the session's host browser (1.alt.1), a
+   removed entry (1.alt.2) and an existing entry (1.alt.3).
+
+**Exception Flows:**
+- **3.exc.1 The prepared code is not 6 digits:**
+  - 3.exc.1.1 System shows CAP-04-WARN-07 under the field, keeping what was typed. It doesn't count
+    as a wrong code. Entrant continues at step 1.
+- **3.exc.2 No live session has the code (never used, or its session ended):**
+  - 3.exc.2.1 System shows CAP-04-WARN-08 under the field, keeping what was typed, and counts one
+    wrong code against the connection. Entrant continues at step 1.
+- **3.exc.3 The connection is waiting after too many wrong codes:**
+  - 3.exc.3.1 System shows CAP-04-WARN-09 under the field, keeping what was typed, without saying
+    whether the code is right. Entrant scans the QR code instead, or tries again after the wait.
+- **3.exc.4 The service can't be reached when Join is chosen:**
+  - 3.exc.4.1 System shows CAP-04-WARN-06 beside **Join**, keeping what was typed; the entrant
+    retries from step 2.
+
+**Emits:** None (CAP-04-DEC-21).
+
+**Postconditions:**
+- The entrant is at the session's entry form, or its entered view if this device already has an
+  entry. Nobody is entered until CAP-04-UC-01 step 5.
+
 ## UI Behavior & Display States
 
 | View | Empty State | Loading State | Default Sort | Pagination | Key Interactions |
 |------|-------------|---------------|--------------|------------|------------------|
 | Entry form (phone) | "Session: <name>" when the session has a name; "Join a session by entering your name:"; **Your name** field (empty, or the previous name after a removal); **Join Session** | "Connecting…" until the session is found; **Join Session** shows it is working and can't be pressed twice | n/a | None | Inline refusals under the field (CAP-04-WARN-01 to 03) or beside the button (WARN-04, WARN-06); CAP-04-WARN-05 above the form after a removal; CAP-03-WARN-04 instead of the form for an ended or unknown session |
+| Home page, joining (within CAP-03's Home view) | **Join code** field (empty; phones show the number pad) and **Join**, above **Let's Get Started** and visible without scrolling on a 375×667 phone (CAP-04-DEC-20) | The field and **Join** can't be used until the page is ready, so nothing typed is lost; **Join** can't be pressed twice for one code | n/a | None | Inline refusals under the field (CAP-04-WARN-07 to 09) or beside the button (WARN-06); a refusal goes away when the code is edited, and a second one is shown and announced again even when its words are the same. Also shown, below CAP-03-WARN-03, to a browser that hosts a session |
 | Entered view (phone) | "Session: <name>" when the session has a name; "You've been entered with the name:"; the entrant's name | "Connecting…" until the entry is confirmed | n/a | None | No controls: no withdraw, no rename (CAP-04-BR-08). "You are the winner!" appears once the entrant has won (CAP-05). Connection lost: CAP-04-WARN-06 over the page, with **Reload** once reconnecting gives up. Session ended: CAP-03-WARN-04 |
 | Host screen (CAP-03) | Count 0 and CAP-03's "No one has joined yet." line | As CAP-03 | Starfield: no order; enlarged QR view's list: newest first (CAP-03-BR-14) | None | Entrant count and starfield names (or the enlarged QR view's name list) change within 2 s as entrants enter or are removed. Disconnected entrants who are kept look the same as connected ones |
 
@@ -231,6 +271,13 @@ where a winner learns they won.
   entrant "sam lee", so it is refused with CAP-04-WARN-03. "José" typed with a combined accent and
   "JOSÉ" typed with a separate accent mark match. "👩‍👩‍👧 Mia" is 5 characters. A name of 30 "é"
   is accepted; 31 is refused with CAP-04-WARN-02. "STRASSE" matches a current entrant "Straße".
+
+**CAP-04-CALC-02: Preparing a join code.**
+1. Remove every white-space character (a non-breaking space included) and every hyphen or dash,
+   wherever it is.
+2. The code is valid when exactly 6 characters remain and each is a digit 0 to 9. Leading zeros count.
+- Worked example: "482 913", "482-913" and " 482913 " all become "482913". "48291", "4829134" and
+  "48291O" (a letter O) are not valid and get CAP-04-WARN-07. "004271" is valid; "4271" is not.
 
 ## Data Entities
 
@@ -271,7 +318,22 @@ entrant in any state is discarded (CAP-03-BR-06).
 
 ### RaffleSession (owned by CAP-03)
 
-Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hostBrowser, state.
+Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, joinCode, hostBrowser, state.
+
+### WrongCodeCount
+
+| Attribute | Type | Required | Constraints | Description |
+|-----------|------|----------|-------------|-------------|
+| connection | identifier | Yes | The public internet address the codes came from (for an IPv6 address, its network part, the first 64 bits, which one home or phone holds whole); held only while needed for CAP-04-BR-16, never shown, never in an activity event | Whose wrong codes these are |
+| wrongCodeTimes | list of date-time | Yes | Only those within the last CAP-04-CFG-04; measured as elapsed time | When each wrong code was tried |
+| waitingUntil | date-time | No | Set when the count reaches CAP-04-CFG-03; cleared, with the count, when it passes | While set, codes from this connection are refused |
+
+**Concrete Example:**
+> connection = 203.0.113.7, wrongCodeTimes = 30 times between 19:04:10Z and 19:04:52Z,
+> waitingUntil = 2026-12-24T19:05:52Z
+
+**Relationships:** None. It belongs to no session, and is discarded once its times are out of date or
+the service restarts.
 
 ## Business Rules
 
@@ -290,6 +352,10 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | CAP-04-BR-11 | An entry and a removal MUST appear on every open host tab (entrant count and starfield, or the name list in CAP-03's enlarged QR view) within 2 seconds (CAP-03-BR-09) | Constraint | CAP-04-UC-01 step 7; CAP-04-UC-03 step 2 |
 | CAP-04-BR-12 | An entrant's name MUST be displayed as text everywhere it appears (phone, starfield, the enlarged QR view's name list, winner overlay), never interpreted as markup (NF-SEC-10) | Constraint | CAP-04-UC-01 step 6 and 7 |
 | CAP-04-BR-13 | IF the service can't be reached when the entrant chooses Join Session THEN the system MUST make no entry, show CAP-04-WARN-06 and keep what was typed | Validation | CAP-04-UC-01 4.exc.6 |
+| CAP-04-BR-14 | The system MUST prepare a typed join code per CAP-04-CALC-02; IF it is not valid THEN the system MUST show CAP-04-WARN-07, keep what was typed, and MUST NOT count it as a wrong code | Validation | CAP-04-UC-04 step 3 |
+| CAP-04-BR-15 | IF a live session has the prepared code THEN the system MUST take the person to that session with the same result as opening its join link, including for the host browser (the host screen) and a device with an entry (the entered view). IF none has it THEN the system MUST show CAP-04-WARN-08, the same for a code never used and a code whose session ended | Constraint | CAP-04-UC-04 steps 3 and 4 |
+| CAP-04-BR-16 | A valid 6-digit code that no live session has is a wrong code. WHEN one internet connection has sent CAP-04-CFG-03 (default 30) wrong codes within CAP-04-CFG-04 (default 1 minute) THEN the system MUST refuse every code from that connection, right or wrong, with CAP-04-WARN-09 for CAP-04-CFG-04 from the last of them, and then start its count from zero. Codes tried during the wait MUST NOT lengthen it. Right codes MUST NOT count. The wait MUST NOT affect other connections, the join link, the QR code, or anyone already at an entry form or entered | Constraint | CAP-04-UC-04 step 3 |
+| CAP-04-BR-17 | IF the service can't be reached when the entrant chooses **Join** THEN the system MUST show CAP-04-WARN-06 and keep what was typed | Validation | CAP-04-UC-04 3.exc.4 |
 
 ## Configuration Points
 
@@ -297,6 +363,8 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 |-----------|------|---------------|-------------|---------------|-------------|
 | CAP-04-CFG-01 | Disconnected entrant removal delay | 2 minutes | 30 seconds – 30 minutes | Deployment | How long an entrant's device may be disconnected without a break, in a session that doesn't keep disconnected entrants, before the entrant is removed; the number shown in CAP-04-WARN-05 follows it |
 | CAP-04-CFG-02 | Entrant name length | 30 characters | 10–60 | Deployment | Longest entrant name accepted, in user-perceived characters after preparing (CAP-04-CALC-01); the number shown in CAP-04-WARN-02 follows it |
+| CAP-04-CFG-03 | Wrong codes allowed | 30 | 5–1,000 | Deployment | How many wrong join codes one internet connection may send within CAP-04-CFG-04 before it has to wait (CAP-04-BR-16) |
+| CAP-04-CFG-04 | Wrong code window and wait | 1 minute | 10 seconds – 60 minutes | Deployment | Both the time in which wrong codes are counted and how long the wait lasts; the time shown in CAP-04-WARN-09 follows it |
 
 ## Acceptance Criteria
 
@@ -333,6 +401,20 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | AC-04-29 | GIVEN an entrant named `<b>Sam</b>`, THEN the phone, the starfield, the enlarged QR view's name list (CAP-03-BR-14) and the winner overlay show those characters literally |
 | AC-04-30 | GIVEN an entry is made, THEN exactly one CAP-04-AE-01 is recorded with sessionId, entrantCount and reentry (true only for a re-entry after removal) and no entrant name; a refused entry, a return to an entry and a removal record none |
 | AC-04-31 | GIVEN CAP-04-CFG-01 set to 5 minutes, WHEN an entrant in a session that doesn't keep disconnected entrants is disconnected for 4 minutes and reconnects, THEN they are still entered, and CAP-04-WARN-05 names 5 minutes |
+| AC-04-32 | GIVEN a live session named "Holiday Party 2026" with join code 482913, WHEN a phone types "482913", "482 913" or "482-913" on the home page and chooses Join, THEN it shows that session's entry form with "Session: Holiday Party 2026", and entering a name works as in AC-04-03 |
+| AC-04-33 | GIVEN a live session with join code 004271, WHEN a phone types "004271", THEN it gets the session's entry form; WHEN it types "4271", THEN CAP-04-WARN-07 shows |
+| AC-04-34 | GIVEN the home page, WHEN a phone chooses Join with the field empty, or with "48291", "4829134" or "48291O", THEN CAP-04-WARN-07 shows under the field, what was typed is kept, and no wrong code is counted |
+| AC-04-35 | GIVEN no live session has code 111111, WHEN a phone types it and chooses Join, THEN CAP-04-WARN-08 shows under the field and what was typed is kept |
+| AC-04-36 | GIVEN a session with code 482913 has ended and no live session has that code, WHEN a phone types it, THEN CAP-04-WARN-08 shows |
+| AC-04-37 | GIVEN a phone with an entry in a live session, WHEN it types the session's code, THEN it shows the entered view; GIVEN the session's host browser, WHEN it types the code, THEN it shows the host screen; GIVEN a browser hosting a different session, WHEN it types the code, THEN it gets the entry form |
+| AC-04-38 | GIVEN a connection that has sent 29 wrong codes in the last minute, WHEN it sends a right code, THEN it gets the entry form; GIVEN it then sends a 30th wrong code within that minute, THEN that one shows CAP-04-WARN-08 and the next code, even a right one, shows CAP-04-WARN-09 |
+| AC-04-39 | GIVEN a connection waiting under CAP-04-BR-16, WHEN it tries more codes during the wait, THEN each shows CAP-04-WARN-09; WHEN 1 minute has passed since the 30th wrong code, THEN a right code gets the entry form and the count starts from zero |
+| AC-04-40 | GIVEN a connection waiting under CAP-04-BR-16, THEN a phone on it that opens the join link gets the entry form and can enter, and a phone on another connection can join with the code |
+| AC-04-41 | GIVEN 500 phones on one connection, WHEN each types the right code within one minute, THEN every one gets the entry form |
+| AC-04-42 | GIVEN 30 wrong codes from one connection spread evenly over 2 minutes, THEN CAP-04-WARN-09 never shows |
+| AC-04-43 | GIVEN a typed code, WHEN the service can't be reached as the entrant chooses Join, THEN CAP-04-WARN-06 shows beside the button and what was typed is kept |
+| AC-04-44 | GIVEN a 375×667 phone with no hosted session, WHEN it opens the home page, THEN the Join code field and Join show above Let's Get Started without scrolling, and the field brings up the number pad; GIVEN a browser hosting a session, THEN the field and Join show below CAP-03-WARN-03 |
+| AC-04-45 | GIVEN any code is typed, right, wrong or refused, THEN no activity event is recorded for it; an entry that follows records its one CAP-04-AE-01 as usual |
 
 ## Traceability
 
@@ -353,6 +435,10 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | CAP-04-BR-11 | AC-04-03, AC-04-20 |
 | CAP-04-BR-12 | AC-04-29 |
 | CAP-04-BR-13 | AC-04-27 |
+| CAP-04-BR-14 | AC-04-32, AC-04-33, AC-04-34 |
+| CAP-04-BR-15 | AC-04-32, AC-04-35, AC-04-36, AC-04-37 |
+| CAP-04-BR-16 | AC-04-38, AC-04-39, AC-04-40, AC-04-41, AC-04-42 |
+| CAP-04-BR-17 | AC-04-43 |
 
 **Use Case Flow → Acceptance Criteria:**
 
@@ -377,6 +463,11 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | CAP-04-UC-03 | Primary Flow | AC-04-20, AC-04-31 |
 | CAP-04-UC-03 | 1.alt.1 | AC-04-18 |
 | CAP-04-UC-03 | 1.alt.2 | AC-04-19, AC-04-31 |
+| CAP-04-UC-04 | Primary Flow | AC-04-32, AC-04-33, AC-04-37, AC-04-41, AC-04-44, AC-04-45 |
+| CAP-04-UC-04 | 3.exc.1 | AC-04-34 |
+| CAP-04-UC-04 | 3.exc.2 | AC-04-35, AC-04-36 |
+| CAP-04-UC-04 | 3.exc.3 | AC-04-38, AC-04-39, AC-04-40 |
+| CAP-04-UC-04 | 3.exc.4 | AC-04-43 |
 
 ## Current vs. New Behavior
 
@@ -388,12 +479,14 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | Session full | No limit | 500 entrants; later entries refused with a message | None |
 | Ended or unknown link | The join call failed with no message | CAP-03-WARN-04 | None |
 | Winner message | "You are the winner!" only while the entrant was the latest winner | Stays for the rest of the session (CAP-05) | None |
+| Ways to join | Scan the QR code or open the join link | Also type the session's 6-digit code on the home page (2026-12-24) | None |
 
 ## Amendments to Other Capabilities
 
 | Capability | Change |
 |------------|--------|
 | CAP-03 Host a Raffle Session | CAP-03-IF-03's trigger names an entrant entering, disconnecting, reconnecting or being removed, as this capability sends them (plan review round 1, 2026-12-22). CAP-03-BR-11's traceability row points at AC-04-15 and AC-04-16, which test the entrant limit here (2026-12-21) |
+| CAP-03 Host a Raffle Session | The home page carries the join code field and **Join** above **Let's Get Started** (CAP-04-UC-04); sessions have a joinCode, shown on the host screen (CAP-03-BR-15, BR-16) (2026-12-24) |
 
 ## Key Decisions
 
@@ -415,6 +508,11 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | CAP-04-DEC-14 | Message wording of CAP-04-WARN-01 to WARN-06. Default chosen during spec writing | Each says what to do next (NF-ERR-05) | None |
 | CAP-04-DEC-15 | The host can't remove or manage individual entrants in the first release; CAP-06 Manage Entrants stays Could Have (2026-12-21) | First release keeps the old site's controls plus the disconnect setting | Any CAP-06 control now |
 | CAP-04-DEC-16 | **Join Session** has no human check and no rate limit for now, a deliberate exception to NF-SEC-11 like CAP-03-DEC-10 (2026-12-22) | Each session is already bounded: at most 500 entrants, one entry per browser, unique names, and it ends; a per-address limit would block attendees sharing a venue's Wi-Fi, and a human check slows entry from a phone. Revisit if abused | A per-session entry rate limit; a human check (Cloudflare Turnstile); a per-address rate limit |
+| CAP-04-DEC-17 | The join code is typed on the home page (stakeholder, 2026-12-24) | One short address to show and remember, and anyone who lands there finds the box | A page of its own at a longer address; the code as part of the address (a typo is harder to notice and fix) |
+| CAP-04-DEC-18 | Wrong codes are limited per internet connection: 30 in a minute, then a one-minute wait; right codes never count. Joining by code has no human check, an exception to that half of NF-SEC-11 (stakeholder, 2026-12-24) | Stops a script from searching all one million codes quickly, while a crowd on one venue Wi-Fi can still join at once | No limit, as for Create Session and Join Session; the limit plus a human check |
+| CAP-04-DEC-19 | During the wait right codes are refused too, tries don't lengthen it, and a badly formed code doesn't count. Known limit: someone guessing on a venue's Wi-Fi can make the others there wait up to a minute at a time; the QR code and link keep working. Defaults chosen during spec writing (2026-12-24) | A wait that let right codes through would still tell a script which codes are live | Counting per browser (a script just drops its cookies) |
+| CAP-04-DEC-20 | On the home page, joining comes first and **Let's Get Started** sits below it (stakeholder, 2026-12-24). A browser that hosts a session sees CAP-03-WARN-03 above the join field. The hosting order is a default chosen during spec writing | At an event most people opening the home page are there to type a code; a host coming back wants their session | **Let's Get Started** first with a smaller code box under it |
+| CAP-04-DEC-21 | Typing a code emits no activity event, and CAP-04-AE-01 doesn't say how the person joined. Default chosen during spec writing (2026-12-24) | Follows CAP-03-DEC-14 and CAP-04-DEC-13: entries are counted, refusals aren't | An event per wrong code; a joined-by property on CAP-04-AE-01 |
 
 ## Warnings & Notifications
 
@@ -426,6 +524,9 @@ Relied on, not changed: sessionId, name, keepDisconnectedEntrants, joinLink, hos
 | CAP-04-WARN-04 | Session full (CAP-04-BR-04) | Error | "This session is full, so no more entries can be accepted. You can try again later in case a place opens up." | P-02 Entrant | Try again later |
 | CAP-04-WARN-05 | A device whose entry was removed returns (CAP-04-BR-07) | Info | "You were removed from the drawing because your phone was disconnected for more than 2 minutes. Enter your name to join again." (the duration is the configured CAP-04-CFG-01 value) | P-02 Entrant | Enter again |
 | CAP-04-WARN-06 | The service can't be reached for an entry or by an entered phone | Error | "Can't reach Pick-a-Name right now. Check your connection and try again." | P-02 Entrant | Retry; once reconnecting has given up, a **Reload** button reloads the page |
+| CAP-04-WARN-07 | Typed code is not 6 digits (CAP-04-BR-14) | Error | "Enter the 6-digit code shown on the host's screen." | P-02 Entrant | Fix the code |
+| CAP-04-WARN-08 | No live session has the typed code (CAP-04-BR-15) | Error | "No session is using that code. Check the code and try again." | P-02 Entrant | Check the code |
+| CAP-04-WARN-09 | The connection is waiting after too many wrong codes (CAP-04-BR-16) | Error | "Too many wrong codes from this network. Scan the QR code instead, or try again in 1 minute." (the time is the configured CAP-04-CFG-04 value) | P-02 Entrant | Scan the QR code, or wait |
 
 ## Open Questions
 

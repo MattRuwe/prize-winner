@@ -8,8 +8,8 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.6.2 |
-| Last Updated | 2026-12-22 |
+| Version | 1.7.2 |
+| Last Updated | 2026-12-24 |
 | Status | In Progress: CAP-03 to CAP-05 specified; CAP-06 not started (not in the first release) |
 
 ---
@@ -19,7 +19,7 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 | Field | Description |
 |-------|-------------|
 | **Product Name** | Pick-a-Name |
-| **Purpose Statement** | Lets someone running an in-person event hold a live prize drawing: attendees enter by scanning a QR code and typing their name, and the host draws winners on a shared screen. It replaces paper tickets and hand-drawn names. |
+| **Purpose Statement** | Lets someone running an in-person event hold a live prize drawing: attendees enter by scanning a QR code or typing a short code, then typing their name, and the host draws winners on a shared screen. It replaces paper tickets and hand-drawn names. |
 | **System Boundaries** | **In scope:** creating a live raffle session, entering it from a phone, drawing winners on a shared screen, and the host's control of entrants. **Out of scope:** user accounts and sign-in, anything kept after a session ends, payments, scheduled or online-only (non-live) drawings. |
 | **Key Assumptions** | Entrants are physically present and join from their own phone. The host runs the session from one browser, usually shown on a projector or large display. A session holds at most 500 entrants (CAP-03-DEC-06), so every name can appear on the drawing screen. A restart or redeploy of the service ends every live session (CAP-03-DEC-09). |
 | **Known Constraints** | **No user accounts:** the host is identified only as the browser that created the session. **No persistent data.** Everything the system holds lives only as long as a live session; nothing is kept after it ends (stakeholder decision, 2026-12-21). **Running cost must stay minimal:** no paid data store. |
@@ -51,7 +51,7 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 | **Goals** | Start a session quickly; get attendees entered; draw winners in front of the room; recover the session if the page refreshes |
 | **Constraints** | No account; controls only the session(s) created from their own browser |
 | **Frequency of Use** | Occasional (per event) |
-| **Relationship to Other Personas** | Invites P-02 Entrants by showing the QR code; draws winners from them |
+| **Relationship to Other Personas** | Invites P-02 Entrants by showing the QR code and join code; draws winners from them |
 
 ### P-02 Entrant
 
@@ -75,8 +75,8 @@ CAP-01 and CAP-02 referred to.
 |----|-----------|----------|--------|--------------|------|
 | CAP-01 | User Identity & Authentication | — | ⊘ Shelved | None | [spec](01-cap-user-identity-authentication.md) — template foundation; no accounts in this product. Its code is still present and is removed by the first plan |
 | CAP-02 | Permission-Based Authorization | — | ⊘ Shelved | CAP-01 | [spec](02-cap-permission-based-authorization.md) — as CAP-01 |
-| CAP-03 | Host a Raffle Session | Must Have | ✓ Implemented | None | [spec](03-cap-host-raffle-session.md) — enlarged QR view added 2026-12-22 (sessions start with a big QR code and a name list; the host shrinks it to draw); amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
-| CAP-04 | Enter a Raffle | Must Have | ✓ Implemented | CAP-03 | [spec](04-cap-enter-raffle.md) — amended by CAP-03 (2026-12-22): BR-11, BR-12 and AC-04-29 name the enlarged QR view's name list; join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
+| CAP-03 | Host a Raffle Session | Must Have | ◐ Partial | None | [spec](03-cap-host-raffle-session.md) — 6-digit join code and **Copy link** added 2026-12-24, not built yet; enlarged QR view added 2026-12-22 (sessions start with a big QR code and a name list; the host shrinks it to draw); amended by CAP-05 (2026-12-21): host screen carries Show Winner, the reveal, the winner overlay and the pool-reset notice; by CAP-04 and CAP-05 (2026-12-22): CAP-03-IF-03 trigger, CAP-03-BR-11 traceability, AE-02/AE-03 winCount counts landed wins |
+| CAP-04 | Enter a Raffle | Must Have | ◐ Partial | CAP-03 | [spec](04-cap-enter-raffle.md) — joining by typed code on the home page (CAP-04-UC-04) added 2026-12-24, not built yet; amended by CAP-03 (2026-12-22): BR-11, BR-12 and AC-04-29 name the enlarged QR view's name list; join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
 | CAP-05 | Draw Winners | Must Have | ✓ Implemented | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — amended by CAP-03 (2026-12-22): Show Winner, the overlay and the pool-reset notice show only in the standard view (BR-05, BR-07, UC-01); one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
 | CAP-06 | Manage Entrants | Could Have | ○ Not Started | CAP-03, CAP-04, CAP-05 | Not in the first release (2026-12-21; CAP-04-DEC-15). Candidates, none chosen yet: remove an entrant, entrant list with connection/winner status, lock entries, void last winner and redraw [NOT YET SPECIFIED: which are wanted] |
 
@@ -100,9 +100,10 @@ dropped.
 
 | Entity | Owning Capability | Shared With | Description |
 |--------|-------------------|-------------|-------------|
-| RaffleSession | CAP-03 | CAP-04, CAP-05, CAP-06 | A live drawing: optional name, the keep-disconnected setting, its join link, the host browser that controls it, and qrEnlarged (which view every host tab shows). Exists only while live |
+| RaffleSession | CAP-03 | CAP-04, CAP-05, CAP-06 | A live drawing: optional name, the keep-disconnected setting, its join link, its 6-digit joinCode, the host browser that controls it, and qrEnlarged (which view every host tab shows). Exists only while live |
 | Entrant | CAP-04 | CAP-03, CAP-05, CAP-06 | A name entered into one session from one device: entrantId, name (1–30 characters, unique in the session ignoring case), deviceEntryKey (lets only that device return to the entry), state (Connected, Disconnected, Removed), disconnectedSince, joinedAt. Removed entrants are discarded at once |
 | Win | CAP-05 | CAP-03, CAP-04, CAP-06 | One draw's result: winId, entrantId, roundNumber, drawNumber, drawnAt, revealLandsAt. Kept across rounds until the session ends; discarded when its entrant is removed. CAP-05 also adds currentRound, drawState (Ready, Revealing) and shownWin to RaffleSession |
+| WrongCodeCount | CAP-04 | None | Recent wrong join codes from one internet connection, and until when it has to wait (CAP-04-BR-16). Belongs to no session; held in passing, never kept |
 
 **Entity Relationships:**
 ```
@@ -122,7 +123,7 @@ Win belongs-to RaffleSession
 
 | Flow ID | From | To | Trigger | Data Passed |
 |---------|------|----|---------|-------------|
-| CAP-03-IF-01 | CAP-03 | CAP-04 | Session created | RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink) |
+| CAP-03-IF-01 | CAP-03 | CAP-04 | Session created | RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink, joinCode) |
 | CAP-03-IF-02 | CAP-03 | CAP-04, CAP-05, CAP-06 | Session ended (host, replaced, expired, restart) | RaffleSession (sessionId, endReason) |
 | CAP-03-IF-03 | CAP-04, CAP-05 | CAP-03 | Entrant enters, disconnects, reconnects or is removed; a draw starts or lands; a shown winner is removed; the pool-reset notice appears or clears | Entrant (name, state), Win, reveal state, pool-reset notice |
 | CAP-04-IF-01 | CAP-04 | CAP-05 | Entrant enters or is removed | Entrant (entrantId, name, state); a removal discards the entrant's wins |
@@ -147,7 +148,7 @@ Win belongs-to RaffleSession
 | Capability | One coherent thing the system does for its users, specified in one file |
 | Session | One live raffle, created by a host; ends when the host ends it, when the same browser replaces it with a new one, after 30 minutes with no host tab connected, or when the service restarts |
 | Host screen | The creating browser's view, in one of two views every host tab shares: the enlarged QR view or the standard view |
-| Enlarged QR view | The host screen while people join (and how a new session opens): a large QR code, the join link, the entrant count and the names as a list, newest first; no draw button (CAP-03-UC-05) |
+| Enlarged QR view | The host screen while people join (and how a new session opens): a large QR code, the join code, the entrant count and the names as a list, newest first; no draw button (CAP-03-UC-05) |
 | Standard view | The host screen for drawing: the QR panel at its standard size over the name starfield, with Show Winner |
 | Entrant | A person entered in a session under a name, from one device |
 | Draw | One press of the host's **Show Winner** button, picking one winner uniformly at random from the eligible entrants (CAP-05) |
@@ -157,7 +158,10 @@ Win belongs-to RaffleSession
 | Pool-reset notice | The host-screen message "Everyone has won once. The next draw includes everyone again." shown before the draw that starts a new round (CAP-05-WARN-01) |
 | Reveal | The few seconds (default 3) after a draw in which names cycle in the starfield before the winner lands; Show Winner is disabled meanwhile |
 | Winner overlay | "🏆 <name> 🏆" over the host screen, from the moment a reveal lands until the next draw starts |
-| Entry form | What a phone opening a join link sees before it has entered: the session name, a name field and Join Session |
+| Entry form | What a phone opening a join link or typing a join code sees before it has entered: the session name, a name field and Join Session |
+| Join link | A session's full web address: what the QR code holds and **Copy link** copies |
+| Join code | A live session's 6-digit code, shown on the host screen as "482 913" and typed on the home page to join; can be reused once the session ends (CAP-03-BR-15) |
+| Wrong code | A 6-digit code typed on the home page that no live session has (CAP-04-BR-16) |
 | Entered view | What an entered phone sees: the session name, "You've been entered with the name:", the name, and "You are the winner!" once it has won |
 | Removed entrant | An entrant dropped after CAP-04-CFG-01 (default 2 minutes) disconnected, in a session that doesn't keep disconnected entrants; their name, place and wins are freed, and their phone may enter again |
 | Host browser | The browser that created a session; any of its tabs shows the host screen at the session's join link, and its home page shows CAP-03-WARN-03 instead |
@@ -180,6 +184,9 @@ Win belongs-to RaffleSession
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.7.2 | 2026-12-24 | Join code review round 2: CAP-04-CALC-02 names non-breaking spaces and dashes; CAP-03-UC-06 2.exc.1 and AC-03-40 say how CAP-03-WARN-07 closes; repeated code refusals are shown again (CAP-04 UI table) |
+| 1.7.1 | 2026-12-24 | Join code review round 1: CAP-04 WrongCodeCount.connection defines an IPv6 connection by its network part; CAP-04-DEC-18 reworded; both specs link the join code plan |
+| 1.7.0 | 2026-12-24 | CAP-03 and CAP-04 enhancement: join with a typed 6-digit code. CAP-03-BR-15 to BR-17, UC-06, AC-03-36 to AC-03-40, DEC-22 to DEC-25 (the code replaces the join link text on the host screen; **Copy link**); CAP-04-UC-04, BR-14 to BR-17, CALC-02, CFG-03 and CFG-04, AC-04-32 to AC-04-45, DEC-17 to DEC-21 (typed on the home page, joining first; 30 wrong codes a minute per connection). NF-SEC-11 note extended |
 | 1.6.2 | 2026-12-22 | Enlarged QR view review round 2: BR-14 rewritten (session name on one line, QR never smaller than the standard one, list may drop to none on small screens; following the stakeholder's DEC-21); CAP-05-BR-06 refuses a draw while enlarged; AC-03-28, AC-03-30, UC-05 3.exc.1 and the RaffleSession example updated |
 | 1.6.1 | 2026-12-22 | Enlarged QR view review round 1: CAP-03-DEC-20 (stakeholder: the QR code is as large as fits with everything on screen; twice the standard size required only at 1280×900 and up) and DEC-21 (stakeholder: the name list shrinks before the QR code), BR-14, AC-03-28 and AC-03-30 reworded; CAP-05-BR-05 and UC-01 precondition, CAP-04-BR-12 and AC-04-29 amended; CAP-03 Amendments section moved before Key Decisions; CAP-04 and CAP-05 overview rows marked amended |
 | 1.6.0 | 2026-12-22 | CAP-03 enhancement: enlarged QR view (CAP-03-UC-05, BR-13, BR-14, AC-03-28 to AC-03-35, DEC-15 to DEC-19, RaffleSession.qrEnlarged). A new session opens with a big QR code and a name list; Show Winner only in the standard view; every host tab follows a switch. CAP-04-BR-11 and CAP-05-BR-07 amended to match |
