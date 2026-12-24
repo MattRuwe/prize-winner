@@ -1,0 +1,29 @@
+@using Microsoft.Extensions.Options
+@using PickAName.Core
+@inject IOptions<AppOptions> App
+
+@* How to join, in both views of the host screen (CAP-03-BR-16; join-code plan A10): the address to type,
+   the join code and Copy link (CAP-03-UC-06, BR-17). The copy runs in the browser
+   (PickAName.UI.lib.module.js, A9): it sets data-copy-state on this element and writes CAP-03-WARN-06 into
+   the status element, and app.css shows CAP-03-WARN-07. Nothing here renders data-copy-state, so a new
+   entrant doesn't clear it. *@
+<div class="join-instructions" data-copy-control="true" data-testid="join-instructions">
+    <span class="join-lead">Go to <span class="join-address">@App.Value.AddressToType</span> and enter</span>
+    <span class="join-code" data-testid="join-code">@JoinCodes.Display(JoinCode)</span>
+    <span class="copy-link">
+        <MudButton Variant="Variant.Text" Color="Color.Primary" data-copy-link="@JoinLink" data-testid="copy-link">Copy link</MudButton>
+        @* Always in the page and empty until a copy, so a screen reader announces it. *@
+        <span class="copy-done" role="status" data-copied-text="@SessionMessages.LinkCopied" data-testid="copy-done"></span>
+    </span>
+    <div class="copy-failed" role="alert" data-testid="copy-failed">
+        <label for="join-link-text">@SessionMessages.CopyFailed</label>
+        <textarea id="join-link-text" readonly rows="2" value="@JoinLink" data-testid="copy-failed-link"></textarea>
+        <button type="button" data-copy-close="true" data-testid="copy-failed-close">Close</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string JoinLink { get; set; } = "";
+
+    [Parameter, EditorRequired] public string JoinCode { get; set; } = "";
+}

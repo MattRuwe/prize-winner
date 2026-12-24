@@ -40,8 +40,8 @@
     else if (_snapshot.QrEnlarged)
     {
         @* CAP-03-BR-14, DEC-20, DEC-21: the enlarged QR view. A grid with no page scroll: the session name on
-           one line (the full name in its title), the heading, the QR code as large as fits with the join link
-           under it, then the count, Shrink QR code and End session in one row. No Show Winner, no
+           one line (the full name in its title), the heading, the QR code as large as fits, the join
+           instructions (CAP-03-BR-16), then the count, Shrink QR code and End session in one row. No Show Winner, no
            CAP-05-WARN-01 (big-qr plan A5, A6). *@
         <div class="host-screen host-enlarged" data-testid="host-screen" data-draw-state="@_snapshot.Draw.State">
             @if (_snapshot.Name is not null)
@@ -51,13 +51,13 @@
             <h2 class="qr-heading">Scan QR code to join.</h2>
             <div class="qr-cell">
                 <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
-                <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
             </div>
+            <JoinInstructions JoinLink="@_snapshot.JoinLink" JoinCode="@_snapshot.JoinCode" />
             <div class="enlarged-footer">
                 <p class="entrant-count">Entrants: <span class="entrant-count-number" data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
                 @if (_snapshot.EntrantCount == 0)
                 {
-                    <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code to enter.</p>
+                    <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code or type the code to enter.</p>
                 }
                 <div class="host-controls">
                     @* CAP-03-UC-05 step 3, CAP-03-DEC-19. *@
@@ -80,7 +80,7 @@
             <div class="qr-panel">
                 <h2 class="qr-heading">Scan QR code to join.</h2>
                 <img src="@_qrCode" alt="QR code for the join link" class="qr-image" data-testid="qr-code" />
-                <div class="join-link"><a href="@_snapshot.JoinLink" data-testid="join-link">@_snapshot.JoinLink</a></div>
+                <JoinInstructions JoinLink="@_snapshot.JoinLink" JoinCode="@_snapshot.JoinCode" />
             </div>
             @* CAP-03-UC-05 step 5: back to the enlarged QR view for late arrivals; not while a reveal plays
                (5.alt.1, CAP-05-BR-07). *@
@@ -90,7 +90,7 @@
             <p class="entrant-count">Entrants: <span class="entrant-count-number" data-testid="entrant-count">@_snapshot.EntrantCount</span></p>
             @if (_snapshot.EntrantCount == 0)
             {
-                <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code to enter.</p>
+                <p class="empty-state" data-testid="empty-state">No one has joined yet. Scan the QR code or type the code to enter.</p>
             }
             <div class="host-controls">
                 @* CAP-05-UC-01: Show Winner, with no confirmation (DEC-11). Enabled only when the session says

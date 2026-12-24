@@ -13,7 +13,23 @@ public sealed class HostScreenPage(IPage page)
 
     public ILocator QrCode => Root.GetByTestId("qr-code");
 
-    public ILocator JoinLink => Root.GetByTestId("join-link");
+    /// <summary>"Go to picka.name and enter 482 913", with Copy link (CAP-03-BR-16, BR-17).</summary>
+    public ILocator JoinInstructions => Root.GetByTestId("join-instructions");
+
+    /// <summary>The join code as shown, "482 913".</summary>
+    public ILocator JoinCode => Root.GetByTestId("join-code");
+
+    public ILocator CopyLink => Root.GetByTestId("copy-link");
+
+    /// <summary>CAP-03-WARN-06's live region: empty until a copy.</summary>
+    public ILocator LinkCopied => Root.GetByTestId("copy-done");
+
+    /// <summary>CAP-03-WARN-07, in the page at all times and hidden until a copy is refused.</summary>
+    public ILocator CopyFailed => Root.GetByTestId("copy-failed");
+
+    public ILocator CopyFailedLink => Root.GetByTestId("copy-failed-link");
+
+    public ILocator CopyFailedClose => Root.GetByTestId("copy-failed-close");
 
     public ILocator EntrantCount => Root.GetByTestId("entrant-count");
 
@@ -60,10 +76,18 @@ public sealed class HostScreenPage(IPage page)
     /// </summary>
     public string SessionId => Regex.Match(page.Url, "/join/([A-Za-z0-9]{12})$").Groups[1].Value;
 
+    /// <summary>The full join link, which only Copy link holds (CAP-03-BR-16).</summary>
     public async Task<string> JoinLinkTextAsync()
     {
-        await Assertions.Expect(JoinLink).ToBeVisibleAsync();
-        return (await JoinLink.TextContentAsync())!.Trim();
+        await Assertions.Expect(CopyLink).ToBeVisibleAsync();
+        return (await CopyLink.GetAttributeAsync("data-copy-link"))!;
+    }
+
+    /// <summary>The join code as shown, checked to be two groups of three digits (CAP-03-BR-16).</summary>
+    public async Task<string> JoinCodeTextAsync()
+    {
+        await Assertions.Expect(JoinCode).ToHaveTextAsync(new Regex("^[0-9]{3} [0-9]{3}$"));
+        return (await JoinCode.TextContentAsync())!.Trim();
     }
 
     /// <summary>

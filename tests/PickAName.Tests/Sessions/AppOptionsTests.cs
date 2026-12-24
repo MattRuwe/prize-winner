@@ -37,4 +37,15 @@ public class AppOptionsTests
 
         CollectionAssert.AreEqual(new[] { message }, error.Failures.ToArray());
     }
+
+    // CAP-03-BR-16: the address people type is the site's own, without "https://" or "www.".
+    [TestMethod]
+    [DataRow("https://www.picka.name", "picka.name")]
+    [DataRow("https://picka.name", "picka.name")]
+    [DataRow("http://localhost:5100", "localhost:5100")]
+    [DataRow("https://www.picka.name:8443", "picka.name:8443")]
+    [DataRow("https://my.www.picka.name", "my.www.picka.name")]
+    [DataRow("https://wwwpicka.name", "wwwpicka.name")]
+    public void CAP_03_BR_16_TheAddressToType(string baseUrl, string expected) =>
+        Assert.AreEqual(expected, new AppOptions { BaseUrl = baseUrl }.AddressToType);
 }

@@ -126,6 +126,33 @@ button:focus-visible,
     margin-bottom: 2rem;
 }
 
+/* Joining with a code (JoinCodeForm.razor, CAP-04-UC-04), above Let's Get Started (CAP-04-DEC-20). */
+.join-code-form {
+    width: 100%;
+    max-width: 24rem;
+    margin-bottom: 2rem;
+}
+
+.join-code-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.join-code-row .join-code-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.join-code-row .mud-button-root {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.home .already-hosting {
+    margin-bottom: 2rem;
+}
+
 .home .already-hosting .d-flex {
     justify-content: flex-start !important;
 }
@@ -167,14 +194,97 @@ button:focus-visible,
     image-rendering: pixelated;
 }
 
-.join-link {
-    margin-top: 0.5rem;
-    font-size: 1rem;
+/* The join instructions (JoinInstructions.razor; CAP-03-BR-16, BR-17): the address, the code, Copy link.
+   Positioned, so the copy messages open upward over the layout and never change its size (join-code plan
+   A9). */
+.join-instructions {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.75rem;
 }
 
-.join-link a {
+.join-lead {
+    font-size: 1rem;
+    line-height: 1.25;
+}
+
+.join-address {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Lining figures: the font's default ones are uneven in height, and its 0 reads as a letter o. */
+.join-code {
+    font-family: var(--pan-display);
+    font-variant-numeric: lining-nums;
+    font-size: 2.25rem;
+    line-height: 1.05;
+    white-space: nowrap;
+}
+
+.copy-link {
+    position: relative;
+}
+
+.copy-link .mud-button-root {
+    white-space: nowrap;
+}
+
+.copy-done:not(:empty),
+.copy-failed {
+    position: absolute;
+    bottom: calc(100% + 0.25rem);
+    left: 0;
+    z-index: 3;
+    border-radius: 6px;
+    background: var(--pan-ink);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.copy-done:not(:empty) {
+    padding: 0.35rem 0.75rem;
+    white-space: nowrap;
+}
+
+.copy-failed {
+    display: none;
+    box-sizing: border-box;
+    width: min(100%, 26rem);
+    padding: 0.75rem;
+}
+
+[data-copy-state="failed"] .copy-failed {
+    display: block;
+}
+
+/* The whole link shows, wrapped, at a size iPhones don't zoom in on. */
+.copy-failed textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0.5rem 0;
+    padding: 0.35rem 0.5rem;
+    border: none;
+    border-radius: 4px;
+    background: #fff;
     color: var(--pan-ink);
-    text-underline-offset: 3px;
+    font: 1rem/1.3 var(--pan-body);
+    word-break: break-all;
+    resize: none;
+}
+
+.copy-failed button {
+    padding: 0.35rem 1rem;
+    border: 1px solid #fff;
+    border-radius: 4px;
+    background: transparent;
+    color: #fff;
+    font: 700 1rem var(--pan-body);
+    cursor: pointer;
 }
 
 .entrant-count {
@@ -285,7 +395,9 @@ body:has(.host-enlarged) .starfield-winner-overlay {
     display: none;
 }
 
-/* A full-height grid: the name, the heading, the QR cell (all the height left), the footer row. */
+/* A full-height grid: the name, the heading, the QR cell (all the height left), the join instructions, the
+   footer row. Each has its own row number: the name is optional (CAP-03-BR-01), and filled in order the QR
+   cell of a session with no name would land in an auto row and collapse (join-code plan A11). */
 body:has(.host-enlarged) .rail {
     display: flex;
     flex-direction: column;
@@ -299,9 +411,15 @@ body:has(.host-enlarged) .rail {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     row-gap: 0.5rem;
 }
+
+.host-enlarged .host-session-name { grid-row: 1; }
+.host-enlarged .qr-heading { grid-row: 2; }
+.host-enlarged .qr-cell { grid-row: 3; }
+.host-enlarged .join-instructions { grid-row: 4; }
+.host-enlarged .enlarged-footer { grid-row: 5; }
 
 /* CAP-03-BR-14: the session name on one line, cut short with "…"; the full name is in its title. */
 .host-enlarged .host-session-name.mud-typography {
@@ -318,22 +436,31 @@ body:has(.host-enlarged) .rail {
 }
 
 /* The QR code is as large as the cell allows, by width and by height (CAP-03-DEC-20), and never smaller
-   than the standard view's 300px (DEC-21). The cell leaves room for the join link under it. */
+   than the standard view's 300px (DEC-21). The cell holds only the image. */
 .host-enlarged .qr-cell {
     container-type: size;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
 }
 
 .host-enlarged .qr-image {
-    width: min(100cqw, 100cqh - 2.25rem);
+    width: min(100cqw, 100cqh);
     min-width: min(300px, 100%);
     max-width: 100%;
 }
 
-.host-enlarged .join-link {
-    margin-top: 0.35rem;
+/* One row at every width: the words wrap beside the code instead of pushing it down. The code is the
+   largest text on a big screen (CAP-03-BR-16), and its line height is part of the QR code's size (A11). */
+.host-enlarged .join-instructions {
+    flex-wrap: nowrap;
+    margin-top: 0;
+}
+
+.host-enlarged .join-code {
+    font-size: clamp(1.75rem, 3.7vw, 3.25rem);
+}
+
+.host-enlarged .entrant-count-number {
+    font-size: 2rem;
 }
 
 /* The count, Shrink QR code and End session in one row. */
@@ -447,7 +574,8 @@ body:has(.host-enlarged) .rail {
         transform: none;
     }
 
-    /* The enlarged QR view on a phone (big-qr plan A5): the QR code fills the rail's width, and the list
+    /* The enlarged QR view on a phone (big-qr plan A5): the QR code is as large as the rail's width and
+       the height left allow, never under the standard view's (CAP-03-BR-14; join-code plan A11), and the list
        follows under the rail as a band of sky, clipped at the bottom of the screen. It may show no names
        (CAP-03-DEC-21). */
     body:has(.host-enlarged) .rail {
@@ -471,7 +599,7 @@ body:has(.host-enlarged) .rail {
     }
 
     .host-enlarged .qr-image {
-        width: 100%;
+        width: min(100%, max(300px, 100svh - 48px - 17.5rem));
         min-width: 0;
     }
 
@@ -569,7 +697,7 @@ body:has(.phone-won) .top-bar.mud-appbar,
     overflow-wrap: anywhere;
 }
 
-/* CAP-04-WARN-06 beside Join Session (plan A16): ReconnectModal.razor.js sets body[data-connection]
+/* CAP-04-WARN-06 beside Join Session, and beside Join on the home page (plan A16; join-code plan A6): ReconnectModal.razor.js sets body[data-connection]
    to "down" while the circuit is disconnected, retrying or paused. Then the note shows and taps on the
    button stop at the browser. pointer-events doesn't disable the button: Enter in the field still
    submits, and that submit never reaches the server, which is harmless (CAP-04-BR-13: no entry is
@@ -584,7 +712,7 @@ body[data-connection="down"] .offline-note {
     display: block;
 }
 
-body[data-connection="down"] [data-testid="join-button"] {
+body[data-connection="down"] :is([data-testid="join-button"], [data-testid="join-code-button"]) {
     pointer-events: none;
     opacity: 0.6;
 }

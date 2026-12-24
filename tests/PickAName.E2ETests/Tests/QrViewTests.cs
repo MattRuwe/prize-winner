@@ -18,25 +18,41 @@ public class QrViewTests : PlaywrightTestBase
     private const float WithinTwoSeconds = 2000;
 
     /// <summary>CAP-03's empty state.</summary>
-    private const string NoOneYet = "No one has joined yet. Scan the QR code to enter.";
+    private const string NoOneYet = "No one has joined yet. Scan the QR code or type the code to enter.";
 
     /// <summary>A session name of 60 characters, CAP-03-CFG-03's limit.</summary>
     private const string SixtyCharacters = "The Annual Holiday Party and Raffle for Everyone at the Club";
 
+    // CAP-03-BR-14: twice the standard width from 1280×900 up. Measured before anyone joins, when the
+    // empty-state line takes its room, with and without a session name (join-code plan A11).
     [TestMethod]
-    public async Task AC_03_28_ANewSessionOpensEnlarged()
+    [DataRow(1280, 900, HolidayParty)]
+    [DataRow(1280, 900, null)]
+    [DataRow(1440, 900, HolidayParty)]
+    [DataRow(1440, 900, null)]
+    [DataRow(1920, 900, HolidayParty)]
+    [DataRow(1920, 900, null)]
+    public async Task AC_03_28_ANewSessionOpensEnlarged(int width, int height, string? name)
     {
-        await Page.SetViewportSizeAsync(1440, 900);
-        var host = await CreateAsync(HolidayParty);
+        await Page.SetViewportSizeAsync(width, height);
+        var host = await CreateAsync(name);
 
         await host.ExpectEnlargedAsync();
-        await Expect(host.JoinLink).ToBeVisibleAsync();
+        await Expect(host.JoinInstructions).ToBeVisibleAsync();
+        await host.JoinCodeTextAsync();
+        await Expect(host.CopyLink).ToHaveTextAsync("Copy link");
         await Expect(host.EmptyState).ToHaveTextAsync(NoOneYet);
         await Expect(host.ShrinkQr).ToHaveTextAsync("Shrink QR code");
         await Expect(host.EndSession).ToBeVisibleAsync();
         await Expect(host.ShowWinner).ToHaveCountAsync(0);
         await Expect(host.Starfield).ToBeHiddenAsync();
         Assert.IsTrue(await TestApi.QrEnlargedAsync(host.SessionId), "The session isn't enlarged.");
+
+        var enlarged = await host.QrWidthAsync();
+        foreach (var part in new[] { host.QrCode, host.JoinInstructions, host.EmptyState, host.ShrinkQr, host.EndSession })
+        {
+            await Expect(part).ToBeInViewportAsync(new() { Ratio = 1 });
+        }
 
         // A draw requested for it is refused: with an entrant, the session still can't draw.
         await TestApi.AddEntrantAsync(host.SessionId, "Ana");
@@ -45,7 +61,6 @@ public class QrViewTests : PlaywrightTestBase
         Assert.AreEqual((0, false), (draw.DrawNumber, draw.CanDraw));
 
         // At least twice the standard view's width, measured in the same tab after shrinking.
-        var enlarged = await host.QrWidthAsync();
         await host.ShrinkQrAsync();
         var standard = await host.QrWidthAsync();
         Assert.IsGreaterThanOrEqualTo(2 * standard, enlarged, $"Enlarged {enlarged}px, standard {standard}px.");
@@ -102,7 +117,7 @@ public class QrViewTests : PlaywrightTestBase
         Assert.IsTrue(await host.SessionName.EvaluateAsync<bool>(
             "e => e.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(e).fontSize)"), "The name wraps.");
 
-        foreach (var control in new[] { host.SessionName, host.QrCode, host.JoinLink, host.EntrantCount, host.ShrinkQr, host.EndSession })
+        foreach (var control in new[] { host.SessionName, host.QrCode, host.JoinInstructions, host.JoinCode, host.CopyLink, host.EntrantCount, host.ShrinkQr, host.EndSession })
         {
             await Expect(control).ToBeInViewportAsync(new() { Ratio = 1 });
         }

@@ -71,7 +71,7 @@ public class RaffleSessionConcurrencyTests
             Assert.AreEqual(CreateOutcome.Created, created!.Outcome, $"iteration {i}");
             Assert.AreEqual(created.Session!.SessionId, f.Service.FindForHost(SessionFixture.BrowserA)!.SessionId);
             Assert.IsNull(f.Service.Find(old.SessionId));
-            Assert.AreEqual((1, 1, 0), f.StoreCounts());
+            Assert.AreEqual((1, 1, 0, 1), f.StoreCounts());
 
             // One AE-02 and one AE-01 after the first create, whichever won.
             var later = f.Activity.Events.Skip(1).ToArray();
@@ -117,14 +117,14 @@ public class RaffleSessionConcurrencyTests
             {
                 Assert.IsNotNull(f.Service.Find(s.SessionId), $"iteration {i}");
                 Assert.AreEqual(0, expired, $"iteration {i}");
-                Assert.AreEqual((1, 1, 1), f.StoreCounts(), $"iteration {i}");
+                Assert.AreEqual((1, 1, 1, 1), f.StoreCounts(), $"iteration {i}");
             }
             else
             {
                 Assert.AreEqual(HostAttachResult.SessionEnded, attach);
                 Assert.IsNull(f.Service.Find(s.SessionId), $"iteration {i}");
                 Assert.AreEqual(1, expired, $"iteration {i}");
-                Assert.AreEqual((0, 0, 0), f.StoreCounts(), $"iteration {i}: ended with a tab attached");
+                Assert.AreEqual((0, 0, 0, 0), f.StoreCounts(), $"iteration {i}: ended with a tab attached");
             }
         }
     }
@@ -148,6 +148,6 @@ public class RaffleSessionConcurrencyTests
     }
 
     private static RaffleSessionSnapshot Snapshot(long version) =>
-        new("k7Qm2xVt9LpR", "Holiday Party 2026", true, "https://www.picka.name/join/k7Qm2xVt9LpR", version, [], 0,
+        new("k7Qm2xVt9LpR", "Holiday Party 2026", true, "https://www.picka.name/join/k7Qm2xVt9LpR", "482913", version, [], 0,
             new DrawView(DrawState.Ready, 0, null, null, false, false), QrEnlarged: true);
 }

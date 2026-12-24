@@ -217,8 +217,9 @@ these, have a person try it in a real browser (PR-AI-17). A later success proves
 `POST /api/test/reset-sessions` (Development only, `Endpoints/TestEndpoints.cs`) puts the stack back
 to its starting state; `Fixtures/StackReset.cs` calls it before every test (PR-TEST-14). Nothing is
 stored, so the reset is the in-memory session store and nothing else: from CAP-03 Phase 2 it clears
-every live session. Anything new a feature keeps in memory between requests gets cleared here too,
-or one test sees another's leftovers.
+every live session, and with them the wrong-code counts (CAP-04-BR-16), so a test that uses them up
+doesn't make the next one wait. Anything new a feature keeps in memory between requests gets cleared here
+too, or one test sees another's leftovers.
 
 ## Checking a UI Change by Hand
 

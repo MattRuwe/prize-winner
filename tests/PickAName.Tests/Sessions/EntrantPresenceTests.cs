@@ -338,13 +338,13 @@ public class EntrantPresenceTests
 
         Assert.IsTrue(f.Service.Find(id)!.Entrants.Single().IsConnected);
         Assert.AreEqual(1, f.EntrantCircuitCount());
-        Assert.AreEqual((1, 1, 1), f.StoreCounts());
+        Assert.AreEqual((1, 1, 1, 1), f.StoreCounts());
 
         f.Service.EntrantCircuitDown(id, sam, "host-tab");
         f.Service.EntrantCircuitClosed(id, sam, "host-tab");
         f.Service.EntrantDetached(id, sam, "host-tab");
 
-        Assert.AreEqual((1, 1, 1), f.StoreCounts(), "the host tab is still attached");
+        Assert.AreEqual((1, 1, 1, 1), f.StoreCounts(), "the host tab is still attached");
         Assert.IsTrue(f.Service.Find(id)!.Entrants.Single().IsConnected);
         f.Time.Advance(30 * Minute);
         Assert.AreEqual(0, f.Service.ExpireAbsentSessions(), "the host tab still holds the session open");

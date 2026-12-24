@@ -157,3 +157,9 @@ keep the old DLL, which shows up as tests failing "for no reason".
 When the old code won't compile, simulate the defect (skip a check, drop a filter)
 and confirm the test catches it. The same trick checks an existing suite: break one line on purpose
 (a rounding mode, a `>=` to `>`) and see whether anything goes red.
+
+## Comparing Tuples
+
+`Assert.AreEqual((1, 1, 0), f.StoreCounts())` still compiles after the method starts returning four values, and only fails
+when it runs. After changing what `SessionFixture.StoreCounts` returns, search the tests for every use of it; the build
+won't point them out.

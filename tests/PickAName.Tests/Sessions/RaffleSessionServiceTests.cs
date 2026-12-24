@@ -382,7 +382,7 @@ public class RaffleSessionServiceTests
                 Assert.AreEqual(id, refused.HostedSessionId);
             }
 
-            Assert.AreEqual((1, 1, 0), f.StoreCounts());
+            Assert.AreEqual((1, 1, 0, 1), f.StoreCounts());
             Assert.HasCount(1, f.Activity.Events);
         }
     }
@@ -396,14 +396,14 @@ public class RaffleSessionServiceTests
         var a = ended.Create();
         ended.Service.HostAttached(a.SessionId, "circuit-1");
         ended.Service.End(a.SessionId, BrowserA);
-        Assert.AreEqual((0, 0, 0), ended.StoreCounts());
+        Assert.AreEqual((0, 0, 0, 0), ended.StoreCounts());
 
         // Replace: only the new session and its host entry remain; the old tab's circuit is gone.
         var replaced = new SessionFixture();
         var old = replaced.Create();
         replaced.Service.HostAttached(old.SessionId, "circuit-1");
         replaced.Create(name: "Next", replaceSessionId: old.SessionId);
-        Assert.AreEqual((1, 1, 0), replaced.StoreCounts());
+        Assert.AreEqual((1, 1, 0, 1), replaced.StoreCounts());
 
         // Expiry, after the tab dropped.
         var expired = new SessionFixture();
@@ -412,7 +412,7 @@ public class RaffleSessionServiceTests
         expired.Service.HostDisconnected("circuit-1");
         expired.Time.Advance(TimeSpan.FromMinutes(30));
         Assert.AreEqual(1, expired.Service.ExpireAbsentSessions());
-        Assert.AreEqual((0, 0, 0), expired.StoreCounts());
+        Assert.AreEqual((0, 0, 0, 0), expired.StoreCounts());
     }
 
     // AC-03-17, AC-03-19, CAP-03-BR-07
@@ -447,7 +447,7 @@ public class RaffleSessionServiceTests
         Assert.AreEqual(ViewerRole.Ended, f.Service.ResolveViewer(created.SessionId, BrowserA));
         Assert.IsTrue(f.Service.Subscribe(created.SessionId, _ => { }, _ => { }).IsEnded);
         Assert.AreEqual(HostAttachResult.SessionEnded, f.Service.HostAttached(created.SessionId, "circuit-1"));
-        Assert.AreEqual((0, 0, 0), f.StoreCounts());
+        Assert.AreEqual((0, 0, 0, 0), f.StoreCounts());
     }
 
     // AC-03-21, CAP-03-BR-06
@@ -463,7 +463,8 @@ public class RaffleSessionServiceTests
 
         f.Service.End(created.SessionId, BrowserA);
 
-        Assert.AreEqual((0, 0, 0), f.StoreCounts());
+        // The last is the join-code index (CAP-03-BR-15).
+        Assert.AreEqual((0, 0, 0, 0), f.StoreCounts());
         Assert.IsNull(f.Service.Find(created.SessionId));
         Assert.IsNull(f.Service.FindForHost(BrowserA));
         Assert.AreEqual(0, f.Service.LiveSessionCount);

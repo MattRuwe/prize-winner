@@ -31,6 +31,9 @@ internal sealed class RaffleSession
 
     public required string JoinLink { get; init; }
 
+    /// <summary>Data entity joinCode: 6 digits, fixed for the session's life (CAP-03-BR-15, AC-03-38).</summary>
+    public required string JoinCode { get; init; }
+
     /// <summary>
     /// The circuits whose tab shows this session's host screen, and whether each is connected now
     /// (CAP-03-BR-05, plan A8).
@@ -140,6 +143,7 @@ internal sealed class RaffleSession
         Name,
         KeepDisconnectedEntrants,
         JoinLink,
+        JoinCode,
         Version,
         Entrants.Select(e => new EntrantSnapshot(e.EntrantId, e.Name, e.IsConnected)).ToArray(),
         LandedWinCount,
@@ -250,6 +254,7 @@ public sealed record RaffleSessionSnapshot(
     string? Name,
     bool KeepDisconnectedEntrants,
     string JoinLink,
+    string JoinCode,
     long Version,
     IReadOnlyList<EntrantSnapshot> Entrants,
     int WinCount,

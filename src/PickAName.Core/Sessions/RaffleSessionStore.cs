@@ -2,8 +2,8 @@ namespace PickAName.Core.Sessions;
 
 /// <summary>
 /// Every live session, in memory (CAP-03-DEC-09, plan A1). One lock, <see cref="Gate"/>, guards the
-/// whole store: the session map, the host-credential index, the circuit index and every session's
-/// state. There is no per-session or per-credential lock, so nothing grows with the number of
+/// whole store: the session map, the host-credential, join-code and circuit indexes, the wrong-code
+/// counts and every session's state. There is no per-session or per-credential lock, so nothing grows with the number of
 /// browsers seen, and a check and the change it decides can't interleave with another. Work under
 /// the lock is a few dictionary operations and a snapshot copy: no I/O, logging or callbacks.
 ///
@@ -15,6 +15,11 @@ public sealed class RaffleSessionStore
 
     private readonly Dictionary<string, RaffleSession> _byId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _sessionIdByHostHash = new(StringComparer.Ordinal);
+
+    /// <summary>Which live session has each join code (CAP-03-BR-15; join-code plan A1).</summary>
+    private readonly Dictionary<string, string> _sessionIdByJoinCode = new(StringComparer.Ordinal);
+
+    private readonly WrongCodeCounter _wrongCodes = new();
 
     /// <summary>Which session each attached host circuit shows (pre-build review m3).</summary>
     private readonly Dictionary<string, string> _sessionIdByCircuit = new(StringComparer.Ordinal);
@@ -29,6 +34,11 @@ public sealed class RaffleSessionStore
 
     internal int HostIndexCount { get { AssertHeld(); return _sessionIdByHostHash.Count; } }
 
+    internal int JoinCodeIndexCount { get { AssertHeld(); return _sessionIdByJoinCode.Count; } }
+
+    /// <summary>CAP-04-BR-16 (join-code plan A4).</summary>
+    internal WrongCodeCounter WrongCodes { get { AssertHeld(); return _wrongCodes; } }
+
     internal int CircuitIndexCount { get { AssertHeld(); return _sessionIdByCircuit.Count; } }
 
     internal int EntrantCircuitIndexCount { get { AssertHeld(); return _entrantByCircuit.Count; } }
@@ -40,6 +50,7 @@ public sealed class RaffleSessionStore
         AssertHeld();
         _byId.Add(session.Id, session);
         _sessionIdByHostHash.Add(session.HostCredentialHash, session.Id);
+        _sessionIdByJoinCode.Add(session.JoinCode, session.Id);
     }
 
     internal bool ContainsId(string sessionId)
@@ -60,15 +71,23 @@ public sealed class RaffleSessionStore
         return _sessionIdByHostHash.TryGetValue(hostCredentialHash, out var id) ? _byId[id] : null;
     }
 
+    /// <summary>The live session with this prepared join code, if any (CAP-04-BR-15).</summary>
+    internal RaffleSession? FindByJoinCode(string joinCode)
+    {
+        AssertHeld();
+        return _sessionIdByJoinCode.TryGetValue(joinCode, out var id) ? _byId[id] : null;
+    }
+
     /// <summary>
     /// CAP-03-BR-06: an ended session leaves every map in one step, with its circuits, so nothing about
-    /// it or its host browser is left behind.
+    /// it or its host browser is left behind, and its join code stops working (CAP-03-BR-15).
     /// </summary>
     internal void Remove(RaffleSession session)
     {
         AssertHeld();
         _byId.Remove(session.Id);
         _sessionIdByHostHash.Remove(session.HostCredentialHash);
+        _sessionIdByJoinCode.Remove(session.JoinCode);
         foreach (var circuitId in session.HostCircuits.Keys)
         {
             _sessionIdByCircuit.Remove(circuitId);
@@ -126,6 +145,8 @@ public sealed class RaffleSessionStore
         AssertHeld();
         _byId.Clear();
         _sessionIdByHostHash.Clear();
+        _sessionIdByJoinCode.Clear();
+        _wrongCodes.Clear();
         _sessionIdByCircuit.Clear();
         _entrantByCircuit.Clear();
     }

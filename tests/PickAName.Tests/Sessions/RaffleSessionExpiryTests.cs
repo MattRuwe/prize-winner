@@ -112,7 +112,7 @@ public class RaffleSessionExpiryTests
         Assert.AreEqual(0, f.Service.ExpireAbsentSessions());
         f.Time.Advance(Second);
         Assert.AreEqual(1, f.Service.ExpireAbsentSessions());
-        Assert.AreEqual((0, 0, 0), f.StoreCounts());
+        Assert.AreEqual((0, 0, 0, 0), f.StoreCounts());
     }
 
     // Plan A8
@@ -123,14 +123,14 @@ public class RaffleSessionExpiryTests
         var s = f.Create();
         f.Service.HostAttached(s.SessionId, "tab-1");
         f.Service.HostAttached(s.SessionId, "tab-2");
-        Assert.AreEqual((1, 1, 2), f.StoreCounts());
+        Assert.AreEqual((1, 1, 2, 1), f.StoreCounts());
 
         f.Service.HostCircuitClosed("tab-1");
-        Assert.AreEqual((1, 1, 1), f.StoreCounts());
+        Assert.AreEqual((1, 1, 1, 1), f.StoreCounts());
         f.Service.HostConnected("tab-1"); // a closed circuit can't come back
 
         f.Service.HostDetached(s.SessionId, "tab-2");
-        Assert.AreEqual((1, 1, 0), f.StoreCounts());
+        Assert.AreEqual((1, 1, 0, 1), f.StoreCounts());
         f.Service.HostConnected("tab-2"); // still connected, but no longer on the host screen
 
         f.Time.Advance(30 * Minute);
@@ -220,7 +220,7 @@ public class RaffleSessionExpiryTests
 
         Assert.AreEqual(new SessionEnded(s.SessionId, EndReason.Expired, 2), ended.Single());
         Assert.HasCount(1, f.Activity.Named("RaffleSessionExpired"));
-        Assert.AreEqual((0, 0, 0), f.StoreCounts());
+        Assert.AreEqual((0, 0, 0, 0), f.StoreCounts());
 
         Assert.IsFalse(f.Service.ExpireNow(s.SessionId));
         Assert.IsFalse(f.Service.ExpireNow("k7Qm2xVt9LpR"));

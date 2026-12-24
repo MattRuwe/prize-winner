@@ -1,8 +1,8 @@
 # Implementation Plan — CAP-03 and CAP-04 Join Code
 
-> **Status: Specified, not started** (2026-12-24).
+> **Status: In progress** (2026-12-24).
 >
-> - **Phase 1**: Not started
+> - **Phase 1**: In progress
 >
 > **History:** Plan written 2026-12-24. Round 1 (2026-12-24, overview v1.7.1): 0 critical, 1 major, 1 stakeholder, 5 minor, 0 dropped. Settled the enlarged layout for a session with no name, when old wrong-code counts are cleared, and what to do if the production address check fails. Round 2 (2026-12-24, overview v1.7.2): 0 critical, 0 major, 0 stakeholder, 7 minor, 0 dropped. Settled how the copy messages close and are announced, and the production check's exact steps.
 >
@@ -34,7 +34,7 @@ available for a chat or an email.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Join code on every session, shown on both host views with Copy link; code box on the home page; wrong-code limit (CAP-04-UC-04, CAP-03-UC-06, CAP-03-BR-15 to BR-17) | Yes | Yes | Not started |
+| 1 | Join code on every session, shown on both host views with Copy link; code box on the home page; wrong-code limit (CAP-04-UC-04, CAP-03-UC-06, CAP-03-BR-15 to BR-17) | Yes | Yes | In progress |
 
 One phase: a code on the screen with nowhere to type it, or a box with no codes, is no use to anyone.
 
@@ -52,6 +52,9 @@ so the short address on the host screen works today.
 **The live bug this phase also fixes (decided, stakeholder, 2026-12-24):** today a session with no name gets a
 standard-size QR code in the enlarged view (`app.css:302`, `HostScreen.razor:47`; CAP-03-BR-14, AC-03-28). The fix ships
 with the join code, in A11, not as a release of its own.
+
+**Standing permission (stakeholder, 2026-12-24):** "Go ahead and commit/land/ship whenever you want to." Taken as
+covering this plan's work only; it ends when the work has shipped (PR-AI-02).
 
 ## Architecture calls
 
@@ -144,72 +147,73 @@ with the join code, in A11, not as a release of its own.
 ### Phase 1 — Join with a code
 
 Before building this phase, run a single clean-context review of this phase alone against the
-code as it stands then (Phase 7 reviewer prompt).
+code as it stands then (Phase 7 reviewer prompt). Done: review round 2 (2026-12-24) read this phase against
+`be140a2`, and only docs have changed since.
 
 Needs: nothing.
 
-- [ ] `src/PickAName.Core/Sessions/JoinCodes.cs`: `NewCode`, `Prepare`, `Display` — CAP-03-BR-15, BR-16, CAP-04-CALC-02, A2
-- [ ] `src/PickAName.Core/Sessions/ConnectionKey.cs` — CAP-04-BR-16, A5
-- [ ] `src/PickAName.Core/Sessions/WrongCodeCounter.cs`, owned by the store — CAP-04-BR-16, A4
-- [ ] `RaffleSessionStore.cs`: the join-code index in `Add` (`:38`), `Remove` (`:67`) and `Clear` (`:124`), and a lookup by code — CAP-03-BR-15, A1
-- [ ] `RaffleSession.cs`: `JoinCode` beside `JoinLink` (`:32`), in `ToSnapshot` (`:138`) and the snapshot record (`:248`) — A1
-- [ ] `RaffleSessionService.cs`: `NewUniqueCodeLocked` beside `NewUniqueIdLocked` (`:526`), used in `Create` (`:91`) — CAP-03-UC-01 step 5, A2
-- [ ] `RaffleSessionService.JoinCode.cs` (partial): `JoinByCode` — CAP-04-UC-04 step 3, BR-14 to BR-16, A3
-- [ ] `SessionResults.cs`: `JoinByCodeResult` and its outcomes; CAP-04-WARN-07 to WARN-09 in `EntryMessages` (`:17`), WARN-09 with the configured time through `RemovalDelayText` — CAP-04-UC-04 3.exc.1 to 3.exc.3
-- [ ] `RaffleSessionOptions.cs` (`:45`) and `appsettings.json` (`:16`): `MaxWrongCodes` 30 (5 to 1,000) and `WrongCodeWindowSeconds` 60 (10 to 3,600) — CAP-04-CFG-03, CFG-04
-- [ ] `AppOptions.cs`: the address people type, from `BaseUrl` — CAP-03-BR-16, A10
-- [ ] `src/PickAName.UI/Security/ClientConnection.cs`, registered in `Program.cs` (`:33`, `:40`) — A5
-- [ ] `Components/Sessions/JoinCodeForm.razor`: number pad (`inputmode="numeric"`), a real label, no length limit so a pasted "482 913" fits, refusals under the field with `role="alert"`, WARN-06 beside **Join** — CAP-04-UC-04, A6, A7, PR-UI-12
-- [ ] `Home.razor`: the form under the opening line (`:17`) and above **Let's Get Started** (`:32`); below CAP-03-WARN-03 for a hosting browser (`:22`); CAP-03-WARN-04 stays directly above **Let's Get Started** — CAP-04-DEC-20
-- [ ] `Home.razor:38-42`: the "how it works" lines mention the code (static words, PR-PROD-13)
-- [ ] `Components/Sessions/JoinInstructions.razor`, used in both views of `HostScreen.razor` (`:54`, `:83`) in place of the link; the empty-state line (`:60`, `:93`) becomes "No one has joined yet. Scan the QR code or type the code to enter." — CAP-03-BR-16, A10
-- [ ] `PickAName.UI.lib.module.js`: the copy listener; its comments and `JoinSubmitEventArgs`' say the event now serves both forms — CAP-03-BR-17, A6, A9
-- [ ] `wwwroot/app.css`: instructions, copy messages, the enlarged grid and phone sizing (`:298-345`, `:450-476`), the home form, the offline rule (`:587`); the unused `.join-link` rules go (`:170-178`) — CAP-03-BR-14, A11, PR-UI-01
-- [ ] `infra/main.bicep:52`: the `webAllowedIpRanges` comment says that putting Cloudflare in front would make the wrong-code limit see Cloudflare's addresses, so the forwarded-header setup must change with it — A5
-- [ ] Docs: `docs/dev/e2e-tests.md` (the reset also clears wrong-code counts) and `infra/SETUP.md:57` (the wrong-code limit depends on `ASPNETCORE_FORWARDEDHEADERS_ENABLED` too)
-- [ ] Test data reset: `/api/test/reset-sessions` (`TestEndpoints.cs:21`) reaches `Clear`, which now also empties the code index and the wrong-code counts
-- [ ] Existing tests: `RaffleSessionConcurrencyTests`' `Snapshot` helper passes a code; `HostScreenPage.JoinLinkTextAsync` (`:63`) reads the link from `data-copy-link`, and `HostSessionTests` and `QrViewTests` check the code where they checked the visible link; `QrViewTests.NoOneYet` has the new line
-- [ ] `SessionFixture` takes the two new options and a code source; `HomePage` and `HostScreenPage` page objects get the form, the code, **Copy link** and its messages
+- [x] `src/PickAName.Core/Sessions/JoinCodes.cs`: `NewCode`, `Prepare`, `Display` — CAP-03-BR-15, BR-16, CAP-04-CALC-02, A2
+- [x] `src/PickAName.Core/Sessions/ConnectionKey.cs` — CAP-04-BR-16, A5
+- [x] `src/PickAName.Core/Sessions/WrongCodeCounter.cs`, owned by the store — CAP-04-BR-16, A4
+- [x] `RaffleSessionStore.cs`: the join-code index in `Add` (`:38`), `Remove` (`:67`) and `Clear` (`:124`), and a lookup by code — CAP-03-BR-15, A1
+- [x] `RaffleSession.cs`: `JoinCode` beside `JoinLink` (`:32`), in `ToSnapshot` (`:138`) and the snapshot record (`:248`) — A1
+- [x] `RaffleSessionService.cs`: `NewUniqueCodeLocked` beside `NewUniqueIdLocked` (`:526`), used in `Create` (`:91`) — CAP-03-UC-01 step 5, A2
+- [x] `RaffleSessionService.JoinCode.cs` (partial): `JoinByCode` — CAP-04-UC-04 step 3, BR-14 to BR-16, A3
+- [x] `SessionResults.cs`: `JoinByCodeResult` and its outcomes; CAP-04-WARN-07 to WARN-09 in `EntryMessages` (`:17`), WARN-09 with the configured time through `RemovalDelayText` — CAP-04-UC-04 3.exc.1 to 3.exc.3
+- [x] `RaffleSessionOptions.cs` (`:45`) and `appsettings.json` (`:16`): `MaxWrongCodes` 30 (5 to 1,000) and `WrongCodeWindowSeconds` 60 (10 to 3,600) — CAP-04-CFG-03, CFG-04
+- [x] `AppOptions.cs`: the address people type, from `BaseUrl` — CAP-03-BR-16, A10
+- [x] `src/PickAName.UI/Security/ClientConnection.cs`, registered in `Program.cs` (`:33`, `:40`) — A5
+- [x] `Components/Sessions/JoinCodeForm.razor`: number pad (`inputmode="numeric"`), a real label, no length limit so a pasted "482 913" fits, refusals under the field with `role="alert"`, WARN-06 beside **Join** — CAP-04-UC-04, A6, A7, PR-UI-12
+- [x] `Home.razor`: the form under the opening line (`:17`) and above **Let's Get Started** (`:32`); below CAP-03-WARN-03 for a hosting browser (`:22`); CAP-03-WARN-04 stays directly above **Let's Get Started** — CAP-04-DEC-20
+- [x] `Home.razor:38-42`: the "how it works" lines mention the code (static words, PR-PROD-13)
+- [x] `Components/Sessions/JoinInstructions.razor`, used in both views of `HostScreen.razor` (`:54`, `:83`) in place of the link; the empty-state line (`:60`, `:93`) becomes "No one has joined yet. Scan the QR code or type the code to enter." — CAP-03-BR-16, A10
+- [x] `PickAName.UI.lib.module.js`: the copy listener; its comments and `JoinSubmitEventArgs`' say the event now serves both forms — CAP-03-BR-17, A6, A9
+- [x] `wwwroot/app.css`: instructions, copy messages, the enlarged grid and phone sizing (`:298-345`, `:450-476`), the home form, the offline rule (`:587`); the unused `.join-link` rules go (`:170-178`) — CAP-03-BR-14, A11, PR-UI-01
+- [x] `infra/main.bicep:52`: the `webAllowedIpRanges` comment says that putting Cloudflare in front would make the wrong-code limit see Cloudflare's addresses, so the forwarded-header setup must change with it — A5
+- [x] Docs: `docs/dev/e2e-tests.md` (the reset also clears wrong-code counts) and `infra/SETUP.md:57` (the wrong-code limit depends on `ASPNETCORE_FORWARDEDHEADERS_ENABLED` too)
+- [x] Test data reset: `/api/test/reset-sessions` (`TestEndpoints.cs:21`) reaches `Clear`, which now also empties the code index and the wrong-code counts
+- [x] Existing tests: `RaffleSessionConcurrencyTests`' `Snapshot` helper passes a code; `HostScreenPage.JoinLinkTextAsync` (`:63`) reads the link from `data-copy-link`, and `HostSessionTests` and `QrViewTests` check the code where they checked the visible link; `QrViewTests.NoOneYet` has the new line
+- [x] `SessionFixture` takes the two new options and a code source; `HomePage` and `HostScreenPage` page objects get the form, the code, **Copy link** and its messages
 - [ ] Spec status: CAP-03 and CAP-04 back to Implemented, overview rows, once shipped
 
 **Unit tests** (expected values from the spec or hand arithmetic, never from running the code):
-- [ ] `JoinCodesTests.AC_04_32_33_34_PreparingACode` — AC-04-32, AC-04-33, AC-04-34 (every CALC-02 example, a non-breaking space, an en dash, empty, null, a non-Latin digit)
-- [ ] `JoinCodesTests.AC_03_37_CodesShowAsTwoGroupsOfThree` — AC-03-37 ("004271" is "004 271")
-- [ ] `JoinCodesTests.AC_03_36_NewCodesAreSixDigits` — AC-03-36
-- [ ] `JoinByCodeTests.AC_03_36_ATakenCodeIsDrawnAgain` — AC-03-36 (scripted source gives the same code twice, then another)
-- [ ] `JoinByCodeTests.AC_04_32_ARightCodeFindsItsSession` — AC-04-32, with two live sessions
-- [ ] `JoinByCodeTests.AC_04_35_36_UnknownAndEndedCodesGetTheSameAnswer` — AC-04-35, AC-04-36, for a session ended, replaced and expired
-- [ ] `JoinByCodeTests.AC_04_34_AnInvalidCodeIsNotCounted` — AC-04-34 (100 invalid, then 29 wrong, then a right one works)
-- [ ] `JoinByCodeTests.AC_04_38_TheThirtiethWrongCodeStartsTheWait` — AC-04-38
-- [ ] `JoinByCodeTests.AC_04_39_TheWaitEndsAfterAMinuteAndTriesDontLengthenIt` — AC-04-39 (refused at 59 seconds, works at 60, then 29 more wrong codes are allowed)
-- [ ] `JoinByCodeTests.AC_04_40_OtherConnectionsAreNotAffected` — AC-04-40
-- [ ] `JoinByCodeTests.AC_04_41_FiveHundredRightCodesInAMinuteAllWork` — AC-04-41
-- [ ] `JoinByCodeTests.AC_04_42_WrongCodesSpreadOverTwoMinutesNeverWait` — AC-04-42
-- [ ] `JoinByCodeTests.ParallelGuessesCannotPassTheLimit` — BR-16, A3 (200 at once: exactly 30 get WARN-08)
-- [ ] `JoinByCodeTests.TheSweepDropsOldCountsWithNoFurtherCodes` — A4 (and keeps a connection that is still waiting)
-- [ ] `JoinByCodeTests.AC_04_45_NoCodeRecordsAnEvent` — AC-04-45
-- [ ] `JoinByCodeTests.TheWaitMessageNamesTheConfiguredTime` — CAP-04-CFG-04
-- [ ] `JoinByCodeTests.ResetClearsAWaitingConnection` — A4, PR-TEST-14
-- [ ] `SessionFixture.StoreCounts` (`SessionFixture.cs:161`) also reports the join-code index, and `RaffleSessionServiceTests`' AC_03_21 expects it empty — CAP-03-BR-15
-- [ ] `ConnectionKeyTests`: IPv4, mapped IPv4, two addresses in one /64, two in different ones, none — A5
-- [ ] `AppOptionsTests`: "https://www.picka.name" gives "picka.name"; a port is kept; "www" inside a name stays — CAP-03-BR-16
-- [ ] `RaffleSessionOptionsTests`: both ranges and defaults — CAP-04-CFG-03, CFG-04
-- [ ] `Web/ClientConnectionTests`: behind one proxy hop, the address added last in `X-Forwarded-For` is the one used and a made-up earlier entry is ignored — A5
+- [x] `JoinCodesTests.AC_04_32_33_34_PreparingACode` — AC-04-32, AC-04-33, AC-04-34 (every CALC-02 example, a non-breaking space, an en dash, empty, null, a non-Latin digit)
+- [x] `JoinCodesTests.AC_03_37_CodesShowAsTwoGroupsOfThree` — AC-03-37 ("004271" is "004 271")
+- [x] `JoinCodesTests.AC_03_36_NewCodesAreSixDigits` — AC-03-36
+- [x] `JoinByCodeTests.AC_03_36_ATakenCodeIsDrawnAgain` — AC-03-36 (scripted source gives the same code twice, then another)
+- [x] `JoinByCodeTests.AC_04_32_ARightCodeFindsItsSession` — AC-04-32, with two live sessions
+- [x] `JoinByCodeTests.AC_04_35_36_UnknownAndEndedCodesGetTheSameAnswer` — AC-04-35, AC-04-36, for a session ended, replaced and expired
+- [x] `JoinByCodeTests.AC_04_34_AnInvalidCodeIsNotCounted` — AC-04-34 (100 invalid, then 29 wrong, then a right one works)
+- [x] `JoinByCodeTests.AC_04_38_TheThirtiethWrongCodeStartsTheWait` — AC-04-38
+- [x] `JoinByCodeTests.AC_04_39_TheWaitEndsAfterAMinuteAndTriesDontLengthenIt` — AC-04-39 (refused at 59 seconds, works at 60, then 29 more wrong codes are allowed)
+- [x] `JoinByCodeTests.AC_04_40_OtherConnectionsAreNotAffected` — AC-04-40
+- [x] `JoinByCodeTests.AC_04_41_FiveHundredRightCodesInAMinuteAllWork` — AC-04-41
+- [x] `JoinByCodeTests.AC_04_42_WrongCodesSpreadOverTwoMinutesNeverWait` — AC-04-42
+- [x] `JoinByCodeTests.ParallelGuessesCannotPassTheLimit` — BR-16, A3 (200 at once: exactly 30 get WARN-08)
+- [x] `JoinByCodeTests.TheSweepDropsOldCountsWithNoFurtherCodes` — A4 (and keeps a connection that is still waiting)
+- [x] `JoinByCodeTests.AC_04_45_NoCodeRecordsAnEvent` — AC-04-45
+- [x] `JoinByCodeTests.TheWaitMessageNamesTheConfiguredTime` — CAP-04-CFG-04
+- [x] `JoinByCodeTests.ResetClearsAWaitingConnection` — A4, PR-TEST-14
+- [x] `SessionFixture.StoreCounts` (`SessionFixture.cs:161`) also reports the join-code index, and `RaffleSessionServiceTests`' AC_03_21 expects it empty — CAP-03-BR-15
+- [x] `ConnectionKeyTests`: IPv4, mapped IPv4, two addresses in one /64, two in different ones, none — A5
+- [x] `AppOptionsTests`: "https://www.picka.name" gives "picka.name"; a port is kept; "www" inside a name stays — CAP-03-BR-16
+- [x] `RaffleSessionOptionsTests`: both ranges and defaults — CAP-04-CFG-03, CFG-04
+- [x] `Web/ClientConnectionTests`: behind one proxy hop, the address added last in `X-Forwarded-For` is the one used and a made-up earlier entry is ignored — A5
 
 **Integration tests:**
-- [ ] None: nothing is stored and nothing needs Docker (in-process web host tests run with the unit tests).
+- [x] None: nothing is stored and nothing needs Docker (in-process web host tests run with the unit tests).
 
 **End-to-end tests** (`JoinCodeTests` in `tests/PickAName.E2ETests/Tests/`, unless named):
-- [ ] `AC_04_32_TypingTheCodeLeadsToTheEntryForm` — AC-04-32, through to the name on the host's list; the address is the join link and never holds the code
-- [ ] `AC_04_34_35_RefusalsShowUnderTheFieldAndKeepWhatWasTyped` — AC-04-34, AC-04-35
-- [ ] `AC_04_37_EachBrowserGetsWhatItsJoinLinkWouldShow` — AC-04-37 (entered phone, host, another session's host)
-- [ ] `AC_04_38_40_TooManyWrongCodesWaitButTheLinkStillWorks` — AC-04-38, AC-04-40 (30 wrong codes typed, then the right one refused, then the link opens the form)
-- [ ] `AC_04_43_JoinWithTheConnectionDownShowsWarn06` — AC-04-43
-- [ ] `AC_04_44_TheCodeBoxComesFirst` — AC-04-44 at 375×667, and under WARN-03 for a hosting browser
-- [ ] `AC_03_37_38_BothViewsAndEveryTabShowTheCode` — AC-03-37, AC-03-38
-- [ ] `AC_03_39_CopyLinkCopiesTheJoinLink` and `AC_03_40_ARefusedCopyShowsTheLinkUntilClosed` — AC-03-39, AC-03-40 (fully in view at 1440×900 and 375×667)
-- [ ] `QrViewTests.AC_03_28` measured before anyone joins, at 1280×900, 1440×900 and 1920×900, each with a named and an unnamed session; and `AC_03_30` with the instructions and **Copy link** in view — AC-03-28, AC-03-30, A11
-- [ ] `HostSessionTests.HomeCreateFormAndHostScreenFitEveryWidth` covers the new controls — NF-ACC-01
+- [x] `AC_04_32_TypingTheCodeLeadsToTheEntryForm` — AC-04-32, through to the name on the host's list; the address is the join link and never holds the code
+- [x] `AC_04_34_35_RefusalsShowUnderTheFieldAndKeepWhatWasTyped` — AC-04-34, AC-04-35
+- [x] `AC_04_37_EachBrowserGetsWhatItsJoinLinkWouldShow` — AC-04-37 (entered phone, host, another session's host)
+- [x] `AC_04_38_40_TooManyWrongCodesWaitButTheLinkStillWorks` — AC-04-38, AC-04-40 (30 wrong codes typed, then the right one refused, then the link opens the form)
+- [x] `AC_04_43_JoinWithTheConnectionDownShowsWarn06` — AC-04-43
+- [x] `AC_04_44_TheCodeBoxComesFirst` — AC-04-44 at 375×667, and under WARN-03 for a hosting browser
+- [x] `AC_03_37_38_BothViewsAndEveryTabShowTheCode` — AC-03-37, AC-03-38
+- [x] `AC_03_39_CopyLinkCopiesTheJoinLink` and `AC_03_40_ARefusedCopyShowsTheLinkUntilClosed` — AC-03-39, AC-03-40 (fully in view at 1440×900 and 375×667)
+- [x] `QrViewTests.AC_03_28` measured before anyone joins, at 1280×900, 1440×900 and 1920×900, each with a named and an unnamed session; and `AC_03_30` with the instructions and **Copy link** in view — AC-03-28, AC-03-30, A11
+- [x] `HostSessionTests.HomeCreateFormAndHostScreenFitEveryWidth` covers the new controls — NF-ACC-01
 
 **Users see:** a code box at the top of the home page, and on the host screen a 6-digit code and
 **Copy link** in place of the long link. Shipping ends any live session, as every deploy does

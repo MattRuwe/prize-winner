@@ -43,7 +43,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         var link = await host.JoinLinkTextAsync();
         StringAssert.Matches(link, JoinLinkShape());
         Assert.IsTrue(link.EndsWith("/join/" + host.SessionId, StringComparison.Ordinal), link);
-        await Expect(host.JoinLink).ToHaveAttributeAsync("href", link);
+        await host.JoinCodeTextAsync();
         await Expect(host.EmptyState).ToBeVisibleAsync();
         await Expect(host.EntrantCount).ToHaveTextAsync("0");
         Assert.IsTrue(await TestApi.KeepDisconnectedEntrantsAsync(host.SessionId), "keepDisconnectedEntrants should be on.");
@@ -111,10 +111,10 @@ public partial class HostSessionTests : PlaywrightTestBase
         var host = await form.CreateAsync(HolidayParty);
 
         Assert.AreEqual(1, loads, "The page reloaded on the way to the host screen.");
-        var link = await host.JoinLinkTextAsync();
+        var code = await host.JoinCodeTextAsync();
         await Page.ReloadAsync();
         await Expect(host.Root).ToBeVisibleAsync();
-        await Expect(host.JoinLink).ToHaveTextAsync(link);
+        await Expect(host.JoinCode).ToHaveTextAsync(code);
     }
 
     // Pre-build review Phase 3, M1: a circuit that started on a not-found page has no credential; the
@@ -144,7 +144,7 @@ public partial class HostSessionTests : PlaywrightTestBase
     public async Task AC_03_06_RefreshReturnsTheSameHostScreenAndEntrants()
     {
         var host = await CreateAsync(HolidayParty);
-        var link = await host.JoinLinkTextAsync();
+        var code = await host.JoinCodeTextAsync();
         await TestApi.AddEntrantAsync(host.SessionId, "Ana");
         await TestApi.AddEntrantAsync(host.SessionId, "Ben");
         await Expect(host.EntrantCount).ToHaveTextAsync("2");
@@ -152,7 +152,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         await Page.ReloadAsync();
 
         await Expect(host.Root).ToBeVisibleAsync();
-        await Expect(host.JoinLink).ToHaveTextAsync(link);
+        await Expect(host.JoinCode).ToHaveTextAsync(code);
         await Expect(host.SessionName).ToHaveTextAsync(HolidayParty);
         await Expect(host.EntrantCount).ToHaveTextAsync("2");
         await Expect(host.EmptyState).ToHaveCountAsync(0);
@@ -245,7 +245,7 @@ public partial class HostSessionTests : PlaywrightTestBase
     public async Task AC_03_14_ReturnShowsTheExistingHostScreen()
     {
         var host = await CreateAsync(HolidayParty);
-        var link = await host.JoinLinkTextAsync();
+        var code = await host.JoinCodeTextAsync();
         await TestApi.AddEntrantAsync(host.SessionId, "Ana");
         await Expect(host.EntrantCount).ToHaveTextAsync("1");
         var home = new HomePage(Page);
@@ -254,7 +254,7 @@ public partial class HostSessionTests : PlaywrightTestBase
         await home.ReturnToSession.ClickAsync();
 
         await Expect(host.Root).ToBeVisibleAsync();
-        await Expect(host.JoinLink).ToHaveTextAsync(link);
+        await Expect(host.JoinCode).ToHaveTextAsync(code);
         await Expect(host.SessionName).ToHaveTextAsync(HolidayParty);
         await Expect(host.EntrantCount).ToHaveTextAsync("1");
         Assert.AreEqual(1, await TestApi.LiveSessionCountAsync());
@@ -301,7 +301,7 @@ public partial class HostSessionTests : PlaywrightTestBase
     public async Task AC_03_11_CancelLeavesTheSessionLive()
     {
         var host = await CreateAsync(HolidayParty);
-        var link = await host.JoinLinkTextAsync();
+        var code = await host.JoinCodeTextAsync();
         await TestApi.AddEntrantAsync(host.SessionId, "Ana");
         await Expect(host.EntrantCount).ToHaveTextAsync("1");
 
@@ -310,7 +310,7 @@ public partial class HostSessionTests : PlaywrightTestBase
 
         await Expect(host.EndWarning).ToHaveCountAsync(0);
         await Expect(host.Root).ToBeVisibleAsync();
-        await Expect(host.JoinLink).ToHaveTextAsync(link);
+        await Expect(host.JoinCode).ToHaveTextAsync(code);
         await Expect(host.EntrantCount).ToHaveTextAsync("1");
         Assert.AreEqual(1, await TestApi.LiveSessionCountAsync());
         Assert.IsTrue(await TestApi.KeepDisconnectedEntrantsAsync(host.SessionId));
@@ -552,6 +552,8 @@ public partial class HostSessionTests : PlaywrightTestBase
 
         var home = new HomePage(Page);
         await home.OpenInteractiveAsync();
+        await ExpectReachableAsync(home.JoinCodeInput);
+        await ExpectReachableAsync(home.JoinButton);
         await ExpectReachableAsync(home.GetStarted);
         await ExpectNoHorizontalScrollAsync();
 
@@ -568,7 +570,9 @@ public partial class HostSessionTests : PlaywrightTestBase
         await host.ExpectEnlargedAsync();
         await ExpectReachableAsync(host.SessionName);
         await ExpectReachableAsync(host.QrCode);
-        await ExpectReachableAsync(host.JoinLink);
+        await ExpectReachableAsync(host.JoinInstructions);
+        await ExpectReachableAsync(host.JoinCode);
+        await ExpectReachableAsync(host.CopyLink);
         await ExpectReachableAsync(host.EntrantCount);
         await ExpectReachableAsync(host.ShrinkQr);
         await ExpectReachableAsync(host.EndSession);
@@ -577,7 +581,9 @@ public partial class HostSessionTests : PlaywrightTestBase
         await host.ShrinkQrAsync();
         await ExpectReachableAsync(host.SessionName);
         await ExpectReachableAsync(host.QrCode);
-        await ExpectReachableAsync(host.JoinLink);
+        await ExpectReachableAsync(host.JoinInstructions);
+        await ExpectReachableAsync(host.JoinCode);
+        await ExpectReachableAsync(host.CopyLink);
         await ExpectReachableAsync(host.EnlargeQr);
         await ExpectReachableAsync(host.EntrantCount);
         await ExpectReachableAsync(host.ShowWinner);
@@ -587,6 +593,8 @@ public partial class HostSessionTests : PlaywrightTestBase
         await home.OpenInteractiveAsync();
         await ExpectReachableAsync(home.ReturnToSession);
         await ExpectReachableAsync(home.EndAndStartNew);
+        await ExpectReachableAsync(home.JoinCodeInput);
+        await ExpectReachableAsync(home.JoinButton);
         await ExpectNoHorizontalScrollAsync();
     }
 

@@ -49,7 +49,7 @@ param webMinReplicas int = environmentKind == 'production' ? 1 : 0
 @maxValue(1)
 param webMaxReplicas int = 1
 
-@description('IPv4 ranges (CIDR) allowed to reach the web app. Empty lets anyone in. To admit only Cloudflare, list its ranges from https://www.cloudflare.com/ips-v4 and set PRODUCTION_URL in tools/project.conf, so the deploy smoke test goes through Cloudflare too.')
+@description('IPv4 ranges (CIDR) allowed to reach the web app. Empty lets anyone in. To admit only Cloudflare, list its ranges from https://www.cloudflare.com/ips-v4 and set PRODUCTION_URL in tools/project.conf, so the deploy smoke test goes through Cloudflare too. With Cloudflare in front, the wrong-code limit (CAP-04-BR-16) would see the addresses of Cloudflare instead of each visitor, so the forwarded-header setup (ASPNETCORE_FORWARDEDHEADERS_ENABLED below, one hop) must change with it.')
 param webAllowedIpRanges array = []
 
 @description('The address people use (https://www.example.com), for the links the app builds. Empty means the web app\'s Azure address.')

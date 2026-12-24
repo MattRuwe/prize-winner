@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PickAName.Core.Sessions;
 
 /// <summary>
-/// CAP-03-CFG-01 to CFG-03, CAP-04-CFG-01 and CFG-02, and CAP-05-CFG-01 and CFG-02, from the <c>RaffleSessions</c> section. A value outside its range stops
+/// CAP-03-CFG-01 to CFG-03, CAP-04-CFG-01 to CFG-04, and CAP-05-CFG-01 and CFG-02, from the <c>RaffleSessions</c> section. A value outside its range stops
 /// startup (ValidateOnStart) instead of misbehaving (CAP-03 plan A15).
 /// </summary>
 public sealed class RaffleSessionOptions
@@ -32,6 +32,14 @@ public sealed class RaffleSessionOptions
     /// <summary>CAP-04-CFG-02: the longest entrant name, in user-perceived characters after preparing (CAP-04-BR-01).</summary>
     [Range(10, 60)]
     public int MaxEntrantNameLength { get; set; } = 30;
+
+    /// <summary>CAP-04-CFG-03: how many wrong join codes one connection may send within CFG-04 before it waits (CAP-04-BR-16).</summary>
+    [Range(5, 1000)]
+    public int MaxWrongCodes { get; set; } = 30;
+
+    /// <summary>CAP-04-CFG-04: the time wrong join codes are counted over, and how long the wait lasts (CAP-04-BR-16).</summary>
+    [Range(10, 3600)]
+    public int WrongCodeWindowSeconds { get; set; } = 60;
 
     /// <summary>CAP-05-CFG-01: how long the names cycle before the winner lands (CAP-05-BR-07).</summary>
     [Range(1, 10)]

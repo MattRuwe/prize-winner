@@ -9,11 +9,17 @@ public static class SessionMessages
     /// <summary>CAP-03-WARN-04.</summary>
     public const string SessionEnded = "This session has ended.";
 
+    /// <summary>CAP-03-WARN-06 (CAP-03-UC-06).</summary>
+    public const string LinkCopied = "Link copied.";
+
+    /// <summary>CAP-03-WARN-07, followed by the join link (CAP-03-UC-06 2.exc.1).</summary>
+    public const string CopyFailed = "Couldn't copy the link. Select it here and copy it:";
+
     /// <summary>Not shown by any screen (only the host screen offers End); CAP-03-BR-03.</summary>
     public const string NotTheHost = "Only the browser that created this session can end it.";
 }
 
-/// <summary>CAP-04-WARN-01 to WARN-05, in the spec's words, with the configured numbers.</summary>
+/// <summary>CAP-04-WARN-01 to WARN-05 and WARN-07 to WARN-09, in the spec's words, with the configured numbers.</summary>
 public static class EntryMessages
 {
     /// <summary>CAP-04-WARN-01.</summary>
@@ -32,6 +38,16 @@ public static class EntryMessages
     /// <summary>CAP-04-WARN-05, with the configured CAP-04-CFG-01 value (plan A15).</summary>
     public static string Removed(int removalDelaySeconds) =>
         $"You were removed from the drawing because your phone was disconnected for more than {RemovalDelayText.Format(removalDelaySeconds)}. Enter your name to join again.";
+
+    /// <summary>CAP-04-WARN-07 (CAP-04-BR-14).</summary>
+    public const string CodeInvalid = "Enter the 6-digit code shown on the host's screen.";
+
+    /// <summary>CAP-04-WARN-08 (CAP-04-BR-15).</summary>
+    public const string CodeNotFound = "No session is using that code. Check the code and try again.";
+
+    /// <summary>CAP-04-WARN-09, with the configured CAP-04-CFG-04 value (CAP-04-BR-16).</summary>
+    public static string TooManyWrongCodes(int windowSeconds) =>
+        $"Too many wrong codes from this network. Scan the QR code instead, or try again in {RemovalDelayText.Format(windowSeconds)}.";
 
     /// <summary>Not shown by any screen: the host screen never offers the form (CAP-04-BR-09).</summary>
     public const string HostCannotEnter = "The host browser can't enter its own session.";
@@ -122,6 +138,27 @@ public sealed record EntryResult(
     public bool Success => Outcome == EntryOutcome.Entered;
 
     internal static EntryResult Refused(EntryOutcome outcome, string message) => new(outcome, message, false, null, null, null);
+}
+
+/// <summary>How a typed join code was answered (CAP-04-UC-04 step 3; join-code plan A3).</summary>
+public enum JoinByCodeOutcome
+{
+    /// <summary>A live session has the code (CAP-04-BR-15).</summary>
+    Found,
+    /// <summary>Not 6 digits: CAP-04-BR-14, WARN-07. Not counted.</summary>
+    Invalid,
+    /// <summary>No live session has it: CAP-04-BR-15, WARN-08. Counted.</summary>
+    NotFound,
+    /// <summary>The connection has to wait: CAP-04-BR-16, WARN-09. The code wasn't looked up.</summary>
+    Waiting,
+}
+
+/// <summary>What <see cref="RaffleSessionService.JoinByCode"/> answered (PR-ARCH-05). <see cref="SessionId"/> only when found.</summary>
+public sealed record JoinByCodeResult(JoinByCodeOutcome Outcome, string? ErrorMessage, string? SessionId)
+{
+    public bool Success => Outcome == JoinByCodeOutcome.Found;
+
+    internal static JoinByCodeResult Refused(JoinByCodeOutcome outcome, string message) => new(outcome, message, null);
 }
 
 /// <summary>What a join link shows this browser (CAP-04-UC-01 1.alt.1 to 1.alt.3, 1.exc.1; UC-02; plan A4).</summary>

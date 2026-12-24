@@ -14,6 +14,20 @@ public sealed class AppOptions
 
     /// <summary>An absolute URL with no trailing slash, for example <c>https://www.picka.name</c>.</summary>
     public string BaseUrl { get; set; } = "";
+
+    /// <summary>
+    /// The address a person types to join with a code (CAP-03-BR-16; join-code plan A10):
+    /// <see cref="BaseUrl"/> without its scheme or a leading "www.", for example <c>picka.name</c>.
+    /// </summary>
+    public string AddressToType
+    {
+        get
+        {
+            var scheme = BaseUrl.IndexOf("://", StringComparison.Ordinal);
+            var address = scheme < 0 ? BaseUrl : BaseUrl[(scheme + 3)..];
+            return address.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? address[4..] : address;
+        }
+    }
 }
 
 /// <summary>Trims the trailing slash, so a join link never has two (CAP-03 plan A6, pre-build review m7).</summary>

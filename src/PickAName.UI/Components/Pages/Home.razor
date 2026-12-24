@@ -21,7 +21,11 @@
         @* CAP-03-UC-01 2.alt.1.1: WARN-03 in place of Let's Get Started. *@
         <AlreadyHostingNotice SessionId="@_hosted.SessionId" SessionName="@_hosted.Name" />
     }
-    else
+
+    @* CAP-04-UC-04, CAP-04-DEC-20: joining comes before starting a raffle, and after WARN-03 for a host. *@
+    <JoinCodeForm />
+
+    @if (_hosted is null)
     {
         @* CAP-03-UC-02 2.alt.1: the session this browser hosted ended while it was away. *@
         @if (_showEnded)
@@ -36,8 +40,8 @@
     <div class="home-about">
         <p>A free raffle drawing for in-person events: meetups, user groups, fundraisers, parties and conference booths.</p>
         <ol>
-            <li>Start a session and put its QR code on a screen.</li>
-            <li>People scan it with their phone and type their name. No app, no sign-up.</li>
+            <li>Start a session and put its QR code and 6-digit join code on a screen.</li>
+            <li>People scan the QR code, or type the join code here, and enter their name. No app, no sign-up.</li>
             <li>When everyone's in, press Show Winner to pick a name at random.</li>
         </ol>
         <p>Nothing is stored: a session's names are gone when it ends.</p>

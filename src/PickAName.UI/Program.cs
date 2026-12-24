@@ -30,7 +30,9 @@ builder.Services.AddCoreServices();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     // CAP-03 plan A5: the host credential read during prerender is carried into the circuit.
-    .RegisterPersistentService<HostBrowser>(RenderMode.InteractiveServer);
+    .RegisterPersistentService<HostBrowser>(RenderMode.InteractiveServer)
+    // Join-code plan A5: so is the connection the page came over, for the wrong-code limit (CAP-04-BR-16).
+    .RegisterPersistentService<ClientConnection>(RenderMode.InteractiveServer);
 builder.Services.AddMudServices();
 builder.Services.AddHttpContextAccessor();
 
@@ -38,6 +40,7 @@ builder.Services.AddHttpContextAccessor();
 // handler is registered once as itself, and CircuitHandler maps to that registration (pre-build
 // review Phase 3, m1).
 builder.Services.AddScoped<HostBrowser>();
+builder.Services.AddScoped<ClientConnection>();
 builder.Services.AddScoped<CircuitIdentity>();
 builder.Services.AddScoped<HostPresenceCircuitHandler>();
 builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<HostPresenceCircuitHandler>());

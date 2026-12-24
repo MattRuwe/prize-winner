@@ -23,6 +23,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
     private readonly TimeProvider _time;
     private readonly SessionActivity _activity;
     private readonly IDrawRandom _random;
+    private readonly Func<string> _newJoinCode;
     private readonly ILogger<RaffleSessionService> _logger;
 
     public RaffleSessionService(
@@ -33,6 +34,20 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         IActivityRecorder activity,
         IDrawRandom random,
         ILogger<RaffleSessionService> logger)
+        : this(store, options, appOptions, time, activity, random, logger, JoinCodes.NewCode)
+    {
+    }
+
+    /// <summary>With the join-code source, so a test can force a code that is taken (join-code plan A2).</summary>
+    internal RaffleSessionService(
+        RaffleSessionStore store,
+        IOptions<RaffleSessionOptions> options,
+        IOptions<AppOptions> appOptions,
+        TimeProvider time,
+        IActivityRecorder activity,
+        IDrawRandom random,
+        ILogger<RaffleSessionService> logger,
+        Func<string> newJoinCode)
     {
         _store = store;
         _options = options.Value;
@@ -40,6 +55,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         _time = time;
         _activity = new SessionActivity(activity);
         _random = random;
+        _newJoinCode = newJoinCode;
         _logger = logger;
     }
 
@@ -83,12 +99,17 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
                     // UC-01 5.alt.1: nothing created, nothing ended (AC-03-26).
                     return CreateSessionResult.AlreadyHosting(hosted.Id, hosted.Name);
                 }
+            }
 
+            // Both before the old session ends: a throw here leaves it live.
+            var id = NewUniqueIdLocked();
+            var joinCode = NewUniqueCodeLocked();
+            if (hosted is not null)
+            {
                 // UC-01 2.alt.1.3: the old session ends only now, as Replaced (CAP-03-DEC-12).
                 replaced = EndLocked(hosted, EndReason.Replaced);
             }
 
-            var id = NewUniqueIdLocked();
             var session = new RaffleSession
             {
                 Id = id,
@@ -96,6 +117,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
                 KeepDisconnectedEntrants = keepDisconnectedEntrants,
                 HostCredentialHash = hostHash,
                 JoinLink = $"{_baseUrl}/join/{id}",
+                JoinCode = joinCode,
                 // Data entity hostAbsentSince: set at creation; no host tab is attached yet (plan A8).
                 HostAbsentSince = _time.GetTimestamp(),
             };
@@ -362,7 +384,8 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
     /// <summary>
     /// Ends every session whose host has been absent for CAP-03-CFG-01 or more (CAP-03-BR-05). Elapsed
     /// time comes from timestamps, never the wall clock, so a clock change moves nothing (PR-DATA-07).
-    /// Returns how many ended.
+    /// Returns how many ended. The same sweep forgets wrong-code counts that no longer matter
+    /// (CAP-04-BR-16; join-code plan A4).
     /// </summary>
     public int ExpireAbsentSessions()
     {
@@ -371,6 +394,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         lock (_store.Gate)
         {
             var now = _time.GetTimestamp();
+            _store.WrongCodes.DropOutOfDate(now, WrongCodeWindow);
             var due = _store.All
                 .Where(s => s.HostAbsentSince is { } since && _time.GetElapsedTime(since, now) >= limit)
                 .ToList();
@@ -501,7 +525,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
 
     /// <summary>
     /// The E2E reset (PR-TEST-14): every session goes, with no event, standing in for a restart
-    /// (CAP-03-BR-10).
+    /// (CAP-03-BR-10), and so do the wrong-code counts (CAP-04-BR-16).
     /// </summary>
     public void ResetAll()
     {
@@ -533,6 +557,25 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         }
         while (_store.ContainsId(id));
         return id;
+    }
+
+    private string NewUniqueCodeLocked()
+    {
+        // Join-code plan A2: with half the codes taken a redraw would start to hold the lock. Memory runs out
+        // long before, so this isn't an expected state (PR-ARCH-05).
+        if (_store.JoinCodeIndexCount >= JoinCodes.Total / 2)
+        {
+            throw new InvalidOperationException("Too many live sessions to give out another join code (CAP-03-BR-15).");
+        }
+
+        // CAP-03-BR-15: redrawing a taken code leaves every unused one equally likely.
+        string code;
+        do
+        {
+            code = _newJoinCode();
+        }
+        while (_store.FindByJoinCode(code) is not null);
+        return code;
     }
 
     /// <summary>

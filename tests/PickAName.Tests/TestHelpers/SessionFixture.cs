@@ -10,7 +10,8 @@ namespace PickAName.Tests.TestHelpers;
 /// A session service over a fresh store, a fake clock at a fixed instant and a fake activity recorder.
 /// Defaults are the spec's: CAP-03-CFG-01 30 minutes, CFG-02 500 entrants, CFG-03 60 characters;
 /// CAP-04-CFG-01 and CFG-02 default to the options' own defaults (2 minutes, 30 characters;
-/// pre-build review m2), and so do CAP-05-CFG-01 and CFG-02 (3 seconds, 2 seconds). Draws pick from
+/// pre-build review m2), and so do CAP-05-CFG-01 and CFG-02 (3 seconds, 2 seconds) and CAP-04-CFG-03 and CFG-04 (30 wrong
+/// codes, 60 seconds). Join codes are random unless a test passes a source. Draws pick from
 /// <see cref="Picks"/>, a scripted source, unless a test passes its own (CAP-05 plan A9).
 /// </summary>
 public sealed class SessionFixture
@@ -23,7 +24,8 @@ public sealed class SessionFixture
 
     public SessionFixture(int absenceMinutes = 30, int maxEntrants = 500, int maxNameLength = 60,
         DateTimeOffset? start = null, int? removalDelaySeconds = null, int? maxEntrantNameLength = null,
-        int? revealSeconds = null, int? lockoutSeconds = null, IDrawRandom? random = null)
+        int? revealSeconds = null, int? lockoutSeconds = null, IDrawRandom? random = null,
+        int? maxWrongCodes = null, int? wrongCodeWindowSeconds = null, Func<string>? joinCodes = null)
     {
         var defaults = new RaffleSessionOptions();
         RevealSeconds = revealSeconds ?? defaults.RevealDurationSeconds;
@@ -38,6 +40,8 @@ public sealed class SessionFixture
                 MaxNameLength = maxNameLength,
                 EntrantRemovalDelaySeconds = removalDelaySeconds ?? defaults.EntrantRemovalDelaySeconds,
                 MaxEntrantNameLength = maxEntrantNameLength ?? defaults.MaxEntrantNameLength,
+                MaxWrongCodes = maxWrongCodes ?? defaults.MaxWrongCodes,
+                WrongCodeWindowSeconds = wrongCodeWindowSeconds ?? defaults.WrongCodeWindowSeconds,
                 RevealDurationSeconds = revealSeconds ?? defaults.RevealDurationSeconds,
                 PostLandingLockoutSeconds = lockoutSeconds ?? defaults.PostLandingLockoutSeconds,
             }),
@@ -45,7 +49,8 @@ public sealed class SessionFixture
             Time,
             Activity,
             random ?? Picks,
-            NullLogger<RaffleSessionService>.Instance);
+            NullLogger<RaffleSessionService>.Instance,
+            joinCodes ?? JoinCodes.NewCode);
     }
 
     public FakeTimeProvider Time { get; }
@@ -157,12 +162,21 @@ public sealed class SessionFixture
         }
     }
 
-    /// <summary>The store's three maps, read under its lock (plan A1).</summary>
-    public (int Sessions, int HostIndex, int CircuitIndex) StoreCounts()
+    /// <summary>How many connections have wrong codes counted (CAP-04-BR-16), read under the store's lock.</summary>
+    public int WrongCodeConnections()
     {
         lock (Store.Gate)
         {
-            return (Store.Count, Store.HostIndexCount, Store.CircuitIndexCount);
+            return Store.WrongCodes.Count;
+        }
+    }
+
+    /// <summary>The store's maps, read under its lock (plan A1; the join codes, join-code plan A1).</summary>
+    public (int Sessions, int HostIndex, int CircuitIndex, int JoinCodeIndex) StoreCounts()
+    {
+        lock (Store.Gate)
+        {
+            return (Store.Count, Store.HostIndexCount, Store.CircuitIndexCount, Store.JoinCodeIndexCount);
         }
     }
 }

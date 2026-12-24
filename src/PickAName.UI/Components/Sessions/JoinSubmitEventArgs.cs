@@ -3,9 +3,10 @@ using Microsoft.AspNetCore.Components;
 namespace PickAName.UI.Components.Sessions;
 
 /// <summary>
-/// The entry form's submit (CAP-04 plan A16; CAP-04-BR-13, UC-01 4.exc.6). Registered in the browser by
+/// The submit of the entry form (CAP-04 plan A16; CAP-04-BR-13, UC-01 4.exc.6) and of the home page's
+/// join-code form (CAP-04-BR-17; join-code plan A6), where the field holds a code. Registered in the browser by
 /// <c>wwwroot/PickAName.UI.lib.module.js</c> over the form's <c>submit</c> event; its <see cref="Name"/>
-/// is the name field's value read in the browser at the moment of the submit, so a name typed or
+/// is the marked field's value read in the browser at the moment of the submit, so a name or code typed or
 /// edited while the circuit was down (no change event reached the server) is the one entered.
 /// </summary>
 public sealed class JoinSubmitEventArgs : EventArgs
@@ -14,9 +15,9 @@ public sealed class JoinSubmitEventArgs : EventArgs
     public string? Name { get; set; }
 
     /// <summary>
-    /// The name the form hands to <c>TryEnter</c> (plan A16): what the browser read at the submit, not
+    /// The name the form hands to <c>TryEnter</c> (plan A16), or the code to <c>JoinByCode</c>: what the browser read at the submit, not
     /// the bound value, which can be stale after a disconnect. Only when the browser sent no value does
-    /// the bound one stand in. An empty field is sent as empty and refused with CAP-04-WARN-01.
+    /// the bound one stand in. An empty field is sent as empty and refused with CAP-04-WARN-01 (a code: WARN-07).
     /// </summary>
     public static string? NameToEnter(JoinSubmitEventArgs? submitted, string? boundValue) =>
         submitted?.Name ?? boundValue;

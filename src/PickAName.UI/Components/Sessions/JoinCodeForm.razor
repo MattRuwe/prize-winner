@@ -1,0 +1,75 @@
+@inject RaffleSessionService Sessions
+@inject ClientConnection Connection
+@inject NavigationManager Navigation
+
+@* Joining with a typed code (CAP-04-UC-04; CAP-04 UI table, home page row; join-code plan A6 to A8). It
+   submits like the entry form (EntrantView.razor): joinsubmit carries what the browser has in the field,
+   data-join-form stops the browser posting the form itself, and data-offline-inline shows
+   CAP-04-WARN-06 beside Join instead of over the page (CAP-04-BR-17). The code never goes in an address. *@
+<div class="join-code-form" data-testid="join-code-form" data-offline-inline="true">
+    <form @onjoinsubmit="Submit" @onjoinsubmit:preventDefault data-join-form="true" novalidate>
+        <div class="join-code-row">
+            @* Disabled until the circuit is up: Blazor replaces the prerendered field then, and anything typed
+               in it would be lost (A7, PR-UI-04). No length limit, so a pasted "482 913" fits. *@
+            <MudTextField T="string" Value="@_code" ValueChanged="@((string? v) => Edit(v))" Label="Join code"
+                          Variant="Variant.Outlined" Immediate="true" InputMode="InputMode.numeric" autocomplete="off"
+                          Disabled="@(!RendererInfo.IsInteractive)" Class="join-code-field"
+                          InputId="join-code" data-join-name="join-code" data-testid="join-code-input" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                       Disabled="@(!RendererInfo.IsInteractive)" data-testid="join-code-button">Join</MudButton>
+        </div>
+        @if (_refusal is not null)
+        {
+            @* CAP-04-WARN-07 to WARN-09 under the field, the typed text kept (UC-04 3.exc.1 to 3.exc.3). A new key
+               for each submit, so the same words twice are shown and announced twice (A6). *@
+            <MudText @key="_submits" Typo="Typo.body2" Color="Color.Error" Class="mt-1" role="alert"
+                     data-submit="@_submits" data-testid="join-code-error">@_refusal</MudText>
+        }
+        @* CAP-04-WARN-06; app.css shows it only while body[data-connection=down]. *@
+        <p class="offline-note" role="status" data-testid="offline-note">@EntrantMessages.CantReach</p>
+    </form>
+</div>
+
+@code {
+    private string? _code;
+    private string? _refusal;
+    private int _submits;
+
+    protected override void OnInitialized()
+    {
+        // A5: a circuit that was never given a connection key reloads, as for a missing host credential.
+        if (RendererInfo.IsInteractive && !Connection.HasKey)
+        {
+            Navigation.Refresh(forceReload: true);
+        }
+    }
+
+    // CAP-04 UI table: a refusal goes away when the code is edited.
+    private void Edit(string? code)
+    {
+        _code = code;
+        _refusal = null;
+    }
+
+    /// <summary>
+    /// Join (CAP-04-UC-04 steps 2 to 4): one synchronous call, so a double press can't run twice at once.
+    /// </summary>
+    private void Submit(JoinSubmitEventArgs args)
+    {
+        if (!Connection.HasKey)
+        {
+            Navigation.Refresh(forceReload: true);
+            return;
+        }
+
+        _code = JoinSubmitEventArgs.NameToEnter(args, _code);
+        _submits++;
+        var result = Sessions.JoinByCode(_code, Connection.Key!);
+        _refusal = result.ErrorMessage;
+        if (result.Success)
+        {
+            // CAP-04-BR-15: the join link sorts out the host, an entered phone and a new one (A8).
+            Navigation.NavigateTo($"/join/{result.SessionId}");
+        }
+    }
+}

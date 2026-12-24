@@ -54,7 +54,7 @@ identities are created first and given their roles first.
 | `KeyVault__VaultUri` | the vault; its secrets load as configuration (`Section--Key`) |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | telemetry |
 | `App__BaseUrl` | `https://<app>.<environment domain>`, or `webPublicUrl` when set; join links and their QR codes are built on it |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`: ingress terminates TLS |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`: ingress terminates TLS, and the wrong-code limit (CAP-04-BR-16) counts by the visitor's address it adds to `X-Forwarded-For` |
 
 A third-party API key goes in Key Vault: `az keyvault secret set --vault-name <vault> -n Section--Key --value ...`.
 
