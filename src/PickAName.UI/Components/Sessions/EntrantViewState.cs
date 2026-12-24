@@ -13,6 +13,8 @@ public enum EntrantScreen
     Entered,
     /// <summary>CAP-03-WARN-04 in place of everything (CAP-04-BR-10).</summary>
     Ended,
+    /// <summary>CAP-06-WARN-03 and no form: the host blocked the device (CAP-06-BR-07).</summary>
+    Blocked,
     /// <summary>The session's own host browser (CAP-04-BR-09): the page reloads into the host screen.</summary>
     Host,
 }
@@ -27,8 +29,14 @@ public enum EntrantScreen
 /// <param name="EntrantName">The entered view's name (UC-01 step 6).</param>
 /// <param name="NameError">Under the name field: CAP-04-WARN-01 to WARN-03.</param>
 /// <param name="EntryError">Beside Join Session: CAP-04-WARN-04.</param>
-/// <param name="RemovedNotice">Above the form: CAP-04-WARN-05 (CAP-04-BR-07).</param>
-/// <param name="Prefill">A name to put in the field (the previous name after a removal); null leaves the field as typed.</param>
+/// <param name="RemovedNotice">
+/// Above the form: CAP-04-WARN-05 (CAP-04-BR-07) or CAP-06-WARN-02 (CAP-06-BR-06). On the Blocked screen:
+/// CAP-06-WARN-03.
+/// </param>
+/// <param name="Prefill">
+/// What to put in the field: the previous name after a disconnect removal, or an empty text after a removal
+/// by the host (CAP-06-BR-06, BR-08). Null leaves the field as typed.
+/// </param>
 /// <param name="HasWon">
 /// The entered view's "You are the winner!" (CAP-05-BR-09, UC-02; plan A12; pre-build review Phase 4,
 /// m3): the entrant has a landed win in this session. Never on the form.
@@ -61,16 +69,28 @@ public sealed record EntrantViewState(
     public static EntrantViewState Entered(EntryState state) =>
         new(EntrantScreen.Entered, state.SessionName, state.EntrantName, null, null, null, null, state.HasWon);
 
-    /// <summary>CAP-04-BR-07, UC-01 1.alt.2: WARN-05 above the form, the previous name in the field.</summary>
-    public static EntrantViewState Removed(string? sessionName, string previousName, string removedMessage) =>
-        new(EntrantScreen.Form, sessionName, null, null, null, removedMessage, previousName);
+    /// <summary>
+    /// An entry that is gone, by why (CAP-04-UC-01 1.alt.2, 1.alt.4, 1.alt.5): after a disconnect, WARN-05
+    /// above the form and the previous name in the field (CAP-04-BR-07); after a removal by the host,
+    /// CAP-06-WARN-02 and an empty field (CAP-06-BR-06); blocked, CAP-06-WARN-03 and no form (CAP-06-BR-07).
+    /// </summary>
+    private static EntrantViewState Removed(string? sessionName, string? previousName, RemovalNotice notice) => notice.Cause switch
+    {
+        RemovalCause.Blocked => Blocked(sessionName, notice.Message),
+        RemovalCause.Disconnected => new(EntrantScreen.Form, sessionName, null, null, null, notice.Message, previousName),
+        _ => new(EntrantScreen.Form, sessionName, null, null, null, notice.Message, ""),
+    };
+
+    /// <summary>CAP-06-WARN-03. The typed name goes, so the form after an unblock is empty (CAP-06-BR-08).</summary>
+    private static EntrantViewState Blocked(string? sessionName, string message) =>
+        new(EntrantScreen.Blocked, sessionName, null, null, null, message, "");
 
     /// <summary>The join link opened (CAP-04-UC-01 steps 1-2 and 1.alt.1 to 1.exc.1, UC-02 step 2).</summary>
     public static EntrantViewState FromOpen(OpenEntryResult open) => open.Outcome switch
     {
         OpenEntryOutcome.Entered => Entered(open.State!),
-        OpenEntryOutcome.Form when open.RemovedPreviousName is not null =>
-            Removed(open.SessionName, open.RemovedPreviousName, open.RemovedMessage!),
+        OpenEntryOutcome.Form or OpenEntryOutcome.Blocked when open.Removed is not null =>
+            Removed(open.SessionName, open.RemovedPreviousName, open.Removed),
         OpenEntryOutcome.Form => Form(open.SessionName),
         OpenEntryOutcome.Host => Host,
         _ => Ended,
@@ -78,12 +98,13 @@ public sealed record EntrantViewState(
 
     /// <summary>
     /// The entered view attached to its entry (plan A5). The entry may have been removed in between
-    /// (WARN-05) or be gone with nothing to say about it (the plain form, pre-build review Phase 2).
+    /// (WARN-05, CAP-06-WARN-02), blocked (CAP-06-WARN-03) or be gone with nothing to say about it (the plain form, pre-build review Phase 2).
     /// </summary>
     public static EntrantViewState FromAttach(AttachEntryResult attach, string? sessionName) => attach.Outcome switch
     {
         AttachEntryOutcome.Entered => Entered(attach.State!),
-        AttachEntryOutcome.Removed => Removed(sessionName, attach.RemovedPreviousName!, attach.RemovedMessage!),
+        AttachEntryOutcome.Removed or AttachEntryOutcome.Blocked =>
+            Removed(sessionName, attach.RemovedPreviousName, attach.Removed!),
         AttachEntryOutcome.NoEntry => Form(sessionName),
         _ => Ended,
     };
@@ -91,7 +112,7 @@ public sealed record EntrantViewState(
     /// <summary>
     /// Join Session answered (CAP-04-UC-01 steps 4-6 and 4.exc.1 to 4.exc.5). A refusal keeps the form
     /// and what was typed (PR-UI-03, NF-ERR-03): a name problem under the field, a full session beside
-    /// the button.
+    /// the button. A blocked device loses the form (CAP-06-BR-07, AC-06-10).
     /// </summary>
     public static EntrantViewState AfterEntry(EntrantViewState form, EntryResult result) => result.Outcome switch
     {
@@ -100,13 +121,14 @@ public sealed record EntrantViewState(
             form with { NameError = result.ErrorMessage, EntryError = null, Prefill = null },
         EntryOutcome.Full or EntryOutcome.HostCannotEnter =>
             form with { NameError = null, EntryError = result.ErrorMessage, Prefill = null },
+        EntryOutcome.Blocked => Blocked(form.SessionName, result.ErrorMessage!),
         _ => Ended,
     };
 
     /// <summary>
-    /// The entered view's entry changed (plan A7): a removal shows the form with WARN-05 and the old
-    /// name (CAP-04-UC-03 step 3); anything else re-renders the entered view.
+    /// The entered view's entry changed (plan A7): a removal shows what its cause says (CAP-04-UC-03
+    /// step 3, CAP-06-UC-01 step 9 and 6.alt.1.2); anything else re-renders the entered view.
     /// </summary>
-    public static EntrantViewState FromChange(EntryState state, string removedMessage) =>
-        state.Removed ? Removed(state.SessionName, state.EntrantName, removedMessage) : Entered(state);
+    public static EntrantViewState FromChange(EntryState state) =>
+        state.Removed is { } notice ? Removed(state.SessionName, state.EntrantName, notice) : Entered(state);
 }

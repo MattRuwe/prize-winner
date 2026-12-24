@@ -59,8 +59,21 @@ internal sealed class RaffleSession
 
     public Dictionary<string, Entrant> EntrantsByDeviceKey { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Removed entries by device key, with the previous name, until the session ends (CAP-04-BR-07, plan A8).</summary>
-    public Dictionary<string, string> RemovedEntries { get; } = new(StringComparer.Ordinal);
+    /// <summary>
+    /// Why each device without an entry is out, by device key, until it enters again or the session ends
+    /// (CAP-04-BR-07, CAP-06-BR-06 to BR-08; manage-entrants plan A2). The entries whose cause is Blocked
+    /// are the session's blocks; there is no second record that could disagree.
+    /// </summary>
+    public Dictionary<string, RemovedEntry> RemovedEntries { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The last block sequence handed out: orders the Blocked list (data entity BlockedDevice.blockedAt).</summary>
+    public long LastBlockSequence { get; set; }
+
+    /// <summary>
+    /// The tabs of blocked devices waiting to hear of an unblock, by device key (CAP-06-UC-02 step 4;
+    /// manage-entrants plan A6).
+    /// </summary>
+    public Dictionary<string, List<BlockWatcher>> BlockWatchers { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The last entrant sequence handed out: join order (plan A4).</summary>
     public long LastEntrantSequence { get; set; }
@@ -138,17 +151,29 @@ internal sealed class RaffleSession
     /// <summary>True while at least one attached host tab is connected.</summary>
     public bool HasConnectedHostTab => HostCircuits.ContainsValue(true);
 
-    public RaffleSessionSnapshot ToSnapshot() => new(
-        Id,
-        Name,
-        KeepDisconnectedEntrants,
-        JoinLink,
-        JoinCode,
-        Version,
-        Entrants.Select(e => new EntrantSnapshot(e.EntrantId, e.Name, e.IsConnected)).ToArray(),
-        LandedWinCount,
-        DrawViewLocked(),
-        QrEnlarged);
+    public RaffleSessionSnapshot ToSnapshot()
+    {
+        // CAP-06-BR-02, CAP-05-BR-07: landed wins only. One set per snapshot, not a search per entrant: a
+        // snapshot is built on every join, with up to 500 entrants (manage-entrants plan A7).
+        var winners = Wins.Where(w => w.Landed).Select(w => w.EntrantId).ToHashSet(StringComparer.Ordinal);
+        return new RaffleSessionSnapshot(
+            Id,
+            Name,
+            KeepDisconnectedEntrants,
+            JoinLink,
+            JoinCode,
+            Version,
+            Entrants.Select(e => new EntrantSnapshot(e.EntrantId, e.Name, e.IsConnected, winners.Contains(e.EntrantId))).ToArray(),
+            LandedWinCount,
+            DrawViewLocked(),
+            QrEnlarged,
+            // CAP-06-UC-02 step 1: most recently blocked first.
+            RemovedEntries.Values
+                .Where(r => r.Cause == RemovalCause.Blocked)
+                .OrderByDescending(r => r.BlockSequence)
+                .Select(r => new BlockedPerson(r.BlockId!, r.Name))
+                .ToArray());
+    }
 
     /// <summary>
     /// Plan A10: what the host tabs show of the draw. The winner's name is in it only once landed
@@ -211,6 +236,15 @@ internal sealed class Entrant
     public long DisconnectGeneration { get; set; }
 }
 
+/// <summary>
+/// A device whose entry was removed, and why (manage-entrants plan A2). The name is the entry's, as shown.
+/// The block id and sequence are set only while the cause is Blocked (data entity BlockedDevice, CAP-06).
+/// </summary>
+internal sealed record RemovedEntry(string Name, RemovalCause Cause, string? BlockId = null, long BlockSequence = 0);
+
+/// <summary>A blocked device's tab, told once when the host unblocks the device (manage-entrants plan A6).</summary>
+internal sealed record BlockWatcher(Action OnUnblocked);
+
 /// <summary>An entrant's phone: its own changes and the end only (plan A7).</summary>
 internal sealed record EntrySubscriber(Action<EntryState> OnChanged, Action<SessionEnded> OnEnded);
 
@@ -259,16 +293,25 @@ public sealed record RaffleSessionSnapshot(
     IReadOnlyList<EntrantSnapshot> Entrants,
     int WinCount,
     DrawView Draw,
-    bool QrEnlarged)
+    bool QrEnlarged,
+    IReadOnlyList<BlockedPerson> Blocked)
 {
     public int EntrantCount => Entrants.Count;
 
     public IReadOnlyList<string> EntrantNames { get; } = Entrants.Select(e => e.Name).ToArray();
 }
 
-/// <summary>An entrant as a viewer sees it: never the device credential.</summary>
-public sealed record EntrantSnapshot(string EntrantId, string Name, bool IsConnected);
+/// <summary>
+/// An entrant as a viewer sees it: never the device credential. <see cref="HasWon"/> counts landed wins
+/// only, so it can't give a reveal away (CAP-06-BR-02).
+/// </summary>
+public sealed record EntrantSnapshot(string EntrantId, string Name, bool IsConnected, bool HasWon);
 
+/// <summary>
+/// A row of the host's Blocked list (CAP-06-UC-02 step 1): the block's own id and the name the person had,
+/// never the device key (NF-SEC-06).
+/// </summary>
+public sealed record BlockedPerson(string BlockId, string Name);
 
 /// <summary>A session ended. <see cref="Version"/> is its final version (plan A7).</summary>
 public sealed record SessionEnded(string SessionId, EndReason Reason, long Version);

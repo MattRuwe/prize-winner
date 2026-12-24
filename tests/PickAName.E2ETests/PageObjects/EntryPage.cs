@@ -28,8 +28,11 @@ public sealed class EntryPage(IPage page)
     /// <summary>CAP-04-WARN-04, beside Join Session.</summary>
     public ILocator EntryError => Form.GetByTestId("entry-error");
 
-    /// <summary>CAP-04-WARN-05, above the form.</summary>
+    /// <summary>CAP-04-WARN-05 or CAP-06-WARN-02, above the form.</summary>
     public ILocator RemovedNotice => Form.GetByTestId("removed-notice");
+
+    /// <summary>CAP-06-WARN-03, in place of the form while the device is blocked (CAP-06-BR-07).</summary>
+    public ILocator BlockedNotice => Root.GetByTestId("blocked-notice");
 
     /// <summary>CAP-04-WARN-06, beside Join Session while the connection is down.</summary>
     public ILocator OfflineNote => Form.GetByTestId("offline-note");

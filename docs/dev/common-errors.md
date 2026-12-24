@@ -50,6 +50,7 @@ Guides: [unit-tests](unit-tests.md), [e2e-tests](e2e-tests.md), [ui-gotchas](ui-
 
 | What you see | Cause | Read |
 |--------------|-------|------|
+| `MSTEST0032` "assertion condition is always true" fails the test build | A `const` message compared with its own literal is decided by the compiler | Assert the constant where it is shown (E2E, or a result that carries it), not on its own |
 | `KeyNotFoundException` in `Microsoft.Playwright.Core.WebSocketRoute.OnMessage`, then `TargetClosedException: Connection disposed` | Playwright for .NET 1.51 can't handle a routed WebSocket closing with no code; it kills the Playwright connection | e2e-tests: Cutting the Circuit Off. Don't use `RouteWebSocketAsync` for the circuit |
 | A test passes but the code it covers is wrong | The assertion can't fail | unit-tests: Assert the Value, Not That It Ran |
 | A restored file still fails its tests "for no reason" | MSBuild kept the old DLL because the restored file looked older | unit-tests: Prove the Test Can Fail (`touch` it) |

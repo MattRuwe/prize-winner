@@ -52,10 +52,28 @@ document.addEventListener('click', event => {
     }
 });
 
+// Escape, heard at the document, so it works wherever the focus is. One press closes one thing: the
+// copy-failed message first, then the Manage people panel's remove box, then the panel (CAP-06-BR-11,
+// AC-06-28; manage-entrants plan A10). The panel's part presses the button marked data-escape, so the server
+// does what it does for a click. A dialog over the page (End session, the reconnect notice) has Escape to
+// itself, a held key counts once, and an Escape that ends an input method's composition isn't ours.
 document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-        document.querySelectorAll('[data-copy-state="failed"]').forEach(closeCopyFailed);
+    if (event.key !== 'Escape') {
+        return;
     }
+
+    const failed = document.querySelectorAll('[data-copy-state="failed"]');
+    if (failed.length > 0) {
+        failed.forEach(closeCopyFailed);
+        return;
+    }
+
+    if (event.repeat || event.isComposing || document.querySelector('.mud-dialog, dialog[open]')) {
+        return;
+    }
+
+    const close = document.querySelector('[data-escape="box"]') ?? document.querySelector('[data-escape="panel"]');
+    close?.click();
 });
 
 async function copyLink(button) {

@@ -227,4 +227,70 @@ public class SessionActivityTests
             }
         }
     }
+
+    // AC-06-23, CAP-06-AE-01, CAP-06-DEC-11, PR-SEC-12: one event for a removal, exact properties; refusals
+    // and an unblock record nothing. (A cancel never reaches the service.)
+    [TestMethod]
+    public void AC_06_23_EntrantRemovedByHostIsRecordedOnceWithoutNames()
+    {
+        var f = new SessionFixture();
+        var s = f.Create();
+        var id = s.SessionId;
+        f.Shrink(id);
+        var samPhone = SessionFixture.NewCredential();
+        var ana = f.Enter(id, "Ana Lopez").EntrantId!;
+        f.Enter(id, "Ben Okafor");
+        var sam = f.Enter(id, "Sam Lee", samPhone).EntrantId!;
+        f.Picks.Next(2);
+        f.Draw(id);
+
+        // Refused: during the reveal, another browser, no credential, an unknown entry, an unknown session.
+        f.Service.RemoveByHost(id, SessionFixture.BrowserA, sam, true);
+        f.LandAndUnlock();
+        f.Service.RemoveByHost(id, SessionFixture.BrowserB, sam, true);
+        f.Service.RemoveByHost(id, null, sam, true);
+        f.Service.RemoveByHost(id, SessionFixture.BrowserA, "no-such-entry", true);
+        f.Service.RemoveByHost("k7Qm2xVt9LpR", SessionFixture.BrowserA, sam, true);
+        Assert.IsEmpty(f.Activity.Named("EntrantRemovedByHost"));
+        var before = f.Activity.Events.Count;
+
+        // Sam, who has won, with a block: 2 of the 3 are left. Then the unblock, twice.
+        f.Service.RemoveByHost(id, SessionFixture.BrowserA, sam, true);
+        var blockId = f.Service.Find(id)!.Blocked.Single().BlockId;
+        f.Service.Unblock(id, SessionFixture.BrowserA, blockId);
+        f.Service.Unblock(id, SessionFixture.BrowserA, blockId);
+
+        Assert.HasCount(before + 1, f.Activity.Events, "the removal and nothing else");
+        AssertRemoved(f.Activity.Events[^1], id, entrantCount: 2, blocked: true, hadWon: true);
+
+        // Ana, who hasn't won, without a block.
+        f.Service.RemoveByHost(id, SessionFixture.BrowserA, ana, false);
+        Assert.HasCount(before + 2, f.Activity.Events);
+        AssertRemoved(f.Activity.Events[^1], id, entrantCount: 1, blocked: false, hadWon: false);
+
+        var forbidden = new[]
+        {
+            "Ana Lopez", "Ben Okafor", "Sam Lee", "Holiday Party 2026", samPhone, SessionFixture.BrowserA, DeviceEntryKey.For(id, samPhone),
+        };
+        foreach (var value in f.Activity.Events.SelectMany(e => e.Properties.Values).Select(v => v?.ToString() ?? ""))
+        {
+            foreach (var bad in forbidden)
+            {
+                Assert.DoesNotContain(bad, value);
+            }
+        }
+    }
+
+    private static void AssertRemoved(RecordedActivity recorded, string sessionId, int entrantCount, bool blocked, bool hadWon)
+    {
+        Assert.AreEqual("EntrantRemovedByHost", recorded.Action);
+        Assert.AreEqual("Delete", recorded.ActionCategory);
+        Assert.AreEqual(ActivityOutcome.Success, recorded.Outcome);
+        CollectionAssert.AreEquivalent(
+            new Dictionary<string, object?>
+            {
+                ["sessionId"] = sessionId, ["entrantCount"] = entrantCount, ["blocked"] = blocked, ["hadWon"] = hadWon,
+            }.ToList(),
+            recorded.Properties.ToList());
+    }
 }

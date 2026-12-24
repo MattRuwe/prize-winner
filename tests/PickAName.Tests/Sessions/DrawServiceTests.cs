@@ -239,7 +239,7 @@ public class DrawServiceTests
         Assert.AreEqual(sam.EntrantId, WinsOf(f, s.SessionId).Single().EntrantId);
         var open = f.Service.OpenEntry(s.SessionId, phone);
         Assert.AreEqual(OpenEntryOutcome.Entered, open.Outcome);
-        Assert.AreEqual(new EntryState(open.State!.Version, "Holiday Party 2026", "Sam", HasWon: true, Removed: false), open.State);
+        Assert.AreEqual(new EntryState(open.State!.Version, "Holiday Party 2026", "Sam", HasWon: true, Removed: null), open.State);
         var back = f.Service.AttachEntry(s.SessionId, phone, "sam-tab-2", _ => { }, _ => { });
         Assert.AreEqual(AttachEntryOutcome.Entered, back.Outcome);
         Assert.IsTrue(back.State!.HasWon);

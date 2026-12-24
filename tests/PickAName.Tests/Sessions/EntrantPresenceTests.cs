@@ -116,7 +116,7 @@ public class EntrantPresenceTests
 
         Assert.AreEqual(OpenEntryOutcome.Form, opened.Outcome);
         Assert.AreEqual("Sam", opened.RemovedPreviousName);
-        Assert.AreEqual(Warn05, opened.RemovedMessage);
+        Assert.AreEqual(new RemovalNotice(RemovalCause.Disconnected, Warn05), opened.Removed);
         Assert.IsNull(opened.State);
 
         var again = f.TryEnter(id, "Sam", phone);
@@ -134,6 +134,7 @@ public class EntrantPresenceTests
         var reopened = f.Service.OpenEntry(id, phone);
         Assert.AreEqual(OpenEntryOutcome.Entered, reopened.Outcome);
         Assert.IsNull(reopened.RemovedPreviousName);
+        Assert.IsNull(reopened.Removed);
     }
 
     // AC-04-31, CAP-04-CFG-01
@@ -156,7 +157,7 @@ public class EntrantPresenceTests
 
         Assert.AreEqual(
             "You were removed from the drawing because your phone was disconnected for more than 5 minutes. Enter your name to join again.",
-            f.Service.OpenEntry(id, phone).RemovedMessage);
+            f.Service.OpenEntry(id, phone).Removed!.Message);
     }
 
     // CAP-04 Entrant state transitions: connected while any tab is (plan A5).

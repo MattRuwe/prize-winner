@@ -41,7 +41,7 @@
     {
         @* CAP-03-BR-14, DEC-20, DEC-21: the enlarged QR view. A grid with no page scroll: the session name on
            one line (the full name in its title), the heading, the QR code as large as fits, the join
-           instructions (CAP-03-BR-16), then the count, Shrink QR code and End session in one row. No Show Winner, no
+           instructions (CAP-03-BR-16), then the count, Shrink QR code, Manage people and End session. No Show Winner, no
            CAP-05-WARN-01 (big-qr plan A5, A6). *@
         <div class="host-screen host-enlarged" data-testid="host-screen" data-draw-state="@_snapshot.Draw.State">
             @if (_snapshot.Name is not null)
@@ -63,6 +63,9 @@
                     @* CAP-03-UC-05 step 3, CAP-03-DEC-19. *@
                     <MudButton OnClick="() => SetQrEnlarged(false)" Variant="Variant.Outlined" Color="Color.Primary"
                                Class="qr-view-toggle" data-testid="shrink-qr">Shrink QR code</MudButton>
+                    @* CAP-06-UC-01 step 1, CAP-06-BR-11: opens and closes the panel in this tab only. *@
+                    <MudButton @ref="_manageButton" OnClick="ToggleManage" Variant="Variant.Outlined" Color="Color.Primary"
+                               aria-expanded="@(_managing ? "true" : "false")" data-testid="manage-people">Manage people</MudButton>
                     <MudButton OnClick="ConfirmEndAsync" Variant="Variant.Text" Color="Color.Secondary" Class="end-session"
                                data-testid="end-session">End session</MudButton>
                 </div>
@@ -105,6 +108,9 @@
                         <p class="pool-reset-notice" data-testid="pool-reset-notice">@DrawMessages.EveryoneHasWon</p>
                     }
                 </div>
+                @* CAP-06-UC-01 step 1, CAP-06-BR-11: opens and closes the panel in this tab only. *@
+                <MudButton @ref="_manageButton" OnClick="ToggleManage" Variant="Variant.Outlined" Color="Color.Primary" Class="manage-toggle"
+                           aria-expanded="@(_managing ? "true" : "false")" data-testid="manage-people">Manage people</MudButton>
                 <MudButton OnClick="ConfirmEndAsync" Variant="Variant.Text" Color="Color.Secondary" Class="end-session"
                            data-testid="end-session">End session</MudButton>
             </div>
@@ -128,6 +134,13 @@
     </ol>
 }
 
+@if (!_ended && _managing && _snapshot is { } managed)
+{
+    @* CAP-06: over the sky, beside the rail and never inside it: the rail is its own layer, under the winner
+       overlay (manage-entrants plan A9). *@
+    <ManagePeople SessionId="@SessionId" Snapshot="managed" OnClose="CloseManage" />
+}
+
 @code {
     private const string CanvasId = "starfieldCanvas";
 
@@ -148,6 +161,11 @@
     private bool _disposed;
     private ShowWinnerButtonState _button = ShowWinnerButtonState.Idle;
 
+    // CAP-06-BR-11: the Manage people panel, in this tab only and hidden until the host opens it.
+    private bool _managing;
+    private bool _focusManage;
+    private MudButton? _manageButton;
+
     // Plan A11; pre-build review Phase 4, M1: the draw state the starfield last confirmed applying (null:
     // nothing known), the generation of the starfield's state (bumped when it restarts or the connection
     // comes back, since calls made meanwhile may be lost), and the generation a running replay belongs to.
@@ -162,6 +180,7 @@
         // Plan A8: presence and the subscription start only once interactive, never during prerender.
         if (!firstRender)
         {
+            await FocusManageAsync();
             return;
         }
 
@@ -221,6 +240,12 @@
         if (!_sequencer.Accept(snapshot))
         {
             return;
+        }
+
+        // CAP-06-BR-11: a switch of view hides the panel, whichever tab made it.
+        if (_managing && _snapshot is not null && _snapshot.QrEnlarged != snapshot.QrEnlarged)
+        {
+            CloseManage();
         }
 
         _qrCode ??= JoinLinkQrCode.CreatePngDataUri(snapshot.JoinLink);
@@ -359,6 +384,10 @@
             return;
         }
 
+        // CAP-06-DEC-14, AC-06-29: the panel sits where the reveal and the winner show. The focus stays put: a
+        // second press of Space must not reopen the panel over the reveal (manage-entrants plan A10).
+        _managing = false;
+
         _button = ShowWinnerButtonState.Pressed(_snapshot.Version);
         var result = Sessions.Draw(SessionId, HostBrowser.Credential!);
         _button = _button.Answered(result.Outcome, _snapshot.Version);
@@ -393,6 +422,45 @@
         if (!result.Success)
         {
             Logger.LogInformation("QR view switch refused: {Outcome}", result.Outcome);
+        }
+    }
+
+    /// <summary>CAP-06-BR-11: Manage people opens the panel, and closes it again.</summary>
+    private void ToggleManage()
+    {
+        if (_managing)
+        {
+            CloseManage();
+        }
+        else
+        {
+            _managing = true;
+        }
+    }
+
+    /// <summary>Hides the panel and puts the focus back on Manage people (CAP-06 UI table).</summary>
+    private void CloseManage()
+    {
+        _managing = false;
+        _focusManage = true;
+    }
+
+    private async Task FocusManageAsync()
+    {
+        if (!_focusManage || _manageButton is null)
+        {
+            return;
+        }
+
+        _focusManage = false;
+        try
+        {
+            await _manageButton.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
+        {
+            // The connection is down or the page is going; only the focus is lost.
+            Logger.LogDebug(ex, "Focus on Manage people not moved");
         }
     }
 

@@ -1,0 +1,255 @@
+@inject RaffleSessionService Sessions
+@inject HostBrowser HostBrowser
+@inject NavigationManager Navigation
+@inject ILogger<ManagePeople> Logger
+
+@* The Manage people panel (CAP-06-UC-01, UC-02; manage-entrants plan A9, A10). HostScreen renders it only
+   while it is open, so a hidden panel leaves no names in the page and reopens with an empty search
+   (CAP-06-BR-11). It draws the host tab's current snapshot, so it follows every change (BR-02). Names are
+   Razor text, never markup (BR-10, PR-SEC-08).
+   data-escape: PickAName.UI.lib.module.js hears Escape at the document, wherever the focus is, and presses
+   the marked button: the remove box's Cancel while it is open, otherwise Close (AC-06-28). *@
+<section class="manage-people" aria-label="Manage people" tabindex="-1" @ref="_panel" data-testid="manage-panel">
+    <header class="manage-header">
+        <h2 class="manage-title">Manage people</h2>
+        <MudButton OnClick="OnClose" Variant="Variant.Text" Color="Color.Primary" data-escape="panel"
+                   data-testid="manage-close">Close</MudButton>
+    </header>
+
+    @* inert while the box is open: the list behind it can't be reached by keyboard or screen reader. *@
+    <div class="manage-body" inert="@(_picked is not null)">
+        <div class="manage-search">
+            <MudTextField @ref="_searchField" T="string" Value="_search" ValueChanged="Search" Label="Find a name" Immediate="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" InputId="manage-search" autocomplete="off"
+                          data-testid="manage-search" />
+        </div>
+        @* CAP-06-WARN-04, until the host's next action here (UC-01 6.exc.1). The live region stays in the page. *@
+        <p class="manage-notice" role="status" data-testid="manage-notice">@_notice</p>
+
+        <div class="manage-lists">
+            @if (Snapshot.EntrantCount == 0)
+            {
+                <p class="manage-empty" data-testid="manage-empty">No one has joined yet.</p>
+            }
+            else if (_shown.Count == 0)
+            {
+                <p class="manage-empty" data-testid="manage-no-match">No one by that name.</p>
+            }
+            else
+            {
+                <ul class="manage-list" aria-label="People in the drawing" data-testid="manage-list">
+                    @foreach (var person in _shown)
+                    {
+                        <li @key="person.EntrantId" class="manage-row" data-testid="manage-person">
+                            <span class="manage-name" data-testid="manage-person-name">@person.Name</span>
+                            @if (person.HasWon)
+                            {
+                                <span class="manage-winner" data-testid="manage-person-winner">Winner</span>
+                            }
+                            <MudButton OnClick="() => Pick(person)" Disabled="@Revealing" Variant="Variant.Outlined" Color="Color.Primary"
+                                       aria-label="@($"Remove {person.Name}")" data-testid="manage-remove">Remove</MudButton>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (Snapshot.Blocked.Count > 0)
+            {
+                <h3 class="manage-subtitle" id="manage-blocked-title">Blocked</h3>
+                <ul class="manage-list" aria-labelledby="manage-blocked-title" data-testid="manage-blocked">
+                    @foreach (var blocked in Snapshot.Blocked)
+                    {
+                        <li @key="blocked.BlockId" class="manage-row" data-testid="manage-blocked-person">
+                            <span class="manage-name" data-testid="manage-blocked-name">@blocked.Name</span>
+                            <MudButton OnClick="() => Unblock(blocked)" Variant="Variant.Outlined" Color="Color.Primary"
+                                       aria-label="@($"Unblock {blocked.Name}")" data-testid="manage-unblock">Unblock</MudButton>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    @if (_picked is not null)
+    {
+        @* CAP-06-WARN-01 (BR-03, PR-UI-11): inside the panel, not IDialogService, because it follows the live
+           snapshot: a reveal disables both removals (UC-01 6.exc.2) and a landing adds the line about the win. *@
+        <div class="manage-scrim">
+            <div class="manage-box" role="alertdialog" aria-labelledby="manage-box-title" aria-describedby="manage-box-text"
+                 data-testid="remove-box">
+                <h3 class="manage-box-title" id="manage-box-title" data-testid="remove-question">@ManageMessages.RemoveQuestion(_picked.Name)</h3>
+                <div id="manage-box-text">
+                    <p data-testid="remove-choices">@ManageMessages.RemoveChoices</p>
+                    @if (Snapshot.Entrants.Any(e => e.EntrantId == _picked.EntrantId && e.HasWon))
+                    {
+                        <p data-testid="remove-win">@ManageMessages.WinWillBeCleared</p>
+                    }
+                </div>
+                <div class="manage-box-actions">
+                    <MudButton OnClick="() => Remove(false)" Disabled="@Revealing" Variant="Variant.Filled" Color="Color.Error"
+                               data-testid="remove-confirm">Remove</MudButton>
+                    <MudButton OnClick="() => Remove(true)" Disabled="@Revealing" Variant="Variant.Outlined" Color="Color.Error"
+                               data-testid="remove-block">Remove and block</MudButton>
+                    <MudButton @ref="_cancelButton" OnClick="CloseBox" Variant="Variant.Text" Color="Color.Primary" data-escape="box"
+                               data-testid="remove-cancel">Cancel</MudButton>
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string SessionId { get; set; } = "";
+
+    /// <summary>The host tab's current snapshot.</summary>
+    [Parameter, EditorRequired] public RaffleSessionSnapshot Snapshot { get; set; } = null!;
+
+    /// <summary>The host chose Close, or pressed Escape with no box open.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private enum FocusTarget
+    {
+        None,
+        Search,
+        Cancel,
+        Panel,
+    }
+
+    private readonly PeopleList _people = new();
+    private IReadOnlyList<EntrantSnapshot>? _entrants;
+    private IReadOnlyList<EntrantSnapshot> _shown = [];
+    private string? _search;
+    private string? _notice;
+
+    // CAP-06-BR-03: the exact entry the host picked, kept as it was picked.
+    private EntrantSnapshot? _picked;
+
+    private ElementReference _panel;
+    private MudTextField<string>? _searchField;
+    private MudButton? _cancelButton;
+    private FocusTarget _focus = FocusTarget.Search;
+
+    // CAP-06-BR-05: no removing while a reveal plays. The engine refuses it too.
+    private bool Revealing => Snapshot.Draw.State == DrawState.Revealing;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_entrants, Snapshot.Entrants))
+        {
+            _entrants = Snapshot.Entrants;
+            _people.Update(_entrants);
+            _shown = _people.Matching(_search);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Plan A10: the search box when the panel opens, Cancel when the box opens, and the panel itself when
+        // the box closes, since the row it came from may be gone.
+        var target = _focus;
+        _focus = FocusTarget.None;
+        try
+        {
+            switch (target)
+            {
+                case FocusTarget.Search when _searchField is not null:
+                    await _searchField.FocusAsync();
+                    break;
+                case FocusTarget.Cancel when _cancelButton is not null:
+                    await _cancelButton.FocusAsync();
+                    break;
+                case FocusTarget.Panel:
+                    await _panel.FocusAsync(preventScroll: true);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
+        {
+            // The connection is down, or the panel closed first; only the focus is lost.
+            Logger.LogDebug(ex, "Focus on {Target} not moved", target);
+        }
+    }
+
+    private void Search(string? text)
+    {
+        _search = text;
+        _notice = null;
+        _shown = _people.Matching(text);
+    }
+
+    /// <summary>CAP-06-UC-01 step 4: Remove beside a name opens CAP-06-WARN-01.</summary>
+    private void Pick(EntrantSnapshot person)
+    {
+        _notice = null;
+        _picked = person;
+        _focus = FocusTarget.Cancel;
+    }
+
+    /// <summary>CAP-06-UC-01 6.alt.2: Cancel changes nothing.</summary>
+    private void CloseBox()
+    {
+        _picked = null;
+        _focus = FocusTarget.Panel;
+    }
+
+    /// <summary>
+    /// CAP-06-UC-01 steps 6 to 8 and 6.alt.1. RemoveByHost is one synchronous step and the box closes with
+    /// it, so a second press finds nothing picked. Every host tab, this one included, follows the snapshot
+    /// it publishes. With the connection down the click never reaches here, and CAP-03-WARN-05 shows
+    /// (6.exc.3, ReconnectModal.razor).
+    /// </summary>
+    private void Remove(bool block)
+    {
+        if (_picked is not { } picked || !HasCredential())
+        {
+            return;
+        }
+
+        var result = Sessions.RemoveByHost(SessionId, HostBrowser.Credential!, picked.EntrantId, block);
+        if (!result.Success)
+        {
+            Logger.LogInformation("Remove refused: {Outcome}", result.Outcome);
+        }
+
+        if (result.Outcome == RemovePersonOutcome.RevealInProgress)
+        {
+            // 6.exc.2: a reveal started in another tab. The box stays, its removals disabled until the landing.
+            return;
+        }
+
+        CloseBox();
+        if (result.Outcome == RemovePersonOutcome.AlreadyGone)
+        {
+            // 6.exc.1: CAP-06-WARN-04, with the name the host picked.
+            _notice = ManageMessages.AlreadyLeft(picked.Name);
+        }
+    }
+
+    /// <summary>CAP-06-UC-02 step 2: no confirmation. A block another tab already lifted is no error (2.alt.1).</summary>
+    private void Unblock(BlockedPerson blocked)
+    {
+        _notice = null;
+        if (!HasCredential())
+        {
+            return;
+        }
+
+        var result = Sessions.Unblock(SessionId, HostBrowser.Credential!, blocked.BlockId);
+        if (!result.Success)
+        {
+            Logger.LogInformation("Unblock refused: {Outcome}", result.Outcome);
+        }
+    }
+
+    // CAP-03 pre-build review Phase 3, M1: never call the service with an empty credential.
+    private bool HasCredential()
+    {
+        if (HostBrowser.HasCredential)
+        {
+            return true;
+        }
+
+        Navigation.Refresh(forceReload: true);
+        return false;
+    }
+}

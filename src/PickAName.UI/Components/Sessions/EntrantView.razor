@@ -1,14 +1,12 @@
 @implements IDisposable
-@using Microsoft.Extensions.Options
 @inject RaffleSessionService Sessions
 @inject HostBrowser HostBrowser
 @inject CircuitIdentity Circuit
 @inject EntrantPresence Presence
 @inject NavigationManager Navigation
-@inject IOptions<RaffleSessionOptions> Options
 
 @* The entrant's phone at the join link (CAP-04-UC-01, UC-02; the UI table's Entry form and Entered view
-   rows): the entry form, the entered view, or CAP-03-WARN-04. Rendered by Join.razor for every browser
+   rows): the entry form, the entered view, CAP-06-WARN-03 for a blocked device, or CAP-03-WARN-04. Rendered by Join.razor for every browser
    but the session's host, and only once interactive; it reads nothing until its first interactive
    render, so it shows "Connecting…" until the session engine has answered (plan Phase 2). The engine
    decides everything; EntrantViewState maps its answers to what shows where (PR-ARCH-02, PR-UI-03). *@
@@ -18,6 +16,17 @@
         case EntrantScreen.Ended:
             <SessionEndedNotice />
             <FreeForYourEvent />
+            break;
+
+        case EntrantScreen.Blocked:
+            @* CAP-06-BR-07: CAP-06-WARN-03 and no entry form, until the host unblocks the device or the session ends. *@
+            <div data-testid="blocked-view">
+                @if (_state.SessionName is not null)
+                {
+                    <MudText Typo="Typo.h3" HtmlTag="h1" Class="entrant-session-name form-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
+                }
+                <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="blocked-notice">@_state.RemovedNotice</MudAlert>
+            </div>
             break;
 
         case EntrantScreen.Form:
@@ -30,7 +39,7 @@
                 }
                 @if (_state.RemovedNotice is not null)
                 {
-                    @* CAP-04-WARN-05 above the form (CAP-04-BR-07). *@
+                    @* CAP-04-WARN-05 (CAP-04-BR-07) or CAP-06-WARN-02 (CAP-06-BR-06) above the form. *@
                     <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="removed-notice">@_state.RemovedNotice</MudAlert>
                 }
                 <MudText Typo="Typo.body1" Class="mb-2">Join a session by entering your name:</MudText>
@@ -106,6 +115,7 @@
     private string? _entrantId;
     private IDisposable? _entrySubscription;
     private IDisposable? _endedSubscription;
+    private IDisposable? _blockWatch;
     private bool _disposed;
 
     protected override void OnAfterRender(bool firstRender)
@@ -124,11 +134,15 @@
         }
 
         _circuitId = Circuit.CircuitId;
-        if (_circuitId is null)
+        if (_circuitId is not null)
         {
-            return;
+            Open(_circuitId);
         }
+    }
 
+    /// <summary>What the join link shows this device now (CAP-04-UC-01 steps 1-2 and its alternatives).</summary>
+    private void Open(string circuitId)
+    {
         var open = Sessions.OpenEntry(SessionId, HostBrowser.Credential!);
         if (open.Outcome != OpenEntryOutcome.Entered)
         {
@@ -139,7 +153,7 @@
         // CAP-04-BR-03, UC-02 step 2: this tab attaches to the device's entry and subscribes to it in one
         // locked step, which also marks the entrant Connected (plan A5). After a .NET 10 circuit resume
         // this runs again in the new circuit.
-        var attach = Sessions.AttachEntry(SessionId, HostBrowser.Credential!, _circuitId, OnEntryChanged, OnEnded);
+        var attach = Sessions.AttachEntry(SessionId, HostBrowser.Credential!, circuitId, OnEntryChanged, OnEnded);
         if (attach.Outcome == AttachEntryOutcome.Entered)
         {
             Attached(attach.EntrantId!, attach.Subscription!, attach.State!.Version);
@@ -170,9 +184,7 @@
         var result = Sessions.TryEnter(SessionId, HostBrowser.Credential!, _name, _circuitId, OnEntryChanged, OnEnded);
         if (result.Success)
         {
-            // Plan A5: TryEnter attached and subscribed this tab; the ended-only subscription goes.
-            _endedSubscription?.Dispose();
-            _endedSubscription = null;
+            // Plan A5: TryEnter attached and subscribed this tab.
             Attached(result.EntrantId!, result.Subscription!, result.State!.Version);
         }
 
@@ -181,6 +193,9 @@
 
     private void Attached(string entrantId, IDisposable subscription, long version)
     {
+        // The entry's own subscription hears the end too, so the ended-only one goes.
+        _endedSubscription?.Dispose();
+        _endedSubscription = null;
         _entrySubscription?.Dispose();
         _entrySubscription = subscription;
         _entrantId = entrantId;
@@ -190,6 +205,7 @@
 
     private void Show(EntrantViewState state)
     {
+        StopWatchingBlock();
         switch (state.Screen)
         {
             case EntrantScreen.Host:
@@ -199,8 +215,9 @@
             case EntrantScreen.Ended:
                 ShowEnded();
                 return;
-            case EntrantScreen.Form when _endedSubscription is null:
-                // Plan A7: an open form hears only the end (CAP-04-UC-01 4.exc.5, AC-04-26).
+            case EntrantScreen.Form or EntrantScreen.Blocked when _endedSubscription is null:
+                // Plan A7: an open form hears only the end (CAP-04-UC-01 4.exc.5, AC-04-26), and so does a
+                // blocked phone (CAP-06-BR-08, AC-06-30).
                 var subscribed = Sessions.SubscribeEnded(SessionId, OnEnded);
                 if (subscribed.IsEnded)
                 {
@@ -217,6 +234,17 @@
             _name = state.Prefill;
         }
 
+        if (state.Screen == EntrantScreen.Blocked)
+        {
+            _blockWatch = Sessions.WatchBlock(SessionId, HostBrowser.Credential!, OnUnblocked);
+            if (_blockWatch is null)
+            {
+                // Unblocked before this tab could watch (manage-entrants plan A6): ask again.
+                Open(_circuitId!);
+                return;
+            }
+        }
+
         _state = state;
         StateHasChanged();
     }
@@ -230,13 +258,26 @@
                 return;
             }
 
-            if (entry.Removed)
+            if (entry.Removed is not null)
             {
-                // CAP-04-UC-03, BR-07: the entry is gone; this tab goes back to the form and hears only the end.
+                // CAP-04-UC-03, BR-07, CAP-06-UC-01 step 9: the entry is gone; this tab hears only the end.
                 LetGoOfEntry();
             }
 
-            Show(EntrantViewState.FromChange(entry, EntryMessages.Removed(Options.Value.EntrantRemovalDelaySeconds)));
+            Show(EntrantViewState.FromChange(entry));
+        });
+
+    // CAP-06-UC-02 step 4, BR-08: the plain form with an empty name field, or the entry another tab of this
+    // phone has already made.
+    private void OnUnblocked() =>
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed || _state.Screen != EntrantScreen.Blocked)
+            {
+                return;
+            }
+
+            Open(_circuitId!);
         });
 
     // CAP-03-IF-02, CAP-04-BR-10: CAP-03-WARN-04 in place of the form or the entered view.
@@ -255,10 +296,17 @@
     {
         _sequencer.AcceptEnded();
         LetGoOfEntry();
+        StopWatchingBlock();
         _endedSubscription?.Dispose();
         _endedSubscription = null;
         _state = EntrantViewState.Ended;
         StateHasChanged();
+    }
+
+    private void StopWatchingBlock()
+    {
+        _blockWatch?.Dispose();
+        _blockWatch = null;
     }
 
     private void LetGoOfEntry()
@@ -283,6 +331,7 @@
         }
 
         LetGoOfEntry();
+        StopWatchingBlock();
         _endedSubscription?.Dispose();
     }
 }

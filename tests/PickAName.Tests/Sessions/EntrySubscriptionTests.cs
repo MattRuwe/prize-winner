@@ -7,6 +7,9 @@ namespace PickAName.Tests.Sessions;
 [TestClass]
 public class EntrySubscriptionTests
 {
+    /// <summary>CAP-04-WARN-05 with the default CAP-04-CFG-01.</summary>
+    private const string Warn05 = "You were removed from the drawing because your phone was disconnected for more than 2 minutes. Enter your name to join again.";
+
     // Plan A7, CAP-04-BR-11, CAP-03-IF-02
     [TestMethod]
     public void AnEntrantHearsOnlyItsOwnChangesAndTheEnd()
@@ -33,7 +36,8 @@ public class EntrySubscriptionTests
         f.Time.Advance(TimeSpan.FromMinutes(2));
         var version = f.Service.Find(s.SessionId)!.Version;
         Assert.HasCount(1, heard[7]);
-        Assert.AreEqual(new EntryState(version, "Holiday Party 2026", "Entrant 7", HasWon: false, Removed: true), heard[7][0]);
+        Assert.AreEqual(new EntryState(version, "Holiday Party 2026", "Entrant 7", HasWon: false,
+            new RemovalNotice(RemovalCause.Disconnected, Warn05)), heard[7][0]);
         Assert.AreEqual(1, heard.Count(h => h.Count > 0));
 
         // The session ends: every remaining entrant hears it once; entrant 7 is no longer subscribed.
@@ -74,7 +78,7 @@ public class EntrySubscriptionTests
 
         Assert.AreEqual(AttachEntryOutcome.Entered, attached.Outcome);
         Assert.AreEqual(sam.EntrantId, attached.EntrantId);
-        Assert.AreEqual(new EntryState(2, "Holiday Party 2026", "Sam", false, false), attached.State);
+        Assert.AreEqual(new EntryState(2, "Holiday Party 2026", "Sam", false, null), attached.State);
         Assert.IsNotNull(attached.Subscription);
         Assert.AreEqual(2, f.EntrantCircuitCount());
 
@@ -83,15 +87,14 @@ public class EntrySubscriptionTests
         f.Service.EntrantCircuitDown(s.SessionId, sam.EntrantId!, "tab-2");
         f.Time.Advance(TimeSpan.FromMinutes(2));
         Assert.HasCount(1, heard);
-        Assert.IsTrue(heard[0].Removed);
+        Assert.AreEqual(new RemovalNotice(RemovalCause.Disconnected, Warn05), heard[0].Removed);
         Assert.AreEqual("Sam", heard[0].EntrantName);
 
         // The entry went before this tab attached: Removed with the name and WARN-05, nothing attached.
         var late = f.Service.AttachEntry(s.SessionId, phone, "tab-3", _ => { }, _ => { });
         Assert.AreEqual(AttachEntryOutcome.Removed, late.Outcome);
         Assert.AreEqual("Sam", late.RemovedPreviousName);
-        Assert.AreEqual("You were removed from the drawing because your phone was disconnected for more than 2 minutes. Enter your name to join again.",
-            late.RemovedMessage);
+        Assert.AreEqual(new RemovalNotice(RemovalCause.Disconnected, Warn05), late.Removed);
         Assert.IsNull(late.Subscription);
         Assert.AreEqual(0, f.EntrantCircuitCount());
 
@@ -127,7 +130,7 @@ public class EntrySubscriptionTests
         Assert.IsEmpty(first);
         Assert.IsEmpty(second);
         Assert.HasCount(1, third);
-        Assert.IsTrue(third[0].Removed);
+        Assert.AreEqual(RemovalCause.Disconnected, third[0].Removed?.Cause);
         Assert.IsNotNull(attached.Subscription);
 
         // The same for the end.

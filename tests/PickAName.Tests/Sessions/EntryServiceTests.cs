@@ -32,12 +32,12 @@ public class EntryServiceTests
         Assert.IsTrue(result.Created);
         Assert.IsNull(result.ErrorMessage);
         Assert.IsNotNull(result.Subscription);
-        Assert.AreEqual(new EntryState(2, "Holiday Party 2026", "Sam Lee", HasWon: false, Removed: false), result.State);
+        Assert.AreEqual(new EntryState(2, "Holiday Party 2026", "Sam Lee", HasWon: false, Removed: null), result.State);
 
         // The host tab heard it once, at version 2, with the entrant connected.
         Assert.HasCount(1, host);
         Assert.AreEqual(2L, host[0].Version);
-        Assert.AreEqual(new EntrantSnapshot(result.EntrantId!, "Sam Lee", true), host[0].Entrants.Single());
+        Assert.AreEqual(new EntrantSnapshot(result.EntrantId!, "Sam Lee", true, false), host[0].Entrants.Single());
 
         var read = f.Service.Find(s.SessionId)!;
         Assert.AreEqual(1, read.EntrantCount);
@@ -172,7 +172,7 @@ public class EntryServiceTests
 
         Assert.AreEqual(OpenEntryOutcome.Entered, opened.Outcome);
         Assert.AreEqual("Holiday Party 2026", opened.SessionName);
-        Assert.AreEqual(new EntryState(version, "Holiday Party 2026", "Sam Lee", false, false), opened.State);
+        Assert.AreEqual(new EntryState(version, "Holiday Party 2026", "Sam Lee", false, null), opened.State);
         Assert.IsNull(opened.RemovedPreviousName);
         Assert.AreEqual(0, f.EntrantCircuitCount(), "opening attaches nothing");
 

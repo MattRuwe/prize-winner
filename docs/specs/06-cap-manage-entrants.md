@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — specified 2026-12-24, not built yet |
+| Status | ◐ Partial — built 2026-12-24, not yet verified in production |
 | Last Updated | 2026-12-24 |
 | Implementation Plan | [manage-entrants-implementation.md](../plans/manage-entrants-implementation.md) |
 
@@ -140,7 +140,7 @@ lifted from the same panel.
 
 | View | Empty State | Loading State | Default Sort | Pagination | Key Interactions |
 |------|-------------|---------------|--------------|------------|------------------|
-| **Manage people** panel (over the host screen, both views, only in the tab that opened it) | "No one has joined yet."; for a search with no match, "No one by that name."; no **Blocked** list when no one is blocked | None: opens with the names the tab already has | People: alphabetical, ignoring case. **Blocked**: most recently blocked first | None: scrolls, at most CAP-03-CFG-02 names | Hidden by default; **Manage people** expands it and choosing it again collapses it. Search box; **Remove** beside each name; "Winner" beside anyone whose win has landed; **Unblock** beside each blocked name; A **Close** button in the panel and Escape also collapse it, and so does **Show Winner** in the same tab. Search clears when it collapses. Opening puts the keyboard focus in the search box; closing the remove box returns it to the panel; collapsing returns it to **Manage people** |
+| **Manage people** panel (over the host screen, both views, only in the tab that opened it) | "No one has joined yet."; for a search with no match, "No one by that name."; no **Blocked** list when no one is blocked | None: opens with the names the tab already has | People: alphabetical, ignoring case. **Blocked**: most recently blocked first | None: scrolls, at most CAP-03-CFG-02 names | Hidden by default; **Manage people** expands it and choosing it again collapses it. Search box; **Remove** beside each name; "Winner" beside anyone whose win has landed; **Unblock** beside each blocked name; A **Close** button in the panel and Escape also collapse it, and so does **Show Winner** in the same tab. Search clears when it collapses. Opening puts the keyboard focus in the search box; closing the remove box returns it to the panel; collapsing returns it to **Manage people**, except after **Show Winner** |
 | Remove box (over the panel) | n/a | The buttons can't be pressed twice | n/a | None | CAP-06-WARN-01 with **Remove**, **Remove and block**, **Cancel**; Escape cancels |
 | Entrant's phone (CAP-04) | n/a | As CAP-04 | n/a | None | Removed: CAP-06-WARN-02 above the entry form with an empty name field. Blocked: CAP-06-WARN-03 and no form |
 
@@ -226,7 +226,7 @@ None. The limits here (2 seconds, the 500-entrant list) are set by CAP-03.
 | AC-06-25 | GIVEN the panel is open and two host tabs both show Sam on the Blocked list, WHEN both choose Unblock, THEN Sam is unblocked once and neither shows an error |
 | AC-06-26 | GIVEN the panel or the box is open, WHEN the session ends, THEN every host tab goes to the home page and the session's blocks are gone |
 | AC-06-27 | GIVEN people have entered, WHEN a host tab opens, refreshes or switches view, THEN Manage people shows and the panel does not; WHEN the host chooses Manage people, THEN the panel expands and the QR code keeps its size and place; WHEN the host chooses it again, THEN the panel is hidden, and reopening it shows an empty search box |
-| AC-06-28 | GIVEN the panel is open on a 375-pixel-wide screen, WHEN the host taps Close, THEN the panel is hidden and Manage people can be chosen; and on any screen Escape closes the remove box first, then the panel |
+| AC-06-28 | GIVEN the panel is open on a 375-pixel-wide screen, WHEN the host taps Close, THEN the panel is hidden and Manage people can be chosen; and on any screen, wherever the keyboard focus is, Escape closes the remove box first, then the panel |
 | AC-06-29 | GIVEN the panel is open in two host tabs in the standard view, WHEN the host chooses Show Winner in one, THEN the panel collapses in that tab and stays open in the other |
 | AC-06-30 | GIVEN a blocked phone that opened the join link and shows CAP-06-WARN-03, WHEN the session ends, THEN it shows CAP-03-WARN-04 within 2 seconds |
 

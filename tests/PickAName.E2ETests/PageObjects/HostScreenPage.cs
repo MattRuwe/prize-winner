@@ -37,6 +37,9 @@ public sealed class HostScreenPage(IPage page)
 
     public ILocator EndSession => Root.GetByTestId("end-session");
 
+    /// <summary>Manage people, in both views (CAP-06-UC-01 step 1). The panel it opens is <see cref="ManagePeoplePanel"/>.</summary>
+    public ILocator ManagePeople => Root.GetByTestId("manage-people");
+
     /// <summary>Shrink QR code, in the enlarged QR view (CAP-03-UC-05 step 3).</summary>
     public ILocator ShrinkQr => Root.GetByTestId("shrink-qr");
 

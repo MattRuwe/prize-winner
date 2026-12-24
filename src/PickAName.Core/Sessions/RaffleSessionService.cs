@@ -609,7 +609,8 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
 
     /// <summary>
     /// CAP-03-BR-06, CAP-04 plan A6: an ended or reset session's entrants go with their removal
-    /// timers, circuits and subscribers, and the removed-entry records with them (pre-build review M2).
+    /// timers, circuits and subscribers, and the removed-entry records with them (pre-build review M2):
+    /// the blocks, and the tabs waiting to hear of an unblock, go too (CAP-06-BR-08).
     /// The store has already dropped the circuits from its index.
     /// </summary>
     private static void DiscardEntrantsLocked(RaffleSession session)
@@ -627,6 +628,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         session.EntrantsByNameKey.Clear();
         session.EntrantsByDeviceKey.Clear();
         session.RemovedEntries.Clear();
+        session.BlockWatchers.Clear();
     }
 
     private static Change ChangedLocked(RaffleSession session)

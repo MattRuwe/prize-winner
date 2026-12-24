@@ -537,7 +537,7 @@ public class RaffleSessionServiceTests
         {
             Assert.HasCount(1, tab);
             Assert.AreEqual(2L, tab[0].Version);
-            Assert.AreEqual(new EntrantSnapshot(ana, "Ana", true), tab[0].Entrants.Single());
+            Assert.AreEqual(new EntrantSnapshot(ana, "Ana", true, false), tab[0].Entrants.Single());
         }
 
         f.Service.EntrantCircuitDown(created.SessionId, ana, "ana-phone");
@@ -546,7 +546,7 @@ public class RaffleSessionServiceTests
         {
             Assert.HasCount(2, tab);
             Assert.AreEqual(3L, tab[1].Version);
-            Assert.AreEqual(new EntrantSnapshot(ana, "Ana", false), tab[1].Entrants.Single());
+            Assert.AreEqual(new EntrantSnapshot(ana, "Ana", false, false), tab[1].Entrants.Single());
         }
 
         // The same state again is no change, and an unknown circuit (or a known circuit named with
@@ -563,7 +563,7 @@ public class RaffleSessionServiceTests
         {
             Assert.HasCount(3, tab);
             Assert.AreEqual(4L, tab[2].Version);
-            Assert.AreEqual(new EntrantSnapshot(ana, "Ana", true), tab[2].Entrants.Single());
+            Assert.AreEqual(new EntrantSnapshot(ana, "Ana", true, false), tab[2].Entrants.Single());
         }
 
         Assert.IsEmpty(phoneEnded, "an ended-only subscription hears no changes");

@@ -149,5 +149,5 @@ public class RaffleSessionConcurrencyTests
 
     private static RaffleSessionSnapshot Snapshot(long version) =>
         new("k7Qm2xVt9LpR", "Holiday Party 2026", true, "https://www.picka.name/join/k7Qm2xVt9LpR", "482913", version, [], 0,
-            new DrawView(DrawState.Ready, 0, null, null, false, false), QrEnlarged: true);
+            new DrawView(DrawState.Ready, 0, null, null, false, false), QrEnlarged: true, Blocked: []);
 }

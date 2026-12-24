@@ -43,13 +43,14 @@ public class QrViewTests : PlaywrightTestBase
         await Expect(host.CopyLink).ToHaveTextAsync("Copy link");
         await Expect(host.EmptyState).ToHaveTextAsync(NoOneYet);
         await Expect(host.ShrinkQr).ToHaveTextAsync("Shrink QR code");
+        await Expect(host.ManagePeople).ToHaveTextAsync("Manage people");
         await Expect(host.EndSession).ToBeVisibleAsync();
         await Expect(host.ShowWinner).ToHaveCountAsync(0);
         await Expect(host.Starfield).ToBeHiddenAsync();
         Assert.IsTrue(await TestApi.QrEnlargedAsync(host.SessionId), "The session isn't enlarged.");
 
         var enlarged = await host.QrWidthAsync();
-        foreach (var part in new[] { host.QrCode, host.JoinInstructions, host.EmptyState, host.ShrinkQr, host.EndSession })
+        foreach (var part in new[] { host.QrCode, host.JoinInstructions, host.EmptyState, host.ShrinkQr, host.ManagePeople, host.EndSession })
         {
             await Expect(part).ToBeInViewportAsync(new() { Ratio = 1 });
         }
@@ -117,7 +118,7 @@ public class QrViewTests : PlaywrightTestBase
         Assert.IsTrue(await host.SessionName.EvaluateAsync<bool>(
             "e => e.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(e).fontSize)"), "The name wraps.");
 
-        foreach (var control in new[] { host.SessionName, host.QrCode, host.JoinInstructions, host.JoinCode, host.CopyLink, host.EntrantCount, host.ShrinkQr, host.EndSession })
+        foreach (var control in new[] { host.SessionName, host.QrCode, host.JoinInstructions, host.JoinCode, host.CopyLink, host.EntrantCount, host.ShrinkQr, host.ManagePeople, host.EndSession })
         {
             await Expect(control).ToBeInViewportAsync(new() { Ratio = 1 });
         }
@@ -137,6 +138,28 @@ public class QrViewTests : PlaywrightTestBase
         await host.ShrinkQrAsync();
         var standard = await host.QrWidthAsync();
         Assert.IsGreaterThanOrEqualTo(standard, enlarged, $"Enlarged {enlarged}px, standard {standard}px.");
+    }
+
+    // CAP-03-BR-14: on the smallest screen, before anyone joins, the empty-state line still fits under the
+    // controls in a view that can't scroll (manage-entrants plan A9).
+    [TestMethod]
+    [DataRow(SixtyCharacters)]
+    [DataRow(null)]
+    public async Task AC_03_30_EverythingFitsOnAPhoneBeforeAnyoneJoins(string? name)
+    {
+        await Page.SetViewportSizeAsync(375, 667);
+        var host = await CreateAsync(name);
+        await host.ExpectEnlargedAsync();
+
+        await Expect(host.EmptyState).ToHaveTextAsync(NoOneYet);
+        foreach (var part in new[] { host.QrCode, host.JoinInstructions, host.EntrantCount, host.ShrinkQr, host.ManagePeople, host.EndSession, host.EmptyState })
+        {
+            await Expect(part).ToBeInViewportAsync(new() { Ratio = 1 });
+        }
+
+        await Page.WaitForFunctionAsync(
+            "() => document.documentElement.scrollHeight <= document.documentElement.clientHeight"
+            + " && document.documentElement.scrollWidth <= document.documentElement.clientWidth");
     }
 
     [TestMethod]

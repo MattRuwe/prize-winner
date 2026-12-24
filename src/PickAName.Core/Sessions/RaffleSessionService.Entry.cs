@@ -15,8 +15,10 @@ public sealed partial class RaffleSessionService
     /// <summary>
     /// What the join link shows this browser (plan A4, A8): CAP-03-WARN-04 for an ended or unknown
     /// session (CAP-04-BR-10), the host screen for its host browser (CAP-04-BR-09), the entered view
-    /// for a device holding an entry (CAP-04-BR-03), otherwise the form, with CAP-04-WARN-05 and the
-    /// previous name after a removal (CAP-04-BR-07). Read-only: it attaches nothing (plan A5).
+    /// for a device holding an entry (CAP-04-BR-03), CAP-06-WARN-03 for a blocked one (CAP-06-BR-07),
+    /// otherwise the form, with CAP-04-WARN-05 and the previous name after a disconnect removal
+    /// (CAP-04-BR-07) or CAP-06-WARN-02 after a removal by the host (CAP-06-BR-06). Read-only: it
+    /// attaches nothing (plan A5).
     /// </summary>
     public OpenEntryResult OpenEntry(string? sessionId, string browserCredential)
     {
@@ -46,16 +48,18 @@ public sealed partial class RaffleSessionService
                 return new OpenEntryResult(OpenEntryOutcome.Entered, session.Name, StateLocked(session, entrant), null, null);
             }
 
-            return session.RemovedEntries.TryGetValue(deviceKey, out var previousName)
-                ? new OpenEntryResult(OpenEntryOutcome.Form, session.Name, null, previousName, EntryMessages.Removed(_options.EntrantRemovalDelaySeconds))
-                : new OpenEntryResult(OpenEntryOutcome.Form, session.Name, null, null, null);
+            var removed = session.RemovedEntries.GetValueOrDefault(deviceKey);
+            return new OpenEntryResult(
+                removed?.Cause == RemovalCause.Blocked ? OpenEntryOutcome.Blocked : OpenEntryOutcome.Form,
+                session.Name, null, PreviousName(removed), NoticeFor(removed));
         }
     }
 
     /// <summary>
     /// CAP-04-UC-01 steps 3 to 5 (plan A4). The name is prepared outside the lock; under it, in this
-    /// order: the session is live (CAP-04-BR-10), the browser isn't its host (CAP-04-BR-09), the
-    /// device's existing entry is returned (CAP-04-BR-03, before the limit so a full session never
+    /// order: the session is live (CAP-04-BR-10), the browser isn't its host (CAP-04-BR-09), the device
+    /// isn't blocked (CAP-06-BR-07, before the name so a blocked phone never gets a name error), its
+    /// existing entry is returned (CAP-04-BR-03, before the limit so a full session never
     /// refuses its own entrants, BR-04), the name is not empty or too long (BR-01) and is free
     /// (BR-02), and the session has room (BR-04, CAP-03-BR-11). On <see cref="EntryOutcome.Entered"/>,
     /// created or not, this tab's circuit is attached and subscribed in the same step (plan A5).
@@ -98,6 +102,12 @@ public sealed partial class RaffleSessionService
                 return EntryResult.Refused(EntryOutcome.HostCannotEnter, EntryMessages.HostCannotEnter);
             }
 
+            // CAP-06-BR-07: the block shares the lock with the entry it refuses (manage-entrants plan A5).
+            if (session.RemovedEntries.TryGetValue(deviceKey, out var removed) && removed.Cause == RemovalCause.Blocked)
+            {
+                return EntryResult.Refused(EntryOutcome.Blocked, ManageMessages.Blocked);
+            }
+
             var dirty = new List<RaffleSession>();
 
             // CAP-04-BR-03, UC-01 5.alt.1: a double tap or a second tab returns the device's entry.
@@ -135,7 +145,7 @@ public sealed partial class RaffleSessionService
                 }
 
                 // CAP-04-UC-01 step 5: a new entrant, Connected. A device whose entry was removed makes
-                // a new entrant with no wins and is forgotten as removed (CAP-04-BR-07, plan A8).
+                // a new entrant with no wins and is forgotten as removed (CAP-04-BR-07, CAP-06-BR-06, BR-08).
                 var reentry = session.RemovedEntries.Remove(deviceKey);
                 var entrant = new Entrant
                 {
@@ -173,8 +183,8 @@ public sealed partial class RaffleSessionService
     /// <summary>
     /// The entered view, once interactive, attaches its tab's circuit and subscribes to the entry in
     /// one locked step, so no change falls between the two (plan A5). A device whose entry went in the
-    /// meantime gets <see cref="AttachEntryOutcome.Removed"/> (CAP-04-BR-07); nothing is attached
-    /// unless the outcome is <see cref="AttachEntryOutcome.Entered"/>. A reconnect stops the removal
+    /// meantime gets <see cref="AttachEntryOutcome.Removed"/> (CAP-04-BR-07, CAP-06-BR-06) or
+    /// <see cref="AttachEntryOutcome.Blocked"/> (CAP-06-BR-07); nothing is attached unless the outcome is <see cref="AttachEntryOutcome.Entered"/>. A reconnect stops the removal
     /// timer (CAP-04-UC-02 step 2).
     /// </summary>
     public AttachEntryResult AttachEntry(string? sessionId, string browserCredential, string circuitId,
@@ -202,10 +212,14 @@ public sealed partial class RaffleSessionService
 
             if (!session.EntrantsByDeviceKey.TryGetValue(deviceKey, out var entrant))
             {
-                return session.RemovedEntries.TryGetValue(deviceKey, out var previousName)
-                    ? new AttachEntryResult(AttachEntryOutcome.Removed, null, null, null, previousName,
-                        EntryMessages.Removed(_options.EntrantRemovalDelaySeconds))
-                    : new AttachEntryResult(AttachEntryOutcome.NoEntry, null, null, null, null, null);
+                var removed = session.RemovedEntries.GetValueOrDefault(deviceKey);
+                var outcome = removed?.Cause switch
+                {
+                    RemovalCause.Disconnected or RemovalCause.Host => AttachEntryOutcome.Removed,
+                    RemovalCause.Blocked => AttachEntryOutcome.Blocked,
+                    _ => AttachEntryOutcome.NoEntry,
+                };
+                return new AttachEntryResult(outcome, null, null, null, PreviousName(removed), NoticeFor(removed));
             }
 
             var dirty = new List<RaffleSession>();
@@ -413,7 +427,7 @@ public sealed partial class RaffleSessionService
                 return false;
             }
 
-            removal = RemoveLocked(session, [entrant]);
+            removal = RemoveLocked(session, [entrant], RemovalCause.Disconnected);
         }
 
         Publish(removal);
@@ -449,7 +463,7 @@ public sealed partial class RaffleSessionService
             }
 
             count = due.Count;
-            removal = RemoveLocked(session, due);
+            removal = RemoveLocked(session, due, RemovalCause.Disconnected);
         }
 
         Publish(removal);
@@ -457,12 +471,12 @@ public sealed partial class RaffleSessionService
     }
 
     /// <summary>
-    /// CAP-04-UC-03 step 1: the name and the place are freed with the entrant, the device is
-    /// remembered as removed (CAP-04-BR-07, plan A8), its circuits and timer go, and the host tabs and
+    /// CAP-04-UC-03 step 1, CAP-06-UC-01 step 7: the name and the place are freed with the entrant, the
+    /// device is remembered with why it is out (CAP-04-BR-07, CAP-06-BR-06, BR-07), its circuits and timer go, and the host tabs and
     /// that entrant's own subscribers are told after the lock (CAP-04-BR-11, plan A7). Their wins go in
     /// the same step (CAP-05-BR-11, plan A13).
     /// </summary>
-    private Removal RemoveLocked(RaffleSession session, IReadOnlyList<Entrant> entrants)
+    private Removal RemoveLocked(RaffleSession session, IReadOnlyList<Entrant> entrants, RemovalCause cause)
     {
         var captured = new List<(Entrant Entrant, EntrySubscriber[] Subscribers)>();
         foreach (var entrant in entrants)
@@ -470,7 +484,9 @@ public sealed partial class RaffleSessionService
             session.Entrants.Remove(entrant);
             session.EntrantsByNameKey.Remove(entrant.NameKey);
             session.EntrantsByDeviceKey.Remove(entrant.DeviceEntryKey);
-            session.RemovedEntries[entrant.DeviceEntryKey] = entrant.Name;
+            session.RemovedEntries[entrant.DeviceEntryKey] = cause == RemovalCause.Blocked
+                ? new RemovedEntry(entrant.Name, cause, Guid.NewGuid().ToString("N"), ++session.LastBlockSequence)
+                : new RemovedEntry(entrant.Name, cause);
             foreach (var circuitId in entrant.Circuits.Keys)
             {
                 _store.UnindexEntrantCircuit(circuitId);
@@ -487,7 +503,7 @@ public sealed partial class RaffleSessionService
 
         var change = ChangedLocked(session);
         var notices = captured
-            .Select(c => (c.Subscribers, new EntryState(session.Version, session.Name, c.Entrant.Name, HasWon: false, Removed: true)))
+            .Select(c => (c.Subscribers, new EntryState(session.Version, session.Name, c.Entrant.Name, HasWon: false, Removed: NoticeFor(cause))))
             .ToArray();
         return new Removal(change, notices);
     }
@@ -534,11 +550,27 @@ public sealed partial class RaffleSessionService
         }
     }
 
+    /// <summary>What a removed device's phone shows, by cause; null after an unblock (manage-entrants plan A4).</summary>
+    private RemovalNotice? NoticeFor(RemovalCause? cause) => cause switch
+    {
+        // CAP-04-WARN-05, CAP-06-WARN-02, CAP-06-WARN-03.
+        RemovalCause.Disconnected => new(RemovalCause.Disconnected, EntryMessages.Removed(_options.EntrantRemovalDelaySeconds)),
+        RemovalCause.Host => new(RemovalCause.Host, ManageMessages.RemovedByHost),
+        RemovalCause.Blocked => new(RemovalCause.Blocked, ManageMessages.Blocked),
+        _ => null,
+    };
+
+    private RemovalNotice? NoticeFor(RemovedEntry? removed) => NoticeFor(removed?.Cause);
+
+    /// <summary>The name to offer again: only after a disconnect (CAP-04-BR-07), never after the host's removal (CAP-06-BR-06).</summary>
+    private static string? PreviousName(RemovedEntry? removed) =>
+        removed?.Cause == RemovalCause.Disconnected ? removed.Name : null;
+
     private static bool IsHostLocked(RaffleSession session, string hostHash) =>
         string.Equals(session.HostCredentialHash, hostHash, StringComparison.Ordinal);
 
     private static EntryState StateLocked(RaffleSession session, Entrant entrant) =>
-        new(session.Version, session.Name, entrant.Name, HasWonLocked(session, entrant), Removed: false);
+        new(session.Version, session.Name, entrant.Name, HasWonLocked(session, entrant), Removed: null);
 
     /// <summary>
     /// CAP-05-BR-09, plan A12: a landed win in this session, in any round. A win still revealing doesn't

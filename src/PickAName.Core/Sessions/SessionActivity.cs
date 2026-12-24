@@ -14,6 +14,7 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
     public const string ExpiredAction = "RaffleSessionExpired";
     public const string EntrantJoinedAction = "EntrantJoined";
     public const string WinnerDrawnAction = "WinnerDrawn";
+    public const string EntrantRemovedByHostAction = "EntrantRemovedByHost";
 
     /// <summary>CAP-03-AE-01 (Create).</summary>
     public void Created(RaffleSessionSnapshot session, bool replacedPreviousSession) =>
@@ -61,6 +62,19 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
             new("eligibleCount", eligibleCount),
             new("entrantCount", entrantCount),
             new("startedNewRound", startedNewRound),
+        ]);
+
+    /// <summary>
+    /// CAP-06-AE-01 (Delete): the host removed someone, blocked or not (CAP-06-DEC-11). entrantCount is
+    /// after the removal. No entrant name.
+    /// </summary>
+    public void EntrantRemovedByHost(string sessionId, int entrantCount, bool blocked, bool hadWon) =>
+        recorder.Record(EntrantRemovedByHostAction, "Delete", ActivityOutcome.Success,
+        [
+            new("sessionId", sessionId),
+            new("entrantCount", entrantCount),
+            new("blocked", blocked),
+            new("hadWon", hadWon),
         ]);
 
     /// <summary>CAP-03-AE-03 (SessionLifecycle).</summary>

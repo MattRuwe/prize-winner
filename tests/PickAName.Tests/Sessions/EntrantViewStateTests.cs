@@ -1,4 +1,5 @@
 using PickAName.Core.Sessions;
+using PickAName.Tests.TestHelpers;
 using PickAName.UI.Components.Sessions;
 
 namespace PickAName.Tests.Sessions;
@@ -16,6 +17,16 @@ public class EntrantViewStateTests
 
     private const string Warn05TwoMinutes =
         "You were removed from the drawing because your phone was disconnected for more than 2 minutes. Enter your name to join again.";
+
+    /// <summary>CAP-06-WARN-02 and WARN-03.</summary>
+    private const string RemovedByHost = "The host removed you from this drawing. Enter your name to join again.";
+    private const string BlockedByHost = "The host removed you from this drawing, and you can't join again.";
+
+    private static RemovalNotice Disconnected => new(RemovalCause.Disconnected, EntryMessages.Removed(120));
+
+    private static RemovalNotice Host => new(RemovalCause.Host, ManageMessages.RemovedByHost);
+
+    private static RemovalNotice Blocked => new(RemovalCause.Blocked, ManageMessages.Blocked);
 
     private static EntrantViewState NamedForm => EntrantViewState.Form(HolidayParty);
 
@@ -57,7 +68,7 @@ public class EntrantViewStateTests
     public void AC_04_03_AnEntryShowsTheEnteredViewWithTheName()
     {
         var entered = new EntryResult(EntryOutcome.Entered, null, true, "e-0042",
-            new EntryState(7, HolidayParty, "Sam Lee", false, false), null);
+            new EntryState(7, HolidayParty, "Sam Lee", false, null), null);
 
         var state = EntrantViewState.AfterEntry(NamedForm, entered);
 
@@ -110,7 +121,7 @@ public class EntrantViewStateTests
     [TestMethod]
     public void AC_04_12_ADeviceWithAnEntryGetsTheEnteredView()
     {
-        var entry = new EntryState(9, HolidayParty, "Sam Lee", false, false);
+        var entry = new EntryState(9, HolidayParty, "Sam Lee", false, null);
         var expected = new EntrantViewState(EntrantScreen.Entered, HolidayParty, "Sam Lee", null, null, null, null);
 
         Assert.AreEqual(expected, EntrantViewState.FromOpen(new OpenEntryResult(OpenEntryOutcome.Entered, HolidayParty, entry, null, null)));
@@ -124,7 +135,7 @@ public class EntrantViewStateTests
     public void AC_04_21_ARemovedDeviceSeesWarn05AndItsPreviousName()
     {
         var state = EntrantViewState.FromOpen(
-            new OpenEntryResult(OpenEntryOutcome.Form, HolidayParty, null, "Sam Lee", EntryMessages.Removed(120)));
+            new OpenEntryResult(OpenEntryOutcome.Form, HolidayParty, null, "Sam Lee", Disconnected));
 
         AssertForm(state, HolidayParty, null, null, Warn05TwoMinutes, "Sam Lee");
     }
@@ -134,7 +145,7 @@ public class EntrantViewStateTests
     public void AC_04_21_AnEntryRemovedBeforeAttachingShowsWarn05()
     {
         var state = EntrantViewState.FromAttach(
-            new AttachEntryResult(AttachEntryOutcome.Removed, null, null, null, "Sam Lee", EntryMessages.Removed(120)), HolidayParty);
+            new AttachEntryResult(AttachEntryOutcome.Removed, null, null, null, "Sam Lee", Disconnected), HolidayParty);
 
         AssertForm(state, HolidayParty, null, null, Warn05TwoMinutes, "Sam Lee");
     }
@@ -143,7 +154,7 @@ public class EntrantViewStateTests
     [TestMethod]
     public void AC_04_21_AnOpenEnteredViewWhoseEntryIsRemovedShowsWarn05()
     {
-        var state = EntrantViewState.FromChange(new EntryState(12, HolidayParty, "Sam Lee", false, Removed: true), EntryMessages.Removed(120));
+        var state = EntrantViewState.FromChange(new EntryState(12, HolidayParty, "Sam Lee", false, Removed: Disconnected));
 
         AssertForm(state, HolidayParty, null, null, Warn05TwoMinutes, "Sam Lee");
     }
@@ -152,7 +163,7 @@ public class EntrantViewStateTests
     [TestMethod]
     public void AChangeThatIsNotARemovalKeepsTheEnteredView()
     {
-        var state = EntrantViewState.FromChange(new EntryState(12, HolidayParty, "Sam Lee", false, false), EntryMessages.Removed(120));
+        var state = EntrantViewState.FromChange(new EntryState(12, HolidayParty, "Sam Lee", false, null));
 
         Assert.AreEqual(new EntrantViewState(EntrantScreen.Entered, HolidayParty, "Sam Lee", null, null, null, null), state);
     }
@@ -161,7 +172,7 @@ public class EntrantViewStateTests
     [TestMethod]
     public void AC_05_14_ALandedWinShowsTheWinnerMessage()
     {
-        var state = EntrantViewState.FromChange(new EntryState(13, HolidayParty, "Sam Lee", HasWon: true, Removed: false), EntryMessages.Removed(120));
+        var state = EntrantViewState.FromChange(new EntryState(13, HolidayParty, "Sam Lee", HasWon: true, Removed: null));
 
         Assert.AreEqual(new EntrantViewState(EntrantScreen.Entered, HolidayParty, "Sam Lee", null, null, null, null, HasWon: true), state);
     }
@@ -170,7 +181,7 @@ public class EntrantViewStateTests
     [TestMethod]
     public void AC_05_14_NoWinShowsNoWinnerMessage()
     {
-        var state = EntrantViewState.FromChange(new EntryState(13, HolidayParty, "Ben", HasWon: false, Removed: false), EntryMessages.Removed(120));
+        var state = EntrantViewState.FromChange(new EntryState(13, HolidayParty, "Ben", HasWon: false, Removed: null));
 
         Assert.AreEqual(EntrantScreen.Entered, state.Screen);
         Assert.IsFalse(state.HasWon);
@@ -181,21 +192,21 @@ public class EntrantViewStateTests
     [TestMethod]
     public void AC_05_07_15_AWinnerReturningSeesTheWin()
     {
-        var won = new EntryState(21, HolidayParty, "Sam Lee", HasWon: true, Removed: false);
+        var won = new EntryState(21, HolidayParty, "Sam Lee", HasWon: true, Removed: null);
         var expected = new EntrantViewState(EntrantScreen.Entered, HolidayParty, "Sam Lee", null, null, null, null, HasWon: true);
 
         Assert.AreEqual(expected, EntrantViewState.FromOpen(new OpenEntryResult(OpenEntryOutcome.Entered, HolidayParty, won, null, null)));
         Assert.AreEqual(expected, EntrantViewState.FromAttach(
             new AttachEntryResult(AttachEntryOutcome.Entered, "e-0042", won, null, null, null), HolidayParty));
         Assert.IsFalse(EntrantViewState.AfterEntry(NamedForm, new EntryResult(EntryOutcome.Entered, null, true, "e-0043",
-            new EntryState(22, HolidayParty, "Dee", false, false), null)).HasWon);
+            new EntryState(22, HolidayParty, "Dee", false, null), null)).HasWon);
     }
 
     // AC-05-19, CAP-05-BR-11: a removed winner is back at the form with WARN-05, and no win.
     [TestMethod]
     public void AC_05_19_ARemovedWinnerSeesTheFormWithoutTheWin()
     {
-        var state = EntrantViewState.FromChange(new EntryState(14, HolidayParty, "Sam Lee", HasWon: true, Removed: true), EntryMessages.Removed(120));
+        var state = EntrantViewState.FromChange(new EntryState(14, HolidayParty, "Sam Lee", HasWon: true, Removed: Disconnected));
 
         AssertForm(state, HolidayParty, null, null, Warn05TwoMinutes, "Sam Lee");
     }
@@ -229,5 +240,59 @@ public class EntrantViewStateTests
             new AttachEntryResult(AttachEntryOutcome.Ended, null, null, null, null, null), HolidayParty).Screen);
         Assert.AreEqual(EntrantViewState.Ended,
             EntrantViewState.AfterEntry(NamedForm, Refused(EntryOutcome.Ended, SessionMessages.SessionEnded)));
+    }
+
+    // AC-06-07, CAP-06-BR-06: the entered view's entry is removed by the host: WARN-02 above the form and an
+    // empty name field, not the previous name.
+    [TestMethod]
+    public void AC_06_07_ARemovalByTheHostShowsWarn02AndAnEmptyField()
+    {
+        var state = EntrantViewState.FromChange(new EntryState(12, HolidayParty, "Sam Lee", HasWon: true, Host));
+
+        AssertForm(state, HolidayParty, null, null, RemovedByHost, "");
+    }
+
+    // AC-06-08, CAP-06-BR-06: the same when the phone opens the link later, or attaches after the removal.
+    [TestMethod]
+    public void AC_06_08_OpeningAfterARemovalByTheHostShowsWarn02()
+    {
+        AssertForm(EntrantViewState.FromOpen(new OpenEntryResult(OpenEntryOutcome.Form, HolidayParty, null, null, Host)),
+            HolidayParty, null, null, RemovedByHost, "");
+        AssertForm(EntrantViewState.FromAttach(
+            new AttachEntryResult(AttachEntryOutcome.Removed, null, null, null, null, Host), HolidayParty),
+            HolidayParty, null, null, RemovedByHost, "");
+    }
+
+    // AC-06-09, AC-06-10, CAP-06-BR-07: WARN-03 and no form, from the entered view, the join link, the attach
+    // and an entry sent from a form in another tab, whatever that form showed.
+    [TestMethod]
+    public void AC_06_09_10_ABlockedDeviceSeesWarn03AndNoForm()
+    {
+        var expected = new EntrantViewState(EntrantScreen.Blocked, HolidayParty, null, null, null, BlockedByHost, "");
+        var withError = EntrantViewState.AfterEntry(NamedForm, Refused(EntryOutcome.NameTaken, EntryMessages.NameTaken));
+
+        Assert.AreEqual(expected, EntrantViewState.FromChange(new EntryState(12, HolidayParty, "Sam Lee", false, Blocked)));
+        Assert.AreEqual(expected, EntrantViewState.FromOpen(new OpenEntryResult(OpenEntryOutcome.Blocked, HolidayParty, null, null, Blocked)));
+        Assert.AreEqual(expected, EntrantViewState.FromAttach(
+            new AttachEntryResult(AttachEntryOutcome.Blocked, null, null, null, null, Blocked), HolidayParty));
+        Assert.AreEqual(expected, EntrantViewState.AfterEntry(withError, Refused(EntryOutcome.Blocked, ManageMessages.Blocked)));
+    }
+
+    // AC-06-12, CAP-06-BR-08: after an unblock, the plain form with no message. The Blocked screen has already
+    // emptied the field.
+    [TestMethod]
+    public void AC_06_12_AnUnblockedDeviceSeesThePlainForm()
+    {
+        var f = new SessionFixture();
+        var s = f.Create(name: HolidayParty);
+        var phone = SessionFixture.NewCredential();
+        var sam = f.Enter(s.SessionId, "Sam Lee", phone);
+        f.Service.RemoveByHost(s.SessionId, SessionFixture.BrowserA, sam.EntrantId!, block: true);
+        Assert.AreEqual("", EntrantViewState.FromOpen(f.Service.OpenEntry(s.SessionId, phone)).Prefill);
+        f.Service.Unblock(s.SessionId, SessionFixture.BrowserA, f.Service.Find(s.SessionId)!.Blocked.Single().BlockId);
+
+        AssertForm(EntrantViewState.FromOpen(f.Service.OpenEntry(s.SessionId, phone)), HolidayParty, null, null, null, null);
+        AssertForm(EntrantViewState.FromAttach(
+            f.Service.AttachEntry(s.SessionId, phone, "tab-2", _ => { }, _ => { }), HolidayParty), HolidayParty, null, null, null, null);
     }
 }

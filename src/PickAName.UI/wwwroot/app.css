@@ -327,6 +327,15 @@ button:focus-visible,
     padding-top: 0.75rem;
 }
 
+/* Beside Show Winner, level with it; End session follows close under when the row is full (CAP-06-BR-11). */
+.host-standard .host-controls {
+    row-gap: 0.25rem;
+}
+
+.manage-toggle.mud-button-root {
+    margin-top: 0.55rem;
+}
+
 .pool-reset-notice {
     max-width: 18rem;
     margin: 0.5rem 0 0;
@@ -524,6 +533,170 @@ body:has(.host-enlarged) .rail {
     color: var(--pan-on-sky);
 }
 
+/* ── Manage people (CAP-06, ManagePeople.razor; manage-entrants plan A9) ───────────────────────── */
+/* Over the sky beside the rail, so the QR code never moves (CAP-06-BR-11), and above the winner overlay (2).
+   The reconnect notice and the End session dialog are above it. The title, Close and the search box stay put;
+   only the lists scroll. */
+.manage-people {
+    position: fixed;
+    z-index: 3;
+    top: 48px;
+    bottom: 0;
+    left: var(--pan-rail);
+    box-sizing: border-box;
+    width: min(28rem, calc(100% - var(--pan-rail)));
+    display: flex;
+    flex-direction: column;
+    background: var(--pan-paper);
+    color: var(--pan-ink);
+    border-left: 1px solid var(--pan-quiet);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Focused by code when the remove box closes; it isn't a control. */
+.manage-people:focus {
+    outline: none;
+}
+
+.manage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem 0.5rem;
+}
+
+.manage-title {
+    margin: 0;
+    font-family: var(--pan-display);
+    font-weight: 400;
+    font-size: 1.5rem;
+    line-height: 1.2;
+}
+
+.manage-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.manage-search {
+    flex: none;
+    padding: 0.25rem 1.25rem 0;
+}
+
+.manage-notice {
+    margin: 0.5rem 1.25rem 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.manage-notice:empty {
+    display: none;
+}
+
+.manage-lists {
+    flex: 1;
+    min-height: 0;
+    margin-top: 0.5rem;
+    padding: 0 1.25rem 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.manage-empty {
+    margin: 0.75rem 0;
+    color: var(--pan-ink-quiet);
+}
+
+.manage-subtitle {
+    margin: 1.5rem 0 0.25rem;
+    font-size: 1.1rem;
+}
+
+.manage-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.manage-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(29, 32, 80, 0.15);
+}
+
+/* A row a finger can hit (PR-UI-01). */
+.manage-row .mud-button-root {
+    flex: none;
+    min-height: 44px;
+}
+
+.manage-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.manage-winner {
+    flex: none;
+    padding: 0.1rem 0.6rem;
+    border-radius: 1rem;
+    background: var(--pan-win);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+/* The remove box covers the lists and leaves Close in view (CAP-06-BR-11). */
+.manage-scrim {
+    position: absolute;
+    top: 4rem;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 1.5rem 1.25rem;
+    overflow-y: auto;
+    background: rgba(29, 32, 80, 0.5);
+}
+
+.manage-box {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 26rem;
+    padding: 1.25rem;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.manage-box-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.manage-box p {
+    margin: 0 0 0.75rem;
+    line-height: 1.4;
+}
+
+.manage-box-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+}
+
+.manage-box-actions .mud-button-root {
+    min-height: 44px;
+}
+
 /* ── Narrow screens: the rail on top, the sky behind or below ──────────────────────────────────── */
 @media (max-width: 760px) {
     .rail {
@@ -574,6 +747,20 @@ body:has(.host-enlarged) .rail {
         transform: none;
     }
 
+    /* No room beside the QR code: Manage people covers the page under the top bar (CAP-06-BR-11). */
+    .manage-people {
+        left: 0;
+        width: 100%;
+        border-left: none;
+        box-shadow: none;
+    }
+
+    /* The page may be scrolled under it: a solid top bar, so the QR code doesn't show through above the panel. */
+    body:has(.starfield-container):has(.manage-people) .top-bar.mud-appbar {
+        background: var(--pan-paper);
+        color: var(--pan-ink);
+    }
+
     /* The enlarged QR view on a phone (big-qr plan A5): the QR code is as large as the rail's width and
        the height left allow, never under the standard view's (CAP-03-BR-14; join-code plan A11), and the list
        follows under the rail as a band of sky, clipped at the bottom of the screen. It may show no names
@@ -601,6 +788,12 @@ body:has(.host-enlarged) .rail {
     .host-enlarged .qr-image {
         width: min(100%, max(300px, 100svh - 48px - 17.5rem));
         min-width: 0;
+    }
+
+    /* The count with Shrink QR code, then Manage people with End session: two rows, so the third button
+       takes no height from the view, which can't scroll (CAP-03-BR-14; manage-entrants plan A9). */
+    .host-enlarged .host-controls {
+        display: contents;
     }
 
     .entrant-list {

@@ -43,7 +43,7 @@ public class EntryConcurrencyTests
                 // The timer won: removed, and the reconnect found no circuit to bring back.
                 Assert.IsEmpty(entrants, $"iteration {i}");
                 Assert.HasCount(1, heard, $"iteration {i}");
-                Assert.IsTrue(heard[0].Removed, $"iteration {i}");
+                Assert.AreEqual(RemovalCause.Disconnected, heard[0].Removed?.Cause, $"iteration {i}");
                 Assert.AreEqual(0, f.EntrantCircuitCount(), $"iteration {i}");
                 Assert.IsFalse(host.Any(h => h.Entrants.Any(e => e.IsConnected)), $"iteration {i}: a reconnect after the removal");
                 removedCount++;

@@ -186,7 +186,7 @@ public class RevealTests
 
         var version = f.Service.Find(r.Id)!.Version;
         Assert.HasCount(1, r.BenHeard);
-        Assert.AreEqual(new EntryState(version, "Holiday Party 2026", "Ben", HasWon: true, Removed: false), r.BenHeard[0]);
+        Assert.AreEqual(new EntryState(version, "Holiday Party 2026", "Ben", HasWon: true, Removed: null), r.BenHeard[0]);
         Assert.IsEmpty(r.AnaHeard);
         Assert.IsEmpty(r.CyHeard);
 
