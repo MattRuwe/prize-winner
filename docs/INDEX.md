@@ -11,7 +11,7 @@ whose dependencies are all implemented.
 
 | Priority | ID | Capability | Dependencies | Notes |
 |----------|----|-----------|--------------|-------|
-| 1 | — | Azure setup and first deploy | CAP-03, CAP-04, CAP-05 (implemented 2026-12-22) | Follow infra/SETUP.md with the stakeholder, then the cutover readiness checklist in [plans/enter-and-draw-implementation.md](plans/enter-and-draw-implementation.md) and CAP-03 Cutover steps 3-5 |
+| 1 | — | Check the app at a live event in 2027 | CAP-03 to CAP-06 (implemented) | The two open boxes of the cutover readiness checklist in [plans/enter-and-draw-implementation.md](plans/enter-and-draw-implementation.md): the full phone rehearsal, and a deploy during a live test session (never during the event itself) |
 
 ## Map
 

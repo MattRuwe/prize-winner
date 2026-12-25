@@ -844,44 +844,44 @@ Needs: Phase 2.
 **End-to-end tests** (written and building, 2026-12-22; ticked after the main agent's final run) (`tests/PickAName.E2ETests/Tests/HostSessionTests.cs`; page objects `HomePage`,
 `CreateSessionPage`, `HostScreenPage`, `JoinPage`; a second browser context stands for another device,
 a second page in the same context for another tab; entrants come from the test endpoint):
-- [ ] `AC_03_01_CreatingANamedSessionShowsTheHostScreen` (name, QR image present, join link matching
+- [x] `AC_03_01_CreatingANamedSessionShowsTheHostScreen` (name, QR image present, join link matching
       `/join/[A-Za-z0-9]{12}$`, empty state, count 0) — AC-03-01.
-- [ ] `AC_03_02_ABlankNameShowsNoNameLine` — AC-03-02.
-- [ ] `AC_03_04_ALongNameIsRefusedBesideTheFieldAndKept` (session count stays 0) — AC-03-04.
-- [ ] `AC_03_05_TheKeepSettingHasNoControlOnTheHostScreen` — AC-03-05.
-- [ ] `AC_03_06_RefreshReturnsTheSameHostScreenAndEntrants` — AC-03-06 (winners come with CAP-05).
-- [ ] `AC_03_07_ASecondTabShowsTheHostScreenAndAnEntrantAppearsInBothWithinTwoSeconds` (the second tab opened from the join link, and a third through home and **Return to my session**; the count in both
+- [x] `AC_03_02_ABlankNameShowsNoNameLine` — AC-03-02.
+- [x] `AC_03_04_ALongNameIsRefusedBesideTheFieldAndKept` (session count stays 0) — AC-03-04.
+- [x] `AC_03_05_TheKeepSettingHasNoControlOnTheHostScreen` — AC-03-05.
+- [x] `AC_03_06_RefreshReturnsTheSameHostScreenAndEntrants` — AC-03-06 (winners come with CAP-05).
+- [x] `AC_03_07_ASecondTabShowsTheHostScreenAndAnEntrantAppearsInBothWithinTwoSeconds` (the second tab opened from the join link, and a third through home and **Return to my session**; the count in both
       tabs with a 2,000 ms `Expect` timeout, BR-09; `starfield.currentNames()` includes the name) — AC-03-07.
-- [ ] `AC_03_08_TheHostOpeningTheJoinLinkSeesTheHostScreen` — AC-03-08.
-- [ ] `AC_03_09_AnotherBrowserSeesNoHostControls` — AC-03-09.
-- [ ] `AC_03_10_EndingSendsHostTabsHomeAndShowsEndedElsewhere` (two host tabs, one other browser, then
+- [x] `AC_03_08_TheHostOpeningTheJoinLinkSeesTheHostScreen` — AC-03-08.
+- [x] `AC_03_09_AnotherBrowserSeesNoHostControls` — AC-03-09.
+- [x] `AC_03_10_EndingSendsHostTabsHomeAndShowsEndedElsewhere` (two host tabs, one other browser, then
       the link again) — AC-03-10.
-- [ ] `AC_03_11_CancelLeavesTheSessionLive` — AC-03-11.
-- [ ] `AC_03_12_HomeWhileHostingOffersReturnOrReplace` (the home page in a hosting browser shows WARN-03, not the host screen) — AC-03-12.
-- [ ] `AC_03_13_ReplacingEndsTheOldSessionForItsEntrants` (the old link shows WARN-04 in the other
+- [x] `AC_03_11_CancelLeavesTheSessionLive` — AC-03-11.
+- [x] `AC_03_12_HomeWhileHostingOffersReturnOrReplace` (the home page in a hosting browser shows WARN-03, not the host screen) — AC-03-12.
+- [x] `AC_03_13_ReplacingEndsTheOldSessionForItsEntrants` (the old link shows WARN-04 in the other
       browser; the new link differs, AC-03-20) — AC-03-13.
-- [ ] `AC_03_14_ReturnShowsTheExistingHostScreen` — AC-03-14.
-- [ ] `AC_03_25_BackingOutOfReplaceLeavesTheSessionLive` (End it and start a new one, then back to
+- [x] `AC_03_14_ReturnShowsTheExistingHostScreen` — AC-03-14.
+- [x] `AC_03_25_BackingOutOfReplaceLeavesTheSessionLive` (End it and start a new one, then back to
       home: WARN-03 still names the old session, its link still shows the entrant view in the other
       browser) — AC-03-25.
-- [ ] `AC_03_26_ReplaceAfterAnotherTabCreatedShowsWarn03Again` (two tabs at WARN-03; one replaces; the
+- [x] `AC_03_26_ReplaceAfterAnotherTabCreatedShowsWarn03Again` (two tabs at WARN-03; one replaces; the
       other's Create shows WARN-03 for the newer session with its typed name kept; also the form opened
       at `/new` while hosting) — AC-03-26, A22.
-- [ ] `AFirstTimeBrowserCreatesWithoutAReload` (a fresh context: home, create, host screen; then a
+- [x] `AFirstTimeBrowserCreatesWithoutAReload` (a fresh context: home, create, host screen; then a
       refresh still shows the host screen) — A5.
-- [ ] `AC_03_16_17_ExpiryShowsEndedToEntrantsAndTheReturningHost` (the expire test endpoint) — AC-03-16,
+- [x] `AC_03_16_17_ExpiryShowsEndedToEntrantsAndTheReturningHost` (the expire test endpoint) — AC-03-16,
       AC-03-17.
-- [ ] `AC_03_18_AfterARestartTheHostAndOldLinkShowEnded` (`reset-sessions` stands in for the lost memory;
+- [x] `AC_03_18_AfterARestartTheHostAndOldLinkShowEnded` (`reset-sessions` stands in for the lost memory;
       the host's reload lands on home with WARN-04, the other browser's reload shows WARN-04) — AC-03-18.
-- [ ] `AC_03_19_AnUnknownLinkShowsEnded` — AC-03-19.
-- [ ] `AC_03_22_CreateWithTheConnectionDownShowsCantReach` (the circuit's WebSocket closed from inside the page
+- [x] `AC_03_19_AnUnknownLinkShowsEnded` — AC-03-19.
+- [x] `AC_03_22_CreateWithTheConnectionDownShowsCantReach` (the circuit's WebSocket closed from inside the page
       and every `/_blazor` HTTP request aborted, so neither reconnecting nor long polling gets through;
       session count stays 0; see Spec corrections, Pre-build review Phase 3) — AC-03-22.
-- [ ] `AC_03_23_EndWithTheConnectionDownKeepsTheSession` (the same blocking of the socket and HTTP) — AC-03-23.
-- [ ] `ABrowserThatStartedOnANotFoundPageCanCreate` (a 404 page, **Go home**, create) — pre-build review M1.
-- [ ] `ACircuitResumeKeepsTheHostScreenWithOneStarfieldLoop` (`Blazor.pauseCircuit()` and `resumeCircuit()`: still the
+- [x] `AC_03_23_EndWithTheConnectionDownKeepsTheSession` (the same blocking of the socket and HTTP) — AC-03-23.
+- [x] `ABrowserThatStartedOnANotFoundPageCanCreate` (a 404 page, **Go home**, create) — pre-build review M1.
+- [x] `ACircuitResumeKeepsTheHostScreenWithOneStarfieldLoop` (`Blazor.pauseCircuit()` and `resumeCircuit()`: still the
       host screen, `starfield.loopCount()` is 1, presence back per the test endpoint, a new entrant still arrives) — M2.
-- [ ] `HomeCreateFormAndHostScreenFitEveryWidth` (a data-driven test at 375, 768, 1024, 1280 and 1920 px:
+- [x] `HomeCreateFormAndHostScreenFitEveryWidth` (a data-driven test at 375, 768, 1024, 1280 and 1920 px:
       every control of the home page, the create form and the host screen visible and reachable, no
       horizontal page scroll) — PR-UI-01, NF-ACC-01.
 - AC-03-15, AC-03-21, AC-03-24, and AC-03-20 beyond AC-03-13's check, are unit-tested only: they are

@@ -1,6 +1,6 @@
 # Implementation Plan — CAP-04 Enter a Raffle and CAP-05 Draw Winners
 
-> **Status: Done** (2026-12-22): all four phases built and verified (341 unit, 77 E2E). The cutover readiness checklist below is what remains, and it needs Azure.
+> **Status: Done** (2026-12-22): all four phases built and verified (341 unit, 77 E2E). Live on www.picka.name since 2026-12-22. Two boxes of the cutover readiness checklist are left: the full phone rehearsal, planned for a live event in 2027, and the deploy-during-a-live-session check.
 >
 > - **Phase 1**, the entry engine: Done (2026-12-22; 223 unit pass, CAP-03 E2E 29 pass)
 > - **Phase 2**, the entrant's phone: Done (2026-12-22; 302 unit, 52 E2E pass; load test 500 phones locally, p95 360 ms)
@@ -1047,8 +1047,8 @@ again waits for **Show Winner** to re-enable after the 2-second lockout):
 - [x] `AC_05_29_ShowWinnerWaitsTwoSecondsAfterALanding` (when the overlay appears **Show Winner** is
       disabled in both host tabs, and it re-enables; the session endpoint shows the lockout ending 2 s
       after the landing; the exact timing is unit-tested) — AC-05-29, BR-13.
-- [ ] `AC_04_29_MarkupInAWinnersNameIsShownAsText` (the overlay shows `<b>Sam</b>` literally) — AC-04-29.
-- [ ] `DrawControlsFitEveryWidth` (375 to 1920 px: **Show Winner**, the notice and the overlay visible,
+- [x] `AC_04_29_MarkupInAWinnersNameIsShownAsText` (the overlay shows `<b>Sam</b>` literally) — AC-04-29.
+- [x] `DrawControlsFitEveryWidth` (375 to 1920 px: **Show Winner**, the notice and the overlay visible,
       no horizontal scroll) — PR-UI-01, NF-ACC-01.
 - [x] `AC_05_11_ATabThatLosesItsConnectionMidRevealLandsWhenItComesBack` (`CircuitConnection.DropAsync`
       during the reveal, restored after the landing: `starfield.currentWinner()` is the winner) — AC-05-11,
@@ -1071,23 +1071,25 @@ The CAP-03 plan's Cutover and rollout section owns the steps (Azure bootstrap, D
 step 3, done by hand at the Azure address after Phase 4 ships, and repeats none of those steps.
 
 **Cutover readiness checklist** (this plan's final step; every box before CAP-03 Cutover step 3):
-- [ ] CAP-03 Phases 1–3 and this plan's Phases 1–4 are shipped, and `/health/version` at the Azure
+- [x] CAP-03 Phases 1–3 and this plan's Phases 1–4 are shipped, and `/health/version` at the Azure
       address reports the latest commit (CAP-03 Cutover steps 1–2, PR-DEL-06).
-- [ ] The load test (A18, with `--draw`) passes at the Azure address, run from one machine (Before any
+- [x] (2026-12-22: 500 of 500 entries, p95 280 ms, no failures) The load test (A18, with `--draw`) passes at the Azure address, run from one machine (Before any
       code, step 5): 500 phones, entries on the host within 2 seconds at the 95th percentile, no circuit
       errors, and a draw lands with 500 names in the starfield; the container's CPU under 80% and memory
       under 75% of 1 GiB for the run's window, read by hand in the Azure portal.
-- [ ] A rehearsal on the two real phones (Before any code, step 4) on venue-like Wi-Fi: scan the QR
+- [ ] (The stakeholder ran a practice raffle with family on 2026-12-24: 7 entries, 44 draws, no errors. The
+      full list below waits for a live event in 2027; that raffle kept disconnected people, so the
+      3-minute removal hasn't been tried on a real phone.) A rehearsal on the two real phones (Before any code, step 4) on venue-like Wi-Fi: scan the QR
       code and enter; lock a phone for a minute and unlock it (the entered view); lock one for 3
       minutes in a keep-off session (removed, then WARN-05 on unlock); draw three times with a
       projector tab and a laptop tab open; see the winner's phone.
 - [ ] CAP-03 Cutover step 2's deploy-during-a-live-session check, now with entrants and a shown
       winner: every page lands on CAP-03-WARN-04.
-- [ ] Application Insights shows `EntrantJoined` and `WinnerDrawn` with the spec's properties and no
+- [x] (2026-12-24) Application Insights shows `EntrantJoined` and `WinnerDrawn` with the spec's properties and no
       names (`AppTraces | where Message startswith 'UserActivity'`).
 - [x] The stakeholder confirms or changes the post-landing lockout (CAP-05-DEC-16, CFG-02) before CAP-03
       Cutover step 3 (pre-build review Phase 4, S1).
-- [ ] Then CAP-03 Cutover steps 3–5.
+- [x] Then CAP-03 Cutover steps 3–5 (DNS moved and the old site deleted 2026-12-22, b9a5d7c).
 
 ## Risks
 
