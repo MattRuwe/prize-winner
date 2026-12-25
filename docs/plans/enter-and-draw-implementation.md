@@ -13,8 +13,8 @@
 > - Round 2, 2026-12-22: 0 critical, 1 major, 1 stakeholder, 10 minor, 0 dropped; overview 1.5.3.
 >
 > **Verdict:** The review loop stopped after round 2: its findings were local to the plan and the
-> specs, with no new product question beyond S1 (CAP-05-DEC-16, a default pending the stakeholder's
-> confirmation).
+> specs, with no new product question beyond S1 (CAP-05-DEC-16, a default the stakeholder
+> confirmed 2026-12-24).
 >
 > Read [CAP-04](../specs/04-cap-enter-raffle.md) and [CAP-05](../specs/05-cap-draw-winners.md) first,
 > then CAP-05's amendment to [CAP-03](../specs/03-cap-host-raffle-session.md) (the Host screen row of
@@ -71,7 +71,7 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
 | Item | From | Blocks |
 |---|---|---|
 | None: the stakeholder answered the Join Session question on 2026-12-22 (A19, CAP-04-DEC-16) | — | Nothing |
-| Confirm or change the 2-second post-landing lockout (CAP-05-DEC-16, CAP-05-CFG-02; pre-build review Phase 4, S1) | The stakeholder | CAP-03 Cutover step 3 (the cutover readiness checklist) |
+| None: the stakeholder confirmed the 2-second post-landing lockout on 2026-12-24 (CAP-05-DEC-16, CAP-05-CFG-02; pre-build review Phase 4, S1) | — | Nothing |
 
 ## Before any code
 
@@ -97,7 +97,7 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
 5. **A machine for the load test** (A18): the operator's machine with about 32 GB of memory, or, if it
    can't reach 500 phones, a GitHub-hosted larger runner, which the repository owner enables (billed
    per minute). — blocks the load-test box of the cutover readiness checklist.
-6. **The stakeholder confirms the post-landing lockout** (CAP-05-DEC-16, recorded as a default pending
+6. **The stakeholder confirms the post-landing lockout** (done 2026-12-24, confirmed at 2 seconds; CAP-05-DEC-16, recorded as a default pending
    confirmation): **Show Winner** stays disabled for 2 seconds after each landing. — blocks nothing until
    CAP-03 Cutover step 3 (pre-build review Phase 4, S1); a different answer changes CAP-05-CFG-02's
    default or removes it.
@@ -287,7 +287,7 @@ with the readiness checklist that gates CAP-03's Cutover step 3.
   changes nothing. Then it raises the host snapshot (the overlay everywhere) and the winner's `EntryState`
   (`HasWon = true`). Until then the winner's name is in no snapshot, JS call or page, so nobody can
   read it early from the screen or the network (BR-07). Ending the session disposes both timers (BR-10:
-  the end wins). The lockout (CAP-05-DEC-16, a default pending the stakeholder's confirmation) keeps a
+  the end wins). The lockout (CAP-05-DEC-16, confirmed by the stakeholder 2026-12-24) keeps a
   landed winner on screen for at least 2 seconds before anyone can start the next reveal.
 - **A11 The starfield gains a reveal; the overlay is Razor text** (CAP-05-BR-07, BR-13, DEC-03, DEC-13,
   DEC-16; NF-ACC-02; PR-SEC-08, PR-UI-08; CAP-03 A13). `starfield.js` (CAP-03 A13's port, whose `init`
@@ -1085,7 +1085,7 @@ step 3, done by hand at the Azure address after Phase 4 ships, and repeats none 
       winner: every page lands on CAP-03-WARN-04.
 - [ ] Application Insights shows `EntrantJoined` and `WinnerDrawn` with the spec's properties and no
       names (`AppTraces | where Message startswith 'UserActivity'`).
-- [ ] The stakeholder confirms or changes the post-landing lockout (CAP-05-DEC-16, CFG-02) before CAP-03
+- [x] The stakeholder confirms or changes the post-landing lockout (CAP-05-DEC-16, CFG-02) before CAP-03
       Cutover step 3 (pre-build review Phase 4, S1).
 - [ ] Then CAP-03 Cutover steps 3–5.
 

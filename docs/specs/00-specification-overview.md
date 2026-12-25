@@ -8,7 +8,7 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.8.4 |
+| Version | 1.8.5 |
 | Last Updated | 2026-12-24 |
 | Status | In Progress: CAP-03 to CAP-06 implemented and live |
 
@@ -189,6 +189,7 @@ None.
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.8.5 | 2026-12-24 | CAP-05-DEC-16 confirmed by the stakeholder: Show Winner stays disabled 2 seconds after each landing |
 | 1.8.4 | 2026-12-24 | CAP-04 back to Implemented: the stakeholder confirmed the join code's wrong-code limit in production from two networks |
 | 1.8.3 | 2026-12-24 | CAP-06 implemented and verified in production; CAP-03 and CAP-05 back to Implemented; CAP-04 waits on one production check of the join code |
 | 1.8.2 | 2026-12-24 | CAP-06 pre-build review: Escape works wherever the focus is (AC-06-28); no focus move after **Show Winner**; AC-03-28 and AC-03-30 name **Manage people** |

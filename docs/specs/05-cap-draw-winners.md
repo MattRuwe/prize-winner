@@ -394,7 +394,7 @@ Relied on, not changed: entrantId, name, state.
 | CAP-05-DEC-13 | The reveal never flashes more than three times a second. Default chosen during spec writing | Accessibility (NF-ACC-02); avoids seizure risk on a big screen | None |
 | CAP-05-DEC-14 | One activity event, CAP-05-AE-01 WinnerDrawn, on a successful draw only, with no names (follows CAP-03-DEC-14). Default chosen during spec writing | Counts draws and rounds without holding attendees' names | Events for refused draws |
 | CAP-05-DEC-15 | The host is never eligible (2026-12-21; CAP-03-BR-12) | The host runs the drawing | None |
-| CAP-05-DEC-16 | After each landing **Show Winner** stays disabled for 2 seconds (CAP-05-CFG-02, 0–10 s), so the winner is on screen at least that long before the next reveal can start. Default, pending stakeholder confirmation (raised 2026-12-22 in plan review; no answer within two hours) | A quick double press, or a host drawing again at once, would otherwise replace a winner the room hasn't read yet | The host dismisses the overlay before the next draw; no lockout |
+| CAP-05-DEC-16 | After each landing **Show Winner** stays disabled for 2 seconds (CAP-05-CFG-02, 0–10 s), so the winner is on screen at least that long before the next reveal can start. Raised 2026-12-22 in plan review as a default; confirmed by the stakeholder 2026-12-24 | A quick double press, or a host drawing again at once, would otherwise replace a winner the room hasn't read yet | The host dismisses the overlay before the next draw; no lockout |
 
 ## Warnings & Notifications
 
