@@ -40,6 +40,10 @@ window.nameboard = (function () {
      *   font            the largest lettering. variants: how many colors (nb-v0 and up).
      *   order           how places fill: 'reading' (like a page), 'pile' (from the bottom), 'center' (from the middle).
      *   blanks          true: the places nobody has yet show as nb-blank.
+     *   pointer         true: one nb-pointer element, moved to the lit name during a reveal (more-looks plan B5). It is as big as a
+     *                   place (--place-w, --place-h) and sits on it; the look draws the hook, the lens or the light in it.
+     *   countdown       true: one nb-count element, which says 3, 2 and 1 over the last three seconds of a reveal, by the
+     *                   time that is left, so it is right in a tab opened late (CAP-05-BR-07).
      *   tilt            degrees the winner's card is turned.
      *   adorn(item, make)  adds the look's own elements to a name's item, before its text.
      *   region(area)    where places may go: { x, y, width, height, top, bottom }, the last two the radius of round top
@@ -142,6 +146,7 @@ window.nameboard = (function () {
 
     let board = null, overlay = null, shape = null;
     let blanks, holder, probe;
+    let pointer = null, countdown = null;
     let fullTurnMs = 60000;
     let names = [];
     let seen = new Map();        // nextTurn's shownAt
@@ -549,6 +554,18 @@ window.nameboard = (function () {
         slot.el.classList.toggle('nb-front', on);
     }
 
+    // Moves the look's pointer to the name a reveal has lit. It says nothing the highlight doesn't, and it never goes to the
+    // winner (CAP-07-BR-08).
+    function point() {
+        if (!pointer) return;
+        const slot = shown !== null && shown.kind === 'cycle' ? slots.find(s => s.name === shown.name) : undefined;
+        pointer.classList.toggle('nb-pointing', slot !== undefined);
+        if (slot === undefined) return;
+        for (const [name, value] of [['--at-x', slot.x], ['--at-y', slot.y], ['--place-w', plan.width], ['--place-h', plan.height]]) {
+            pointer.style.setProperty(name, value + 'px');
+        }
+    }
+
     function put(slot, name) {
         take(slot);
         slot.name = name;
@@ -723,6 +740,7 @@ window.nameboard = (function () {
         changes.push(lastChangeAt);
         if (changes.length > CHANGE_LOG_SIZE) changes.shift();
         slots.forEach(light);
+        point();
     }
 
     function highlight(next) {
@@ -733,6 +751,7 @@ window.nameboard = (function () {
     function cancelRevealTimers() {
         revealTimers.forEach(clearTimeout);
         revealTimers = [];
+        if (countdown) countdown.textContent = '';
     }
 
     function endReveal() {
@@ -759,6 +778,10 @@ window.nameboard = (function () {
         const end = start + Math.max(0, durationMs);
         const earliest = Math.max(start, lastChangeAt + SPACING_MS) + SPACING_MS;
         for (let at = end - SPACING_MS; at >= earliest; at -= SPACING_MS) revealTimers.push(setTimeout(step, at - start));
+        for (let left = 3; countdown && left > 0; left--) {
+            const at = end - left * 1000;
+            if (at >= start) revealTimers.push(setTimeout(() => { countdown.textContent = String(left); }, at - start));
+        }
         revealTimers.push(setTimeout(function () {
             endReveal();
             highlight(null);
@@ -791,6 +814,8 @@ window.nameboard = (function () {
             for (let i = 1; i <= 4; i++) make('nb-decor-' + i, decor);
             blanks = make('nb-blanks', board);
             holder = make('nb-places', board);
+            pointer = shape.pointer ? make('nb-pointer', board) : null;
+            countdown = shape.countdown ? make('nb-count', board) : null;
             probe = make('nb-text nb-probe', board);
             turnedAt = now();
             liveLoops++;
@@ -883,6 +908,8 @@ window.nameboard = (function () {
             board = null;
             overlay = null;
             endReveal();
+            pointer = null;
+            countdown = null;
             if (syncTimer !== null) {
                 clearTimeout(syncTimer);
                 syncTimer = null;

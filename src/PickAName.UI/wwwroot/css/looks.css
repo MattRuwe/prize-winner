@@ -232,6 +232,30 @@ body:has(.host-enlarged) .confetti-layer {
     display: inline-block;
 }
 
+/* The pointer a look may have during a reveal, over the lit name (nameboard.js). The look draws what is in it. */
+.nb-pointer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    width: var(--place-w);
+    height: var(--place-h);
+    translate: var(--at-x, 0) var(--at-y, 0);
+    transition: translate 0.3s ease-in-out, opacity 0.2s;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.nb-revealing .nb-pointer.nb-pointing {
+    opacity: 1;
+}
+
+.nb-count {
+    position: absolute;
+    z-index: 4;
+    pointer-events: none;
+}
+
 .nb-in {
     animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
@@ -561,6 +585,11 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
 /* Nothing falls, tumbles, drifts, sways or grows: turns swap in place and the reveal lights names by color. !important,
    because the looks' own rules come later and are as specific. */
 @media (prefers-reduced-motion: reduce) {
+    /* The lit name alone says it (CAP-07-BR-10). */
+    .nb-pointer {
+        display: none;
+    }
+
     [data-look]:not([data-look="classic"]) :is(.sky, .phone-sky, .entrant-view, .join-message, .starfield-winner-overlay, .name-badge),
     [data-look]:not([data-look="classic"]) :is(.sky, .phone-sky, .starfield-winner-overlay, .name-badge) *,
     [data-look]:not([data-look="classic"]).message-page::before,

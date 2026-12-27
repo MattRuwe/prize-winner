@@ -58,27 +58,27 @@ B2 and B3 replace the fixed Name stickers default in A1 and A2.
 
 ### Phase 1 — Each look in its own files, seasons, and Winter holidays
 
-- [ ] Per-look stylesheets, board shapes and server files; the existing four look as they did — B1
-- [ ] The season rule, its setting and `TimeProvider` — CAP-07-BR-14, CFG-02, B2
-- [ ] Picker list and picked look, home, Error, Not found and unknown session pages — CAP-07-BR-01, BR-03, B3
-- [ ] Winter holidays: scene, ornaments, reveal, winner, phone, still scene, picker picture — CAP-07-BR-06 to BR-12, DEC-19
-- [ ] Test data reset: the pinned date clears with the sessions — B4
-- [ ] `docs/dev/adding-a-look.md`
+- [x] Per-look stylesheets, board shapes and server files; the existing four look as they did — B1
+- [x] The season rule, its setting and `TimeProvider` — CAP-07-BR-14, CFG-02, B2
+- [x] Picker list and picked look, home, Error, Not found and unknown session pages — CAP-07-BR-01, BR-03, B3
+- [x] Winter holidays: scene, ornaments, reveal, winner, phone, still scene, picker picture — CAP-07-BR-06 to BR-12, DEC-19
+- [x] Test data reset: the pinned date clears with the sessions — B4
+- [x] `docs/dev/adding-a-look.md`
 
 **Unit tests:**
-- [ ] The season rule for each season's date range, new year and leap day; offered in the picker for Winter holidays — AC-07-25
-- [ ] The minute before and after a season starts, in standard and daylight time — AC-07-26
-- [ ] An unknown look and no look, in and out of season — AC-07-09
-- [ ] A form's look after its season — AC-07-28
-- [ ] Home, unknown session, error and not-found pages in and out of season (web host) — AC-07-06, AC-07-24
-- [ ] Every look has all its parts (guard) — B1
+- [x] The season rule for each season's date range, new year and leap day; offered in the picker for Winter holidays — AC-07-25
+- [x] The minute before and after a season starts, in standard and daylight time — AC-07-26
+- [x] An unknown look and no look, in and out of season — AC-07-09
+- [x] A form's look after its season — AC-07-28
+- [x] Home, unknown session, error and not-found pages in and out of season (web host) — AC-07-06, AC-07-24
+- [x] Every look has all its parts (guard) — B1
 
 **End-to-end tests:**
-- [ ] The look tests of the session-looks plan, for every look — AC-07-03 to AC-07-23
-- [ ] In season: first, picked, on the home page — AC-07-24
-- [ ] Out of season: the four live looks and no seasonal one — AC-07-01
-- [ ] A session outlives its season — AC-07-27
-- [ ] An open form and an open home page keep their look past the season and through a reconnect — AC-07-28, AC-07-29
+- [x] The look tests of the session-looks plan, for every look — AC-07-03 to AC-07-23
+- [x] In season: first, picked, on the home page — AC-07-24
+- [x] Out of season: the four live looks and no seasonal one — AC-07-01
+- [x] A session outlives its season — AC-07-27
+- [x] An open form and an open home page keep their look past the season and through a reconnect — AC-07-28, AC-07-29
 
 **Users see:** Winter holidays on the home page and picked on the create form. **Verify in production:** the
 home page and a session in Winter holidays, with a phone and a winner.

@@ -13,6 +13,7 @@ Guides: [unit-tests](unit-tests.md), [e2e-tests](e2e-tests.md), [ui-gotchas](ui-
 | What you see | Cause | Read |
 |--------------|-------|------|
 | `MSB3021` "Unable to copy file … path is too long", naming `bin/Debug/net10.0/bin/Debug/net10.0/…` | The web SDK's `**\*.json` glob copies earlier build output into itself, one level per build | local-dev: Build Output That Globs Itself (don't remove `Directory.Build.targets`) |
+| `Fatal error. Internal CLR error. (0x80131506)`, from the app a few seconds after it starts, or from `dotnet build` | Ubuntu's own build of .NET 10.0.16 crashes under load (13 of 50 starts with 24 requests at once; Microsoft's build of the same version, none of 50, and production runs that one) | Use Microsoft's: `export DOTNET_ROOT=$HOME/.dotnet-ms PATH=$HOME/.dotnet-ms:$PATH` |
 | `CS2012` cannot open … for writing, a DLL locked | A lingering process holds the file | local-dev; restart the stack with `worktree.sh down` / `up` |
 | The app builds and tests pass, but the stack never listens; Aspire says it started | A singleton consumes a scoped service and fails container validation | The startup log in the Aspire dashboard (resource `ui`) names the service; make the lifetimes agree |
 | `az acr build` fails with "failed to export image: failed to get layer sha256:… layer does not exist" after a `COPY` | ACR's classic builder can't export an empty layer, which a `COPY` of a directory already copied makes | `src/PickAName.UI/Dockerfile` copies all of `src/` in one `COPY`; keep it that way |
