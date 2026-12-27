@@ -12,14 +12,14 @@
 
     public override RenderFragment? Badge(bool hasWon) => hasWon ? @<Trophy /> : null;
 
-    public override RenderFragment StillScene =>
+    public override RenderFragment StillScene(IReadOnlyList<string> names) =>
         @<div class="still-board">
-            @foreach (var (name, i) in Tiles.Select((n, i) => (n, i)))
+            @foreach (var (name, i) in names.Take(Tiles).Select((n, i) => (n, i)))
             {
                 <div class="@($"nb-item nb-v{i % 3}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
             }
             <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words"><Trophy /></div><div class="winner-name">Your name</div></div></div></div>
         </div>;
 
-    private static readonly string[] Tiles = ["Maria", "Wei", "Aisha", "James", "Priya", "Mateo", "Fatima", "Kenji", "Olga", "Amara", "Sam", "Noor", "Luis", "Mei", "Tomas"];
+    private const int Tiles = 15;
 }

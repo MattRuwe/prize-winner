@@ -15,11 +15,11 @@
     public override RenderFragment Badge(bool hasWon) =>
         @<text><div class="duck-head" aria-hidden="true"></div>@if (hasWon) { <div class="duck-hook" aria-hidden="true"></div> }</text>;
 
-    public override RenderFragment StillScene => @<text>
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
         <div class="carnival-water"></div>
         <div class="carnival-bunting"></div>
         <div class="carnival-awning"></div>
-        @foreach (var (name, x, y, tilt, i) in Ducks)
+        @foreach (var ((x, y, tilt, i), name) in Ducks.Zip(names))
         {
             <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
                 <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
@@ -28,18 +28,18 @@
         <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words"><span>Hooked a winner!</span></div><div class="winner-name">Your name</div></div></div></div>
     </text>;
 
-    // Name, left %, top %, tilt in degrees, color.
-    private static readonly (string Name, int X, int Y, int Tilt, int Color)[] Ducks =
+    // Left %, top %, tilt in degrees, color.
+    private static readonly (int X, int Y, int Tilt, int Color)[] Ducks =
     [
-        ("Maria", 14, 26, -3, 0),
-        ("Wei", 40, 23, 2, 1),
-        ("Aisha", 64, 25, -2, 2),
-        ("James", 88, 27, 3, 3),
-        ("Priya", 9, 50, 2, 4),
-        ("Mateo", 91, 52, -3, 1),
-        ("Fatima", 14, 77, 3, 3),
-        ("Kenji", 38, 82, -2, 0),
-        ("Olga", 63, 80, 2, 4),
-        ("Amara", 87, 78, -2, 2),
+        (14, 26, -3, 0),
+        (40, 23, 2, 1),
+        (64, 25, -2, 2),
+        (88, 27, 3, 3),
+        (9, 50, 2, 4),
+        (91, 52, -3, 1),
+        (14, 77, 3, 3),
+        (38, 82, -2, 0),
+        (63, 80, 2, 4),
+        (87, 78, -2, 2),
     ];
 }

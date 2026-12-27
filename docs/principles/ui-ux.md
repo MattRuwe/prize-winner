@@ -235,15 +235,19 @@ aren't signed in) brings its own.
 ### PR-UI-14: Sample names stay in the background; the one highlighted name is "Your name"
 
 **Principle.** Decorative names (the still sky on the home and create pages, any mockup or empty
-state) are first names from many backgrounds, all quiet and close in size. When one is highlighted
-as a winner, it reads "Your name", never a real person's name.
+state) are first names, all quiet and close in size, drawn at random for each visit. Most are ones an
+American audience recognizes; some are from other backgrounds. When one is highlighted as a winner, it
+reads "Your name", never a real person's name.
 
 **Why.** The brightest name on the home page was read as the site's name, and a single featured name
 picks one culture over the others (stakeholder, 2026-12-22). "Your name" says what the site does
-without featuring anyone.
+without featuring anyone. The names around it were a fixed list from many backgrounds until the main
+audience, mostly American, didn't see themselves in it (stakeholder, 2026-12-27).
 
-**Applied here.** `Components/Layout/StillSky.razor` holds the lists, one for each look (CAP-07). The
-live host screen is unaffected: its names are always the people in the room. Before anyone has
-entered, its stickers, tiles and balls are blank.
+**Applied here.** `Components/Looks/SampleNames.cs` holds the one list, hundreds long so the same names
+seldom come back. The page draws from it once and `StillSky.razor` puts the names in the look's places
+(CAP-07), so they stay the same while the page connects and when another look is picked. A new name has
+at most 6 letters, or it may not fit. The live host screen is unaffected: its names are always the
+people in the room. Before anyone has entered, its stickers, tiles and balls are blank.
 
 **Discharges.** None.

@@ -11,7 +11,7 @@
 @* The home page (CAP-03 UI table, Home row), in the default look (CAP-07-BR-03). It never shows the host screen (CAP-03-DEC-11, plan A21). *@
 @* data-interactive: "yes" once the circuit has rendered the page, so a test can wait for it. *@
 <div data-testid="home" class="home" data-look="@LookRegistry.Attribute(OpenedLook!.Value)" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
-    <StillSky Look="OpenedLook!.Value" />
+    <StillSky Look="OpenedLook!.Value" Names="Names!" />
 
     <div class="rail">
     <MudText Typo="Typo.h1" HtmlTag="h1" Class="home-title">Pick-a-Name</MudText>
@@ -57,12 +57,16 @@
     /// </summary>
     [PersistentState] public SessionLook? OpenedLook { get; set; }
 
+    /// <summary>The names in the picture: new ones each visit, the same through prerender and a reconnect (PR-UI-14).</summary>
+    [PersistentState] public string[]? Names { get; set; }
+
     private RaffleSessionSnapshot? _hosted;
     private bool _showEnded;
 
     protected override void OnInitialized()
     {
         OpenedLook ??= Looks.DefaultLook();
+        Names ??= SampleNames.Draw();
 
         // Pre-build review Phase 3, M1: a circuit that never received this browser's credential reloads.
         if (!HostBrowser.HasCredential)

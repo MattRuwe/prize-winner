@@ -15,7 +15,7 @@
 @* data-interactive: "yes" once the circuit has rendered the form; typing before that is lost. *@
 @* data-look: the page shows in the look that is picked (CAP-07-BR-02). *@
 <div class="create-page" data-look="@LookRegistry.Attribute(Picked!.Value)">
-<StillSky Look="Picked!.Value" />
+<StillSky Look="Picked!.Value" Names="Names!" />
 <div data-testid="create-session" class="create-session rail" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
     <MudText Typo="Typo.h2" HtmlTag="h1" Class="page-title">Create a new session</MudText>
 
@@ -72,6 +72,9 @@
 
     [PersistentState] public SessionLook? Picked { get; set; }
 
+    /// <summary>The names in the picture: new ones each visit, the same through prerender and a reconnect (PR-UI-14).</summary>
+    [PersistentState] public string[]? Names { get; set; }
+
     private readonly CreateSessionForm _form = new();
     private string? _nameError;
     private string? _alreadyHostingId;
@@ -83,6 +86,7 @@
     {
         Offered ??= Looks.OnOffer();
         Picked ??= Offered[0];
+        Names ??= SampleNames.Draw();
 
         // Pre-build review Phase 3, M1: a circuit that never received this browser's credential reloads.
         if (RendererInfo.IsInteractive && !HostBrowser.HasCredential)

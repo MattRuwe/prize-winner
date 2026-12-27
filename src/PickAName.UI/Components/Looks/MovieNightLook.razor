@@ -14,11 +14,11 @@
 
     public override RenderFragment? Badge(bool hasWon) => hasWon ? @<Trophy /> : null;
 
-    public override RenderFragment StillScene => @<text>
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
         <div class="movie-beams"></div>
         <div class="movie-curtains"></div>
         <div class="movie-swags"></div>
-        @foreach (var (name, x, y, tilt, i) in Tickets)
+        @foreach (var ((x, y, tilt, i), name) in Tickets.Zip(names))
         {
             <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
                 <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
@@ -30,18 +30,18 @@
     private static readonly RenderFragment Star =
         @<svg class="movie-star" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6.700 7.200.8-5.400 4.900 1.500 7.100L12 17.900 5.700 21.500l1.500-7.100L1.800 9.500 9 8.700z" /></svg>;
 
-    // Name, left %, top %, tilt in degrees, color.
-    private static readonly (string Name, int X, int Y, int Tilt, int Color)[] Tickets =
+    // Left %, top %, tilt in degrees, color.
+    private static readonly (int X, int Y, int Tilt, int Color)[] Tickets =
     [
-        ("Maria", 22, 17, -5, 0),
-        ("Wei", 50, 14, 3, 1),
-        ("Aisha", 78, 18, 6, 2),
-        ("James", 33, 29, 4, 3),
-        ("Priya", 67, 29, -4, 0),
-        ("Mateo", 25, 73, -4, 1),
-        ("Fatima", 52, 75, 3, 2),
-        ("Kenji", 77, 72, -6, 3),
-        ("Olga", 36, 88, 5, 0),
-        ("Amara", 66, 89, -3, 1),
+        (22, 17, -5, 0),
+        (50, 14, 3, 1),
+        (78, 18, 6, 2),
+        (33, 29, 4, 3),
+        (67, 29, -4, 0),
+        (25, 73, -4, 1),
+        (52, 75, 3, 2),
+        (77, 72, -6, 3),
+        (36, 88, 5, 0),
+        (66, 89, -3, 1),
     ];
 }

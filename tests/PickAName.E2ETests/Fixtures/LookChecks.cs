@@ -139,6 +139,8 @@ public static class LookChecks
         }
         """;
 
+    private const string TextsAndColors = "() => JSON.stringify(window.__text.map(t => [t.text, t.color]))";
+
     /// <summary>One piece of text: its worst contrast, and what NF-ACC-02 asks of its size.</summary>
     public sealed record TextContrast(string Text, double Ratio, double Needs, string Color, string On);
 
@@ -154,12 +156,28 @@ public static class LookChecks
         for (var top = 0; top == 0 || top + 100 < height; top += window - 100)
         {
             await page.EvaluateAsync("top => scrollTo(0, top)", top);
-            await SettledAsync(page);
-            await page.EvaluateAsync(CollectText);
-            var shown = await PictureAsync(page);
-            await page.EvaluateAsync(HideText);
-            var behind = await PictureAsync(page);
-            all.AddRange(await AskAsync<TextContrast[]>(page, MeasureText, new[] { shown, behind }));
+            for (var attempt = 1; ; attempt++)
+            {
+                await SettledAsync(page);
+                await page.EvaluateAsync(CollectText);
+                var before = await page.EvaluateAsync<string>(TextsAndColors);
+                var shown = await PictureAsync(page);
+                await page.EvaluateAsync(HideText);
+                var behind = await PictureAsync(page);
+                var measured = await AskAsync<TextContrast[]>(page, MeasureText, new[] { shown, behind });
+
+                // Names take turns on the board. One that came, went or lit up after its color was read is in the
+                // pictures with something else behind it, so that measurement is of no page anyone saw.
+                await SettledAsync(page);
+                await page.EvaluateAsync(CollectText);
+                if (before == await page.EvaluateAsync<string>(TextsAndColors))
+                {
+                    all.AddRange(measured);
+                    break;
+                }
+
+                Assert.IsLessThan(10, attempt, "The page never held still long enough to measure its contrast.");
+            }
         }
 
         await page.EvaluateAsync("() => scrollTo(0, 0)");

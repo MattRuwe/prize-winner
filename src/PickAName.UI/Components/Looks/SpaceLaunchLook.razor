@@ -13,10 +13,10 @@
     /// <summary>A rocket on a win.</summary>
     public override RenderFragment? Badge(bool hasWon) => hasWon ? Rocket : null;
 
-    public override RenderFragment StillScene => @<text>
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
         <div class="space-stars"></div>
         <div class="space-moon"></div>
-        @foreach (var (name, x, y, i) in Planets)
+        @foreach (var ((x, y, i), name) in Planets.Zip(names))
         {
             <div class="still-spot" style="--x:@x;--y:@y">
                 <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
@@ -41,18 +41,18 @@
             <path d="M46 100h8l2 36H44z" fill="#e2334f"/>
         </svg>;
 
-    // Name, left %, top %, color.
-    private static readonly (string Name, int X, int Y, int Color)[] Planets =
+    // Left %, top %, color.
+    private static readonly (int X, int Y, int Color)[] Planets =
     [
-        ("Maria", 13, 17, 0),
-        ("Wei", 38, 14, 1),
-        ("Aisha", 63, 18, 4),
-        ("James", 87, 15, 3),
-        ("Priya", 8, 48, 2),
-        ("Mateo", 92, 49, 1),
-        ("Fatima", 15, 79, 4),
-        ("Kenji", 39, 84, 3),
-        ("Olga", 63, 81, 0),
-        ("Amara", 87, 80, 2),
+        (13, 17, 0),
+        (38, 14, 1),
+        (63, 18, 4),
+        (87, 15, 3),
+        (8, 48, 2),
+        (92, 49, 1),
+        (15, 79, 4),
+        (39, 84, 3),
+        (63, 81, 0),
+        (87, 80, 2),
     ];
 }

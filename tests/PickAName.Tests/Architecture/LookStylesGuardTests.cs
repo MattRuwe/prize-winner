@@ -64,7 +64,7 @@ public partial class LookStylesGuardTests
             }
 
             if (string.IsNullOrWhiteSpace(parts.Label)) problems.Add($"{look}: no label");
-            if (parts.StillScene is null) problems.Add($"{look}: no still scene");
+            if (parts.StillScene(SampleNames.Draw()) is null) problems.Add($"{look}: no still scene");
             if (look != SessionLook.Classic && parts.WinnerWords is null) problems.Add($"{look}: no words for the winner's card");
             if (ReadWeb(parts.Picture) is null) problems.Add($"{look}: no picture at wwwroot/{parts.Picture}");
             problems.AddRange(Lists.Where(l => !Read(l)!.Contains($"\"{parts.Attribute}\"")).Select(l => $"{look}: not in {l}"));

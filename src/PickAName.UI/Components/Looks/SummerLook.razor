@@ -12,8 +12,8 @@
 
     public override RenderFragment? Badge(bool hasWon) => hasWon ? Sun : null;
 
-    public override RenderFragment StillScene => @<text>
-        @foreach (var (name, x, y, tilt, i) in Balls)
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
+        @foreach (var ((x, y, tilt, i), name) in Balls.Zip(names))
         {
             <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
                 <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
@@ -25,17 +25,17 @@
     private static readonly RenderFragment Sun =
         @<svg class="summer-sun" aria-hidden="true" viewBox="0 0 24 24"><g stroke="#ef8a00" stroke-width="2.400" stroke-linecap="round"><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" /></g><circle cx="12" cy="12" r="5.500" fill="#ffb800" stroke="#ef8a00" stroke-width="1.500" /></svg>;
 
-    // Name, left %, top %, tilt in degrees, color.
-    private static readonly (string Name, int X, int Y, int Tilt, int Color)[] Balls =
+    // Left %, top %, tilt in degrees, color.
+    private static readonly (int X, int Y, int Tilt, int Color)[] Balls =
     [
-        ("Maria", 14, 17, -8, 0),
-        ("Wei", 43, 14, 5, 1),
-        ("Aisha", 72, 19, -4, 2),
-        ("Priya", 9, 47, 6, 3),
-        ("Mateo", 91, 45, -6, 4),
-        ("Fatima", 17, 81, -4, 2),
-        ("Kenji", 39, 87, 7, 0),
-        ("Olga", 62, 85, -5, 4),
-        ("Amara", 85, 80, 4, 1),
+        (14, 17, -8, 0),
+        (43, 14, 5, 1),
+        (72, 19, -4, 2),
+        (9, 47, 6, 3),
+        (91, 45, -6, 4),
+        (17, 81, -4, 2),
+        (39, 87, 7, 0),
+        (62, 85, -5, 4),
+        (85, 80, 4, 1),
     ];
 }

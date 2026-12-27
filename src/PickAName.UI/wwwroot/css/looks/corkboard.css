@@ -206,7 +206,7 @@ body:has([data-look="corkboard"]) {
 /* ── The winner: a big note with a gold star ───────────────────────────────────────────────────── */
 [data-look="corkboard"][data-look] .winner-card {
     position: relative;
-    padding: 3.2em 2em 2.2em;
+    padding: 3.2em 2em 3em;
     border-radius: 0.5em;
     background: linear-gradient(315deg, #e3c23c 0 2.4em, #cda92a 2.4em 2.6em, transparent 2.6em), linear-gradient(#fff3b0, #ffe873 30%);
     color: #33241a;

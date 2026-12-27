@@ -22,8 +22,8 @@ public abstract partial class LookParts : ComponentBase
     /// </summary>
     public virtual string? Fonts => null;
 
-    /// <summary>What is inside the still picture on the home and create pages (StillSky.razor). Decoration only.</summary>
-    public abstract RenderFragment StillScene { get; }
+    /// <summary>What is inside the still picture on the home and create pages (StillSky.razor), with these names in its places. Decoration only.</summary>
+    public abstract RenderFragment StillScene(IReadOnlyList<string> names);
 
     /// <summary>What the winner's card says before the name (WinnerCard.razor). Classic has no card.</summary>
     public virtual RenderFragment? WinnerWords => null;

@@ -14,12 +14,12 @@
     public override RenderFragment Badge(bool hasWon) =>
         @<text><div class="camp-bug" aria-hidden="true"></div>@if (hasWon) { <Trophy /> }</text>;
 
-    public override RenderFragment StillScene => @<text>
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
         <div class="camp-glow"></div>
         <div class="camp-flames"></div>
         <div class="camp-logs"></div>
         <div class="camp-embers"></div>
-        @foreach (var (name, x, y, i) in Fireflies)
+        @foreach (var ((x, y, i), name) in Fireflies.Zip(names))
         {
             <div class="still-spot" style="--x:@x;--y:@y">
                 <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
@@ -31,18 +31,18 @@
     private static readonly RenderFragment Flame =
         @<svg class="camp-flame" aria-hidden="true" viewBox="0 0 24 24"><path fill="#ff7a1f" d="M12.500 1C14 7 20 9.500 20 15.500A8 7.500 0 0 1 4 15.500C4 11.500 7 10 7.500 6C9.500 7 10.300 8.500 10.500 10C12 7.500 12.800 4.500 12.500 1Z" /><path fill="#ffd34d" d="M12.500 11C13 14 16 14.800 16 18A4 4 0 0 1 8 18C8 15.500 10 15 10.200 13C11 13.500 11.300 14 11.500 14.700C12.200 13.600 12.600 12.500 12.500 11Z" /></svg>;
 
-    // Name, left %, top %, color.
-    private static readonly (string Name, int X, int Y, int Color)[] Fireflies =
+    // Left %, top %, color.
+    private static readonly (int X, int Y, int Color)[] Fireflies =
     [
-        ("Maria", 15, 14, 0),
-        ("Wei", 41, 10, 1),
-        ("Aisha", 66, 15, 2),
-        ("James", 87, 11, 0),
-        ("Priya", 27, 27, 2),
-        ("Mateo", 77, 28, 1),
-        ("Fatima", 11, 71, 1),
-        ("Kenji", 31, 80, 0),
-        ("Olga", 71, 78, 2),
-        ("Amara", 89, 70, 0),
+        (15, 14, 0),
+        (41, 10, 1),
+        (66, 15, 2),
+        (87, 11, 0),
+        (27, 27, 2),
+        (77, 28, 1),
+        (11, 71, 1),
+        (31, 80, 0),
+        (71, 78, 2),
+        (89, 70, 0),
     ];
 }

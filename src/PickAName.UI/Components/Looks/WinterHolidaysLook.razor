@@ -15,8 +15,8 @@
     public override RenderFragment Badge(bool hasWon) =>
         @<text><div class="winter-cap" aria-hidden="true"></div>@if (hasWon) { <Trophy /> }</text>;
 
-    public override RenderFragment StillScene => @<text>
-        @foreach (var (name, x, y, tilt, i) in Ornaments)
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
+        @foreach (var ((x, y, tilt, i), name) in Ornaments.Zip(names))
         {
             <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
                 <div class="winter-thread"></div>
@@ -30,18 +30,18 @@
     private static readonly RenderFragment Flake =
         @<svg class="winter-flake" aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M9.500 3.500L12 6l2.500-2.500M9.500 20.500L12 18l2.500 2.500M3.300 7l17.400 10M3.400 9.900l3.400-.9-.9-3.400M20.600 14.100l-3.400.9.900 3.400M3.300 17L20.700 7M3.400 14.100l3.400.9-.9 3.400M20.600 9.900l-3.400-.9.900-3.400" /></svg>;
 
-    // Name, left %, top %, tilt in degrees, color. The lowest first, so their threads go behind the ones above.
-    private static readonly (string Name, int X, int Y, int Tilt, int Color)[] Ornaments =
+    // Left %, top %, tilt in degrees, color. The lowest first, so their threads go behind the ones above.
+    private static readonly (int X, int Y, int Tilt, int Color)[] Ornaments =
     [
-        ("Fatima", 21, 80, -1, 1),
-        ("Kenji", 43, 83, 2, 3),
-        ("Olga", 64, 79, -2, 0),
-        ("Amara", 81, 82, 1, 2),
-        ("Priya", 8, 53, 2, 2),
-        ("Mateo", 93, 50, -2, 4),
-        ("Maria", 14, 24, -2, 0),
-        ("Wei", 38, 19, 2, 4),
-        ("Aisha", 63, 23, -1, 1),
-        ("James", 86, 18, 2, 3),
+        (21, 80, -1, 1),
+        (43, 83, 2, 3),
+        (64, 79, -2, 0),
+        (81, 82, 1, 2),
+        (8, 53, 2, 2),
+        (93, 50, -2, 4),
+        (14, 24, -2, 0),
+        (38, 19, 2, 4),
+        (63, 23, -1, 1),
+        (86, 18, 2, 3),
     ];
 }

@@ -1,9 +1,12 @@
 @* The scene beside the paper column on the home and create pages: a still frame of the host screen in the
    page's look (CAP-07-BR-03; session-looks plan, Phase 2), from the look's own parts. The landed name is "Your name",
    so no real person's name reads as the site's name or features one culture over another; the names around it are
-   first names from many backgrounds, all close in size (PR-UI-14). Decoration only. *@
-<div @key="Look" class="@(Look == SessionLook.Classic ? "sky sky-still" : "sky sky-still still-scene")" aria-hidden="true">@LookRegistry.Of(Look).StillScene</div>
+   made-up first names, all close in size (SampleNames, PR-UI-14). Decoration only. *@
+<div @key="Look" class="@(Look == SessionLook.Classic ? "sky sky-still" : "sky sky-still still-scene")" aria-hidden="true">@LookRegistry.Of(Look).StillScene(Names)</div>
 
 @code {
     [Parameter, EditorRequired] public SessionLook Look { get; set; }
+
+    /// <summary>The names around it, which the page draws once and keeps (<see cref="SampleNames.Draw"/>).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Names { get; set; } = [];
 }
