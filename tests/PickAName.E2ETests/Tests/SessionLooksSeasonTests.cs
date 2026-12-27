@@ -100,7 +100,28 @@ public class SessionLooksSeasonTests : SessionLooksTestBase
 
         await Page.ReloadAsync();
         await home.WaitInteractiveAsync();
-        await Looks.ExpectAsync(Page, Looks.NameStickers);
+        await Looks.ExpectAsync(Page, Looks.Winter);
+    }
+
+    // CAP-07-BR-14: the holiday goes first and the season it falls in can be picked; after it, the season takes over.
+    [TestMethod]
+    public async Task AC_07_31_AHolidayGoesAheadOfItsSeasonAndThenGivesWay()
+    {
+        await TestApi.SetSeasonDayAsync("2026-10-15");
+        var home = new HomePage(Page);
+        await home.OpenInteractiveAsync();
+        await Looks.ExpectAsync(Page, Looks.Halloween);
+        var form = new CreateSessionPage(Page);
+        await form.OpenAsync();
+        await ExpectOfferedAsync(form, Looks.Offered(Looks.Halloween));
+        await form.PickLookAsync(Looks.Fall);
+        await Looks.ExpectAsync(Page, Looks.Fall);
+
+        await TestApi.SetSeasonDayAsync("2026-11-01");
+        await form.OpenAsync();
+        await ExpectOfferedAsync(form, Looks.Offered(Looks.Fall));
+        await home.OpenInteractiveAsync();
+        await Looks.ExpectAsync(Page, Looks.Fall);
     }
 
     // The day changes while the page loads: after the server sent it, before its circuit starts. The page the circuit

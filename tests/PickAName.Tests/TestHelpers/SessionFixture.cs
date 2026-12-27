@@ -33,7 +33,7 @@ public sealed class SessionFixture
         LockoutSeconds = lockoutSeconds ?? defaults.PostLandingLockoutSeconds;
         Time = new FakeTimeProvider(start ?? new DateTimeOffset(2026, 12, 21, 18, 0, 0, TimeSpan.Zero));
         Looks = new LookCalendar(Time, Options.Create(defaults));
-        Looks.PinDay(seasonDay ?? OutOfSeason);
+        Looks.PinDay(seasonDay ?? SpringDay);
         Service = new RaffleSessionService(
             Store,
             Options.Create(new RaffleSessionOptions
@@ -57,8 +57,8 @@ public sealed class SessionFixture
             joinCodes ?? JoinCodes.NewCode);
     }
 
-    /// <summary>The day seasons go by unless a test names one: no look is in season (more-looks plan B4).</summary>
-    public static readonly DateOnly OutOfSeason = new(2026, 3, 15);
+    /// <summary>The day seasons go by unless a test names one, with no holiday (more-looks plan B4).</summary>
+    public static readonly DateOnly SpringDay = new(2026, 3, 15);
 
     public FakeTimeProvider Time { get; }
 

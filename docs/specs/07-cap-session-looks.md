@@ -3,22 +3,24 @@
 | Field | Value |
 |-------|-------|
 | Status | ✓ Implemented — 2026-12-27 |
-| Last Updated | 2026-12-26 (nine more looks and seasons: BR-14, BR-15, CFG-02, DEC-14 to DEC-19) |
-| Implementation Plan | [session-looks-implementation.md](../plans/session-looks-implementation.md); nine more looks: [more-looks-implementation.md](../plans/more-looks-implementation.md) |
+| Last Updated | 2026-12-27 (a look for every season: BR-14, AC-07-30, AC-07-31, DEC-20 to DEC-23) |
+| Implementation Plan | [session-looks-implementation.md](../plans/session-looks-implementation.md); nine more looks: [more-looks-implementation.md](../plans/more-looks-implementation.md); Spring, Fall and Winter: [four-seasons-implementation.md](../plans/four-seasons-implementation.md) |
 
 [← Back to Overview](00-specification-overview.md)
 
 ## Description
 
-Lets the host pick how their session looks, from ten looks that are always there and three that come
-and go with the season. The host picks once, on the create form, and the host screen and every entrant's phone use that look
+Lets the host pick how their session looks, from ten looks that are always there and six that come
+and go: one for each season of the year, Halloween and Winter holidays. The host picks once, on the create form, and the host screen and every entrant's phone use that look
 until the session ends. A look changes colors, lettering, how names are shown and how a winner is
 revealed. It never changes who can enter, who can win, or how long a draw takes. The home page has
-the Name stickers look, or the seasonal one while it is in season, so the site feels fun from the
-first page.
+the look of the season, or of the holiday while there is one, so the site feels fun from the first
+page and changes through the year.
 
-**Fun look** means every look except Classic. **Default look** means the seasonal look that is in
-season (CAP-07-BR-14), or Name stickers when none is.
+**Fun look** means every look except Classic. **Season look** means Spring, Summer, Fall or Winter;
+one is in season every day of the year. **Holiday look** means Halloween or Winter holidays.
+**Seasonal look** means either. **Default look** means the holiday look that is in season, or the
+season look when no holiday look is (CAP-07-BR-14).
 
 ## Personas Involved
 
@@ -76,7 +78,7 @@ season (CAP-07-BR-14), or Name stickers when none is.
 
 | View | Empty State | Loading State | Default Sort | Pagination | Key Interactions |
 |------|-------------|---------------|--------------|------------|------------------|
-| Look picker (within CAP-03's create form) | Never empty: the default look is picked | As the create form | The look in season, if any; then Name stickers, Game show, Prize balls, Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Classic | None | Picking a look marks it and shows the create page in it. One look is always picked. Works by keyboard |
+| Look picker (within CAP-03's create form) | Never empty: the default look is picked | As the create form | The holiday look in season, if any; the season look; then Name stickers, Game show, Prize balls, Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Classic | None | Picking a look marks it and shows the create page in it. One look is always picked. Works by keyboard |
 
 **What each look shows.** Where CAP-03 to CAP-06 say "starfield", "highlight" and "winner overlay",
 each look has its own version:
@@ -94,7 +96,10 @@ each look has its own version:
 | **Corkboard** | Snapshots and paper notes pinned to a corkboard | A magnifying glass moves between notes | The winner's note, big, with a gold star, and confetti |
 | **Halloween** (seasonal) | Glowing pumpkins on a fence under a purple night sky | Pumpkins light up in turn | A giant pumpkin sign with the winner's name, and confetti |
 | **Winter holidays** (seasonal) | Glass ornaments hanging over a snowy evening | Ornaments glow in turn, under a string of lights | A big gift tag or ornament with the winner's name, and confetti with snow |
+| **Spring** (seasonal) | Flowers in a garden | Flowers light up in turn | One big bloom with the winner's name, and petals for confetti |
 | **Summer** (seasonal) | Beach balls on sand by the sea | Balls light up in turn | A big beach sign with the winner's name, and confetti |
+| **Fall** (seasonal) | Colored leaves in an orchard | Leaves light up in turn | A big harvest sign with the winner's name, and falling leaves for confetti |
+| **Winter** (seasonal) | Snowballs on a snowy day, with a snowman | Snowballs light up in turn | A big snow-topped sign with the winner's name, and confetti with snow. No holiday decorations |
 | **Classic** | Names drifting in an indigo sky | Names turn gold in turn | The winner's name in gold in the sky, and "🏆 <name> 🏆". No confetti |
 
 ## Data Entities
@@ -105,7 +110,7 @@ Attribute this capability adds:
 
 | Attribute | Type | Required | Constraints | Description |
 |-----------|------|----------|-------------|-------------|
-| look | enum | Yes | NameStickers, GameShow, PrizeBalls, Arcade, SpaceLaunch, Carnival, MovieNight, Campfire, Corkboard, Halloween, WinterHolidays, Summer, Classic; defaults to the default look; fixed at creation | How the session looks on host screens and phones |
+| look | enum | Yes | NameStickers, GameShow, PrizeBalls, Arcade, SpaceLaunch, Carnival, MovieNight, Campfire, Corkboard, Halloween, WinterHolidays, Spring, Summer, Fall, Winter, Classic; defaults to the default look; fixed at creation | How the session looks on host screens and phones |
 
 **Concrete Example:**
 > sessionId = "k7Qm2xVt9LpR", name = "Holiday Party 2026", look = GameShow
@@ -114,7 +119,7 @@ Attribute this capability adds:
 
 | Rule ID | Rule Statement | Type | Enforcement Point |
 |---------|----------------|------|-------------------|
-| CAP-07-BR-01 | The create form MUST offer the ten year-round looks (Name stickers, Game show, Prize balls, Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Classic) and the seasonal look that is in season, if any, with the default look picked each time the form opens. IF a create request names no look or an unknown one THEN the session MUST get the default look. | Validation | CAP-07-UC-01 steps 1 and 4 |
+| CAP-07-BR-01 | The create form MUST offer the ten year-round looks (Name stickers, Game show, Prize balls, Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Classic) and every seasonal look that is in season, with the default look picked each time the form opens. IF a create request names no look or an unknown one THEN the session MUST get the default look. | Validation | CAP-07-UC-01 steps 1 and 4 |
 | CAP-07-BR-02 | WHEN the host picks a look on the create form THEN the create page MUST show in that look within 1 second, and everything already typed or switched on the form MUST be kept | Constraint | CAP-07-UC-01 step 3 |
 | CAP-07-BR-03 | Every host tab of a session, in both views, and every entrant's phone showing that session's entry form or entered view MUST show the session's look, including after a refresh or reconnect. The home page, a page for a session that doesn't exist, and the error and not-found pages MUST show the default look | Constraint | CAP-03-UC-01 step 5; CAP-04-UC-01; CAP-04-UC-02 |
 | CAP-07-BR-04 | A session's look MUST NOT change while the session is live, and the host screen MUST NOT offer a way to change it | Constraint | After CAP-07-UC-01 step 4 |
@@ -127,7 +132,7 @@ Attribute this capability adds:
 | CAP-07-BR-11 | The QR code MUST be dark on white with a clear white margin in every look | Constraint | CAP-03-UC-01 step 5; CAP-03-UC-05 |
 | CAP-07-BR-12 | WHILE a winner is showing in a fun look, the winner MUST take the middle of the display and names MUST keep showing in the space around it under CAP-07-BR-06 and BR-07, with none hidden behind the winner. On a screen too small to fit names around the winner, turns MAY pause until the winner clears. WHILE **Manage people** is open in a tab, names MUST keep taking turns in the space it leaves, but CAP-07-CFG-01 doesn't apply to that tab | Constraint | CAP-05-UC-01 step 9 |
 | CAP-07-BR-13 | WHEN a session ends while a phone or host tab is open THEN that page MUST keep the session's look for CAP-03-WARN-04 until it is refreshed or goes to another page | Constraint | CAP-03-UC-03 steps 5 and 6 |
-| CAP-07-BR-14 | A seasonal look MUST be on offer only on the days of its season, first and last included: Halloween October 1 to 31, Winter holidays December 1 to January 6, Summer June 1 to August 31. The day is the calendar day in the CAP-07-CFG-02 time zone, for every visitor. A page MUST keep the default look it opened with, and the create form the looks it offered and the one picked, through loading and reconnecting, until the page is refreshed or left | Constraint | CAP-07-UC-01 step 1 |
+| CAP-07-BR-14 | A seasonal look MUST be on offer only on the days of its season, first and last included: Halloween October 1 to 31, Winter holidays December 1 to January 6, Spring March 1 to May 31, Summer June 1 to August 31, Fall September 1 to November 30, Winter December 1 to the last day of February. WHILE a holiday look and a season look are both in season, both MUST be on offer, the holiday look first and as the default look. The day is the calendar day in the CAP-07-CFG-02 time zone, for every visitor. A page MUST keep the default look it opened with, and the create form the looks it offered and the one picked, through loading and reconnecting, until the page is refreshed or left | Constraint | CAP-07-UC-01 step 1 |
 | CAP-07-BR-15 | A season's end MUST NOT change a session that has its look, nor refuse a session created from a form that opened in season | Constraint | CAP-07-UC-01 step 4 |
 
 ## Configuration Points
@@ -141,15 +146,15 @@ Attribute this capability adds:
 
 | ID | Criterion |
 |----|-----------|
-| AC-07-01 | GIVEN March 15, WHEN the create form opens, THEN it shows the ten year-round looks in the order of the UI table, with Name stickers picked and no seasonal look |
+| AC-07-01 | GIVEN March 15, WHEN the create form opens, THEN Spring is first and picked, followed by the ten year-round looks in the order of the UI table, and no other seasonal look is on offer |
 | AC-07-02 | GIVEN the create form with "Holiday Party" typed and the keep setting switched off, WHEN the host picks Game show, THEN within 1 second the create page shows in Game show, and the name and setting are unchanged |
 | AC-07-03 | GIVEN each look in turn, WHEN the host picks it and creates a session, THEN the host screen shows that look in the enlarged QR view and in the standard view |
 | AC-07-04 | GIVEN a Prize balls session, WHEN a host tab refreshes or a second one opens, THEN it shows Prize balls |
 | AC-07-05 | GIVEN a Game show session, WHEN a phone opens its join link, or types its join code on the home page, THEN the entry form shows in Game show, and so does the entered view after joining and after a refresh |
-| AC-07-06 | GIVEN March 15 and any visitor, WHEN they open the home page, a link to a session that doesn't exist, an address with no page, or the error page, THEN it shows in Name stickers |
+| AC-07-06 | GIVEN March 15 and any visitor, WHEN they open the home page, a link to a session that doesn't exist, an address with no page, or the error page, THEN it shows in Spring |
 | AC-07-07 | GIVEN a live session, THEN the host screen offers no way to change the look |
 | AC-07-08 | GIVEN Game show is picked and a 61-character name typed, WHEN the host chooses Create Session, THEN CAP-03-WARN-01 shows and Game show is still picked |
-| AC-07-09 | GIVEN a create request naming a look that doesn't exist, or none, THEN the session has Name stickers on March 15 and Winter holidays on December 26 |
+| AC-07-09 | GIVEN a create request naming a look that doesn't exist, or none, THEN the session has Spring on March 15 and Winter holidays on December 26 |
 | AC-07-10 | GIVEN a session in each look with the same entrants and wins, THEN the eligible entrants, the length of the reveal and the controls shown are the same |
 | AC-07-11 | GIVEN 500 entrants in each fun look on a 1280×720 screen in the standard view, WHEN 60 seconds pass with no draw, THEN every entrant's name has been shown, and none was smaller than 20 pixels or cut off, including a 30-character name |
 | AC-07-12 | GIVEN a session with room for 500 entrants, 499 in it and names taking turns, WHEN Dee enters, THEN Dee's name shows within 2 seconds; WHEN Dee is removed, THEN it is gone within 2 seconds |
@@ -162,14 +167,16 @@ Attribute this capability adds:
 | AC-07-19 | GIVEN each look in both host views, THEN the QR code is dark on white with a white margin and opens the join link when scanned |
 | AC-07-20 | GIVEN a fun look with every place on the board taken and a reveal playing, WHEN Dee enters, THEN Dee's name shows within 2 seconds of the landing; WHEN someone else on the board is removed during the reveal, THEN their name goes within 2 seconds and the reveal still lands on its winner |
 | AC-07-21 | GIVEN 500 entrants in each fun look on a 1280×720 screen with a winner showing, WHEN 60 seconds pass, THEN every other entrant's name has been shown, none behind the winner; WHEN Dee enters, THEN Dee's name shows within 2 seconds |
-| AC-07-22 | GIVEN a phone in a Game show session, WHEN the host ends the session, THEN the phone shows CAP-03-WARN-04 in Game show; WHEN it is refreshed on March 15, THEN the page shows in Name stickers |
+| AC-07-22 | GIVEN a phone in a Game show session, WHEN the host ends the session, THEN the phone shows CAP-03-WARN-04 in Game show; WHEN it is refreshed on March 15, THEN the page shows in Spring |
 | AC-07-23 | GIVEN a fun look and a host tab that was disconnected during the landing, WHEN it reconnects, THEN it shows the winner and no confetti; GIVEN the winner's phone was disconnected, WHEN it next shows the win, THEN confetti falls once, and not again when the same phone opens the join link in a new tab |
-| AC-07-24 | GIVEN December 26, WHEN the create form opens, THEN Winter holidays is first and picked, followed by the year-round looks; and the home page, a link to a session that doesn't exist, an address with no page and the error page show in Winter holidays |
-| AC-07-25 | GIVEN each season, THEN its look is on offer on its first and last day and not on the day before or after: Halloween October 1 and 31, not September 30 or November 1; Winter holidays December 1 and January 6, not November 30 or January 7; Summer June 1 and August 31, not May 31 or September 1 |
+| AC-07-24 | GIVEN December 26, WHEN the create form opens, THEN Winter holidays is first and picked, followed by Winter and then the year-round looks; and the home page, a link to a session that doesn't exist, an address with no page and the error page show in Winter holidays |
+| AC-07-25 | GIVEN each season, THEN its look is on offer on its first and last day and not on the day before or after: Halloween October 1 and 31, not September 30 or November 1; Winter holidays December 1 and January 6, not November 30 or January 7; Spring March 1 and May 31, not the last day of February or June 1; Summer June 1 and August 31, not May 31 or September 1; Fall September 1 and November 30, not August 31 or December 1; Winter December 1 and the last day of February (February 29 in a leap year), not November 30 or March 1 |
 | AC-07-26 | GIVEN 05:59 UTC on December 1 (11:59 PM Central on November 30), THEN Winter holidays is not on offer; GIVEN 06:00 UTC, THEN it is; GIVEN 04:59 UTC on June 1, THEN Summer is not on offer; GIVEN 05:00 UTC, THEN it is |
 | AC-07-27 | GIVEN a Winter holidays session live at the end of January 6, WHEN January 7 begins and a phone joins or a host tab refreshes, THEN it still shows Winter holidays |
 | AC-07-28 | GIVEN a create form opened on January 6 with Winter holidays picked, WHEN the page reconnects on January 7, THEN Winter holidays is still offered and picked; WHEN the host creates the session, THEN it has Winter holidays |
-| AC-07-29 | GIVEN the home page open at the end of January 6, WHEN January 7 begins, THEN it stays in Winter holidays, also after a reconnect; WHEN it is refreshed, THEN it shows in Name stickers |
+| AC-07-29 | GIVEN the home page open at the end of January 6, WHEN January 7 begins, THEN it stays in Winter holidays, also after a reconnect; WHEN it is refreshed, THEN it shows in Winter |
+| AC-07-30 | GIVEN any day of the year, THEN exactly one season look is on offer; and the default look is Halloween from October 1 to 31, Winter holidays from December 1 to January 6, and that season look on every other day |
+| AC-07-31 | GIVEN October 15, WHEN the create form opens, THEN Halloween is first and picked, and Fall is second and can be picked; and the home page shows in Halloween. GIVEN November 1, THEN Fall is first and picked, Halloween isn't on offer, and the home page shows in Fall |
 
 ## Traceability
 
@@ -177,9 +184,9 @@ Attribute this capability adds:
 
 | Rule ID | Acceptance Criteria |
 |---------|---------------------|
-| CAP-07-BR-01 | AC-07-01, AC-07-09, AC-07-24 |
+| CAP-07-BR-01 | AC-07-01, AC-07-09, AC-07-24, AC-07-31 |
 | CAP-07-BR-02 | AC-07-02 |
-| CAP-07-BR-03 | AC-07-03, AC-07-04, AC-07-05, AC-07-06, AC-07-24 |
+| CAP-07-BR-03 | AC-07-03, AC-07-04, AC-07-05, AC-07-06, AC-07-24, AC-07-31 |
 | CAP-07-BR-04 | AC-07-07 |
 | CAP-07-BR-05 | AC-07-10 |
 | CAP-07-BR-06 | AC-07-11 |
@@ -190,14 +197,14 @@ Attribute this capability adds:
 | CAP-07-BR-11 | AC-07-19 |
 | CAP-07-BR-12 | AC-07-21 |
 | CAP-07-BR-13 | AC-07-22 |
-| CAP-07-BR-14 | AC-07-01, AC-07-24, AC-07-25, AC-07-26, AC-07-28, AC-07-29 |
+| CAP-07-BR-14 | AC-07-01, AC-07-24, AC-07-25, AC-07-26, AC-07-28, AC-07-29, AC-07-30, AC-07-31 |
 | CAP-07-BR-15 | AC-07-27, AC-07-28 |
 
 **Use Case Flow → Acceptance Criteria:**
 
 | Use Case | Flow | Acceptance Criteria |
 |----------|------|---------------------|
-| CAP-07-UC-01 | Primary Flow | AC-07-01, AC-07-02, AC-07-03, AC-07-24 |
+| CAP-07-UC-01 | Primary Flow | AC-07-01, AC-07-02, AC-07-03, AC-07-24, AC-07-31 |
 | CAP-07-UC-01 | 4.alt.1 | AC-07-08 |
 | CAP-07-UC-01 | 4.exc.1 | AC-07-09 |
 
@@ -205,8 +212,8 @@ Attribute this capability adds:
 
 | Aspect | Current Behavior | New Behavior | Migration Notes |
 |--------|------------------|--------------|-----------------|
-| Look of a session | One look, navy and gold, for everything | The host picks one of ten, or the one in season; today's look is kept as Classic | None: sessions don't outlive the deploy |
-| Home page | Navy and gold | Name stickers, or the look in season | None |
+| Look of a session | One look, navy and gold, for everything | The host picks one of ten, or one that is in season; today's look is kept as Classic | None: sessions don't outlive the deploy |
+| Home page | Navy and gold | The holiday look in season, or the season look | None |
 | Names on the drawing screen | Every name drifts by in the starfield | Classic: unchanged. Fun looks: names take turns when they don't all fit | None |
 
 ## Amendments to Other Capabilities
@@ -237,10 +244,14 @@ Attribute this capability adds:
 | CAP-07-DEC-13 | A tab with **Manage people** open has no time limit for names to come around. Default chosen while building (2026-12-26) | The panel covers half the board, is open only while the host uses it, and long names beside a winner can then need about 94 seconds | Smaller names while it is open; pausing turns |
 | CAP-07-DEC-14 | Nine more looks: Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, and the seasonal Halloween, Winter holidays and Summer (stakeholder, 2026-12-26). Supersedes the count in DEC-01 | More themes for more kinds of event | Stopping at about six, so picking stays quick |
 | CAP-07-DEC-15 | Seasonal looks show by themselves in season: Halloween October 1 to 31, Winter holidays December 1 to January 6, Summer June 1 to August 31 (stakeholder, 2026-12-26) | Nobody has to switch them on, and they feel special | Longer seasons; one seasonal look showing at all times |
-| CAP-07-DEC-16 | The look in season is picked when the form opens, and the home page shows it (stakeholder, 2026-12-26). Amends DEC-03 and DEC-04 | The whole site joins the season | Keeping Name stickers picked; preselecting without changing the home page |
+| CAP-07-DEC-16 | The look in season is picked when the form opens, and the home page shows it (stakeholder, 2026-12-26). Amends DEC-03 and DEC-04; amended by DEC-21 for the days two are in season | The whole site joins the season | Keeping Name stickers picked; preselecting without changing the home page |
 | CAP-07-DEC-17 | Seasons go by one time zone, US Central, for everyone. Default chosen during spec writing (2026-12-26) | The site is drawn before it knows a visitor's time zone, and a page that changed look after loading would be worse than being a few hours off | Each visitor's own time zone |
 | CAP-07-DEC-18 | A session outlives its season, and so does an open form. Default chosen during spec writing (2026-12-26) | A look never changes under a live event (BR-04) | Falling back to Name stickers |
 | CAP-07-DEC-19 | Winter holidays isn't tied to one religion or tradition. Default chosen during spec writing (2026-12-26) | It fits any December event | A Christmas look |
+| CAP-07-DEC-20 | Every season has a look, and one is always in season: Spring, Fall and Winter join Summer (stakeholder, 2026-12-27). Amends DEC-15, and replaces Name stickers as the look when nothing is in season (DEC-03, DEC-04) | The site changes by itself all year | Name stickers between the seasonal looks |
+| CAP-07-DEC-21 | A holiday look goes ahead of the season it falls in, and both can be picked (stakeholder, 2026-12-27) | The holiday gets its month, and a host who doesn't want it still gets the season. Amends DEC-16 | The holiday replacing the season; the season staying first |
+| CAP-07-DEC-22 | Seasons go by calendar month, Winter being December to February (stakeholder, 2026-12-27) | It matches how people talk about seasons, and Summer keeps its dates | The solstices and equinoxes |
+| CAP-07-DEC-23 | Spring is a garden of flowers, Fall is leaves in an orchard, and Winter is a snow day with nothing from a holiday in it (stakeholder, 2026-12-27) | Fall stays apart from Halloween, and Winter from Winter holidays | Kites, a pumpkin patch and a ski slope |
 
 ## Open Questions
 

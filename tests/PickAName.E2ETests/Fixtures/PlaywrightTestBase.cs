@@ -12,7 +12,7 @@ public abstract class PlaywrightTestBase
     private readonly List<IBrowserContext> _otherDevices = [];
 
     /// <summary>The day every test starts on as far as seasons go: no look is in season (more-looks plan B4).</summary>
-    protected const string OutOfSeason = "2026-03-15";
+    protected const string SpringDay = "2026-03-15";
 
     protected IPage Page { get; private set; } = null!;
 
@@ -25,7 +25,7 @@ public abstract class PlaywrightTestBase
     public async Task InitializeAsync()
     {
         await StackReset.ResetAsync();
-        await TestApi.SetSeasonDayAsync(OutOfSeason);
+        await TestApi.SetSeasonDayAsync(SpringDay);
 
         // Every state change in Blazor Server is a round trip over the circuit's WebSocket, which
         // Playwright cannot see, and the suite often runs several stacks on one machine. Five

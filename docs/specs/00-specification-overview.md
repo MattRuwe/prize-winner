@@ -8,8 +8,8 @@ fills in the sections marked `[NOT YET SPECIFIED]`.
 
 | Field | Value |
 |-------|-------|
-| Version | 1.10.1 |
-| Last Updated | 2026-12-26 |
+| Version | 1.11.0 |
+| Last Updated | 2026-12-27 |
 | Status | In Progress: CAP-03 to CAP-07 implemented and live |
 
 ---
@@ -79,7 +79,7 @@ CAP-01 and CAP-02 referred to.
 | CAP-04 | Enter a Raffle | Must Have | ✓ Implemented | CAP-03 | [spec](04-cap-enter-raffle.md) — amended by CAP-07 (2026-12-26); joining by typed code on the home page (CAP-04-UC-04) added 2026-12-24; amended by CAP-03 (2026-12-22): BR-11, BR-12 and AC-04-29 name the enlarged QR view's name list; join by QR/link with a name of 1–30 characters, unique in the session ignoring case; one entry per device, returned to on reconnect; disconnected entrants stay (default) or are removed after 2 minutes offline; no withdraw or rename |
 | CAP-05 | Draw Winners | Must Have | ✓ Implemented | CAP-03, CAP-04 | [spec](05-cap-draw-winners.md) — amended by CAP-07 (2026-12-26); amended by CAP-06 (2026-12-24): BR-11 and UC-03 cover a host removal; amended by CAP-03 (2026-12-22): Show Winner, the overlay and the pool-reset notice show only in the standard view (BR-05, BR-07, UC-01); one winner per draw, uniformly at random; previous winners skipped until everyone has won, then the pool resets with a notice first; 3-second suspense reveal, then trophy overlay; winners' phones keep "You are the winner!" |
 | CAP-06 | Manage Entrants | Could Have | ✓ Implemented | CAP-03, CAP-04, CAP-05 | [spec](06-cap-manage-entrants.md) — amended by CAP-07 (2026-12-26); implemented 2026-12-24: a **Manage people** panel where the host finds a person and removes them, with or without a block for the session, and can unblock. Locking entries, connection status and voiding a win are out (CAP-06-DEC-12) |
-| CAP-07 | Session Looks | Should Have | ✓ Implemented | CAP-03, CAP-04, CAP-05, CAP-06 | [spec](07-cap-session-looks.md) — the host picks how the session looks when starting it; ten year-round looks and three seasonal ones; phones follow; the home page shows the look in season, or Name stickers |
+| CAP-07 | Session Looks | Should Have | ✓ Implemented | CAP-03, CAP-04, CAP-05, CAP-06 | [spec](07-cap-session-looks.md) — the host picks how the session looks when starting it; ten year-round looks, one for each season and two for holidays; phones follow; the home page shows the holiday look in season, or the season's |
 
 New capabilities take the next unused number. A number is never reused, even when a capability is
 dropped.
@@ -165,7 +165,7 @@ Win belongs-to RaffleSession
 | Pool round | A numbered stretch of draws in which each entrant can win at most once; when every current entrant has won, the next draw starts a new round in which everyone is eligible again |
 | Pool-reset notice | The host-screen message "Everyone has won once. The next draw includes everyone again." shown before the draw that starts a new round (CAP-05-WARN-01) |
 | Reveal | The few seconds (default 3) after a draw in which names cycle in the starfield before the winner lands; Show Winner is disabled meanwhile |
-| Look | How a session looks: one of ten year-round looks, or the seasonal one in season. Picked when the session is created and fixed after that (CAP-07) |
+| Look | How a session looks: one of ten year-round looks, or a season's or holiday's look while it is in season. Picked when the session is created and fixed after that (CAP-07) |
 | Starfield | The names of the entrants on the standard view. They drift in a sky in Classic; the other looks each show them their own way (CAP-07) |
 | Winner overlay | In Classic; the other looks have their own version (CAP-07): "🏆 <name> 🏆" over the host screen, from the moment a reveal lands until the next draw starts |
 | Entry form | What a phone opening a join link or typing a join code sees before it has entered: the session name, a name field and Join Session |
@@ -194,6 +194,7 @@ None.
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.11.0 | 2026-12-27 | CAP-07: a look for every season. Spring, Fall and Winter join Summer, and a holiday look goes ahead of the season it falls in (CAP-07-BR-01, BR-14, AC-07-30, AC-07-31, DEC-20 to DEC-23) |
 | 1.10.1 | 2026-12-27 | CAP-07 marked Implemented: all thirteen looks are live |
 | 1.10.0 | 2026-12-26 | CAP-07: nine more looks, three of them seasonal and showing by themselves in season (CAP-07-BR-14, BR-15, CFG-02, AC-07-24 to AC-07-29, DEC-14 to DEC-19). CAP-07 marked Partial until they are built |
 | 1.9.2 | 2026-12-26 | CAP-07 Session Looks implemented and verified in production; CAP-03 to CAP-06 back to Implemented. While building: AC-07-12 reworded, BR-12 and CAP-07-DEC-13 (a full turn can take longer in a tab with **Manage people** open), AC-07-18 leaves out Classic's drifting names and winner |

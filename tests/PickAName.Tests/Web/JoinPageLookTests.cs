@@ -42,7 +42,10 @@ public class JoinPageLookTests
     [DataRow(SessionLook.Corkboard, "corkboard")]
     [DataRow(SessionLook.Halloween, "halloween")]
     [DataRow(SessionLook.WinterHolidays, "winter-holidays")]
+    [DataRow(SessionLook.Spring, "spring")]
     [DataRow(SessionLook.Summer, "summer")]
+    [DataRow(SessionLook.Fall, "fall")]
+    [DataRow(SessionLook.Winter, "winter")]
     [DataRow(SessionLook.Classic, "classic")]
     public async Task AC_07_05_PrerenderedJoinPageCarriesTheSessionsLook(SessionLook look, string expected)
     {
@@ -69,7 +72,7 @@ public class JoinPageLookTests
     [DataRow("/Error")]
     public async Task AC_07_06_AC_07_24_APageWithNoSessionIsInTheDefaultLook(string path)
     {
-        CollectionAssert.AreEqual(new[] { "name-stickers" }, LooksIn(await ReadAsync(_march15, path)));
+        CollectionAssert.AreEqual(new[] { "spring" }, LooksIn(await ReadAsync(_march15, path)));
         CollectionAssert.AreEqual(new[] { "winter-holidays" }, LooksIn(await ReadAsync(_december26, path)));
     }
 
@@ -80,11 +83,11 @@ public class JoinPageLookTests
         var march = OptionsIn(await ReadAsync(_march15, "/new"));
         var december = OptionsIn(await ReadAsync(_december26, "/new"));
 
-        CollectionAssert.AreEqual(new[] { "name-stickers", "game-show", "prize-balls" }, march.Looks.Take(3).ToArray());
+        CollectionAssert.AreEqual(new[] { "spring", "name-stickers", "game-show" }, march.Looks.Take(3).ToArray());
         Assert.AreEqual("classic", march.Looks[^1]);
         CollectionAssert.DoesNotContain(march.Looks, "winter-holidays");
-        Assert.AreEqual("name-stickers", march.Picked);
-        CollectionAssert.AreEqual(march.Looks.Prepend("winter-holidays").ToArray(), december.Looks);
+        Assert.AreEqual("spring", march.Picked);
+        CollectionAssert.AreEqual(march.Looks.Skip(1).Prepend("winter").Prepend("winter-holidays").ToArray(), december.Looks);
         Assert.AreEqual("winter-holidays", december.Picked);
     }
 

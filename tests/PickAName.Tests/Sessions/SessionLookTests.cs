@@ -11,9 +11,9 @@ public class SessionLookTests
 
     // AC-07-09, CAP-07-BR-01, CAP-07-UC-01 4.exc.1. 100 and -1 are outside the looks.
     [TestMethod]
-    [DataRow(100, "2026-03-15", SessionLook.NameStickers)]
-    [DataRow(-1, "2026-03-15", SessionLook.NameStickers)]
-    [DataRow(null, "2026-03-15", SessionLook.NameStickers)]
+    [DataRow(100, "2026-03-15", SessionLook.Spring)]
+    [DataRow(-1, "2026-03-15", SessionLook.Spring)]
+    [DataRow(null, "2026-03-15", SessionLook.Spring)]
     [DataRow(100, "2026-12-26", SessionLook.WinterHolidays)]
     [DataRow(-1, "2026-12-26", SessionLook.WinterHolidays)]
     [DataRow(null, "2026-12-26", SessionLook.WinterHolidays)]
@@ -42,7 +42,7 @@ public class SessionLookTests
         f.Looks.PinDay(new DateOnly(2027, 1, 7));
         var theDayAfter = f.Create(SessionFixture.BrowserB, look: SessionLook.WinterHolidays).SessionId;
 
-        Assert.AreEqual(SessionLook.NameStickers, f.Looks.DefaultLook());
+        Assert.AreEqual(SessionLook.Winter, f.Looks.DefaultLook());
         Assert.AreEqual(SessionLook.WinterHolidays, f.Service.LookOf(theDayAfter));
         Assert.AreEqual(SessionLook.WinterHolidays, f.Service.LookOf(onTheLastDay));
         Assert.AreEqual(SessionLook.WinterHolidays, f.Service.FindForHost(SessionFixture.BrowserA)!.Look);

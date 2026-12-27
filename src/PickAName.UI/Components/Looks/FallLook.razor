@@ -1,0 +1,41 @@
+@inherits LookParts
+@* Fall (CAP-07, seasonal): colored leaves in an apple orchard on a golden afternoon. The winner is on a wooden harvest sign. *@
+
+@code {
+    public override SessionLook Look => SessionLook.Fall;
+
+    public override string Label => "Fall";
+
+    public override string Fonts => "Asap:wdth,wght@75..100,400..800&family=Caprasimo";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words">@Apple <span>Pick of the crop!</span> @Apple</div>;
+
+    public override RenderFragment? Badge(bool hasWon) => hasWon ? Apple : null;
+
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
+        @foreach (var ((x, y, tilt, i), name) in Leaves.Zip(names))
+        {
+            <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
+                <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            </div>
+        }
+        <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words">@Apple <span>Pick of the crop!</span> @Apple</div><div class="winner-name">Your name</div></div></div></div>
+    </text>;
+
+    private static readonly RenderFragment Apple =
+        @<svg class="fall-apple" aria-hidden="true" viewBox="0 0 32 32"><path d="M16 10Q17 4 21 2" fill="none" stroke="#5a3212" stroke-width="2.6" stroke-linecap="round" /><path d="M18 7Q25 1 30 7Q24 12 18 7z" fill="#5f7a22" /><path d="M16 10C11 6 2 9 2 19C2 27 9 32 16 29C23 32 30 27 30 19C30 9 21 6 16 10z" fill="#c3d04a" stroke="#8a9626" stroke-width="1.5" /><ellipse cx="9" cy="16" rx="2.5" ry="4" fill="#eef3b4" /></svg>;
+
+    // Left %, top %, tilt in degrees, color.
+    private static readonly (int X, int Y, int Tilt, int Color)[] Leaves =
+    [
+        (15, 15, -6, 0),
+        (43, 12, 4, 3),
+        (72, 16, -4, 2),
+        (11, 45, 5, 1),
+        (90, 44, -5, 4),
+        (15, 78, -4, 4),
+        (39, 87, 5, 0),
+        (63, 85, -5, 3),
+        (87, 78, 4, 1),
+    ];
+}

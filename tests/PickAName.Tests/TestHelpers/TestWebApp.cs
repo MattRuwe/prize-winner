@@ -23,7 +23,7 @@ public static class TestWebApp
             builder.ConfigureTestServices(services => services.AddSingleton(provider =>
             {
                 var looks = ActivatorUtilities.CreateInstance<LookCalendar>(provider);
-                looks.PinDay(seasonDay ?? SessionFixture.OutOfSeason);
+                looks.PinDay(seasonDay ?? SessionFixture.SpringDay);
                 return looks;
             }));
         });

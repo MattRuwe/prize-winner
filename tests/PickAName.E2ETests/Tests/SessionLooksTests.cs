@@ -17,15 +17,15 @@ public class SessionLooksTests : SessionLooksTestBase
     [TestMethod]
     [DataRow(1280, 800)]
     [DataRow(375, 667)]
-    public async Task AC_07_01_PickerOffersTheYearRoundLooksWithNameStickersPicked(int width, int height)
+    public async Task AC_07_01_PickerOffersTheSeasonsLookPickedAndTheYearRoundOnes(int width, int height)
     {
         await Page.SetViewportSizeAsync(width, height);
         var form = new CreateSessionPage(Page);
         await form.OpenAsync();
 
         await ExpectOfferedAsync(form, Looks.Offered());
-        await Expect(form.Look(Looks.NameStickers)).ToBeCheckedAsync();
-        await Looks.ExpectAsync(Page, Looks.NameStickers);
+        await Expect(form.Look(Looks.Spring)).ToBeCheckedAsync();
+        await Looks.ExpectAsync(Page, Looks.Spring);
     }
 
     [TestMethod]
@@ -140,16 +140,16 @@ public class SessionLooksTests : SessionLooksTestBase
     [TestMethod]
     [DataRow(1280, 800)]
     [DataRow(375, 667)]
-    public async Task AC_07_06_HomeAndUnknownSessionAreNameStickers(int width, int height)
+    public async Task AC_07_06_HomeAndUnknownSessionAreInTheSeasonsLook(int width, int height)
     {
         await Page.SetViewportSizeAsync(width, height);
         await new HomePage(Page).OpenInteractiveAsync();
-        await Looks.ExpectAsync(Page, Looks.NameStickers);
+        await Looks.ExpectAsync(Page, Looks.Spring);
 
         var join = new JoinPage(Page);
         await join.OpenAsync("k7Qm2xVt9LpR");
         await Expect(join.SessionEnded).ToBeVisibleAsync();
-        await Looks.ExpectAsync(Page, Looks.NameStickers);
+        await Looks.ExpectAsync(Page, Looks.Spring);
     }
 
     [TestMethod]
@@ -166,7 +166,7 @@ public class SessionLooksTests : SessionLooksTestBase
 
         await phone.Page.ReloadAsync();
         await Expect(phone.SessionEnded).ToHaveTextAsync(SessionEnded);
-        await Looks.ExpectAsync(phone.Page, Looks.NameStickers);
+        await Looks.ExpectAsync(phone.Page, Looks.Spring);
     }
 
     // ---------------------------------------------------------------------------------------------

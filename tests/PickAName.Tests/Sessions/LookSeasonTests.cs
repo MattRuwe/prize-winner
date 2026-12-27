@@ -4,80 +4,70 @@ using PickAName.Core.Sessions;
 
 namespace PickAName.Tests.Sessions;
 
-/// <summary>CAP-07-BR-01, BR-14: which days a seasonal look is on offer, and whose calendar says so (more-looks plan B2).</summary>
+/// <summary>CAP-07-BR-01, BR-14: which days a seasonal look is on offer, and whose calendar says so (more-looks plan B2; four-seasons plan C1).</summary>
 [TestClass]
 public class LookSeasonTests
 {
-    // The seasons as CAP-07-BR-14 has them, whether or not their looks are built yet.
-    private static readonly Season Halloween = new(10, 1, 10, 31);
-    private static readonly Season WinterHolidays = new(12, 1, 1, 6);
-    private static readonly Season Summer = new(6, 1, 8, 31);
-
-    // AC-07-25: the day before, the first, the last and the day after, and for Winter holidays both sides of the new year.
-    [TestMethod]
-    [DataRow("Halloween", "2026-09-30", false)]
-    [DataRow("Halloween", "2026-10-01", true)]
-    [DataRow("Halloween", "2026-10-31", true)]
-    [DataRow("Halloween", "2026-11-01", false)]
-    [DataRow("Winter holidays", "2026-11-30", false)]
-    [DataRow("Winter holidays", "2026-12-01", true)]
-    [DataRow("Winter holidays", "2026-12-31", true)]
-    [DataRow("Winter holidays", "2027-01-01", true)]
-    [DataRow("Winter holidays", "2027-01-06", true)]
-    [DataRow("Winter holidays", "2027-01-07", false)]
-    [DataRow("Summer", "2026-05-31", false)]
-    [DataRow("Summer", "2026-06-01", true)]
-    [DataRow("Summer", "2026-08-31", true)]
-    [DataRow("Summer", "2026-09-01", false)]
-    // No season has February 29 or a clock-change day in it.
-    [DataRow("Halloween", "2028-02-29", false)]
-    [DataRow("Winter holidays", "2028-02-29", false)]
-    [DataRow("Summer", "2028-02-29", false)]
-    public void AC_07_25_ASeasonRunsFromItsFirstDayThroughItsLast(string season, string day, bool expected)
-    {
-        var rule = season switch { "Halloween" => Halloween, "Winter holidays" => WinterHolidays, _ => Summer };
-
-        Assert.AreEqual(expected, rule.Includes(DateOnly.ParseExact(day, "yyyy-MM-dd")));
-    }
-
-    // AC-07-25, AC-07-24: in season it is first, which is the default look; the year-round looks keep the UI table's order.
-    [TestMethod]
-    [DataRow("2026-11-30", false)]
-    [DataRow("2026-12-01", true)]
-    [DataRow("2027-01-06", true)]
-    [DataRow("2027-01-07", false)]
-    [DataRow("2028-02-29", false)]
-    [DataRow("2026-03-15", false)]
-    public void AC_07_25_WinterHolidaysIsOfferedFirstInItsSeasonAndNeverOutsideIt(string day, bool inSeason)
-    {
-        var offered = LookCalendar.OnOfferOn(DateOnly.ParseExact(day, "yyyy-MM-dd"));
-
-        Assert.AreEqual(inSeason, offered.Contains(SessionLook.WinterHolidays));
-        Assert.AreEqual(inSeason ? SessionLook.WinterHolidays : SessionLook.NameStickers, offered[0]);
-        var yearRound = offered.Skip(inSeason ? 1 : 0).ToArray();
-        Assert.AreEqual(SessionLook.NameStickers, yearRound[0]);
-        Assert.AreEqual(SessionLook.GameShow, yearRound[1]);
-        Assert.AreEqual(SessionLook.PrizeBalls, yearRound[2]);
-        Assert.AreEqual(SessionLook.Classic, yearRound[^1]);
-        Assert.HasCount(offered.Length, offered.Distinct().ToArray());
-    }
-
-    // AC-07-25, AC-07-24: the same for the other two seasons, by the days in CAP-07-BR-14.
+    // AC-07-25: the day before, the first, the last and the day after, and for the two winter ones both sides of the new year.
     [TestMethod]
     [DataRow(SessionLook.Halloween, "2026-09-30", false)]
     [DataRow(SessionLook.Halloween, "2026-10-01", true)]
     [DataRow(SessionLook.Halloween, "2026-10-31", true)]
     [DataRow(SessionLook.Halloween, "2026-11-01", false)]
+    [DataRow(SessionLook.WinterHolidays, "2026-11-30", false)]
+    [DataRow(SessionLook.WinterHolidays, "2026-12-01", true)]
+    [DataRow(SessionLook.WinterHolidays, "2026-12-31", true)]
+    [DataRow(SessionLook.WinterHolidays, "2027-01-01", true)]
+    [DataRow(SessionLook.WinterHolidays, "2027-01-06", true)]
+    [DataRow(SessionLook.WinterHolidays, "2027-01-07", false)]
+    [DataRow(SessionLook.Spring, "2027-02-28", false)]
+    [DataRow(SessionLook.Spring, "2028-02-29", false)]
+    [DataRow(SessionLook.Spring, "2027-03-01", true)]
+    [DataRow(SessionLook.Spring, "2027-05-31", true)]
+    [DataRow(SessionLook.Spring, "2027-06-01", false)]
     [DataRow(SessionLook.Summer, "2026-05-31", false)]
     [DataRow(SessionLook.Summer, "2026-06-01", true)]
     [DataRow(SessionLook.Summer, "2026-08-31", true)]
     [DataRow(SessionLook.Summer, "2026-09-01", false)]
-    public void AC_07_25_HalloweenAndSummerAreOfferedFirstInTheirSeasonsAndNeverOutsideThem(SessionLook look, string day, bool inSeason)
-    {
-        var offered = LookCalendar.OnOfferOn(DateOnly.ParseExact(day, "yyyy-MM-dd"));
+    [DataRow(SessionLook.Fall, "2026-08-31", false)]
+    [DataRow(SessionLook.Fall, "2026-09-01", true)]
+    [DataRow(SessionLook.Fall, "2026-10-15", true)]
+    [DataRow(SessionLook.Fall, "2026-11-30", true)]
+    [DataRow(SessionLook.Fall, "2026-12-01", false)]
+    [DataRow(SessionLook.Winter, "2026-11-30", false)]
+    [DataRow(SessionLook.Winter, "2026-12-01", true)]
+    [DataRow(SessionLook.Winter, "2026-12-31", true)]
+    [DataRow(SessionLook.Winter, "2027-01-01", true)]
+    [DataRow(SessionLook.Winter, "2027-02-28", true)]
+    [DataRow(SessionLook.Winter, "2028-02-29", true)]
+    [DataRow(SessionLook.Winter, "2027-03-01", false)]
+    [DataRow(SessionLook.Winter, "2028-03-01", false)]
+    public void AC_07_25_ALookIsOnOfferFromItsFirstDayThroughItsLast(SessionLook look, string day, bool inSeason) =>
+        Assert.AreEqual(inSeason, LookCalendar.OnOfferOn(Day(day)).Contains(look));
 
-        Assert.AreEqual(inSeason, offered.Contains(look));
-        Assert.AreEqual(inSeason ? look : SessionLook.NameStickers, offered[0]);
+    // AC-07-30, AC-07-31, CAP-07-BR-14: every day of a leap year and an ordinary one.
+    [TestMethod]
+    public void AC_07_30_EveryDayHasOneSeasonAndAHolidayGoesAheadOfIt()
+    {
+        SessionLook[] seasons = [SessionLook.Spring, SessionLook.Summer, SessionLook.Fall, SessionLook.Winter];
+        var yearRound = Enum.GetValues<SessionLook>()
+            .Except(seasons).Except([SessionLook.Halloween, SessionLook.WinterHolidays]).ToArray();
+
+        for (var day = new DateOnly(2027, 1, 1); day.Year < 2029; day = day.AddDays(1))
+        {
+            var season = day.Month switch
+            {
+                >= 3 and <= 5 => SessionLook.Spring,
+                >= 6 and <= 8 => SessionLook.Summer,
+                >= 9 and <= 11 => SessionLook.Fall,
+                _ => SessionLook.Winter,
+            };
+            SessionLook[] holiday = day.Month == 10 ? [SessionLook.Halloween]
+                : day.Month == 12 || (day.Month == 1 && day.Day <= 6) ? [SessionLook.WinterHolidays] : [];
+
+            CollectionAssert.AreEqual(holiday.Append(season).Concat(yearRound).ToArray(), LookCalendar.OnOfferOn(day), $"{day:yyyy-MM-dd}");
+            Assert.AreEqual(holiday.Append(season).First(), LookCalendar.DefaultOn(day), $"{day:yyyy-MM-dd}");
+        }
     }
 
     // AC-07-26 with the Central calendar day each instant is on: UTC-6 in winter, UTC-5 in summer, so the first two of
@@ -100,13 +90,13 @@ public class LookSeasonTests
     [TestMethod]
     public void AC_07_26_SeasonsStartAtMidnightCentral()
     {
-        Assert.AreEqual(SessionLook.NameStickers, Calendar("2026-12-01T05:59:00Z").DefaultLook());
+        Assert.AreEqual(SessionLook.Fall, Calendar("2026-12-01T05:59:00Z").DefaultLook());
         CollectionAssert.DoesNotContain(Calendar("2026-12-01T05:59:00Z").OnOffer(), SessionLook.WinterHolidays);
         Assert.AreEqual(SessionLook.WinterHolidays, Calendar("2026-12-01T06:00:00Z").DefaultLook());
         Assert.AreEqual(SessionLook.WinterHolidays, Calendar("2026-12-01T06:00:00Z").OnOffer()[0]);
 
-        Assert.IsFalse(Summer.Includes(Calendar("2026-06-01T04:59:00Z").Today));
-        Assert.IsTrue(Summer.Includes(Calendar("2026-06-01T05:00:00Z").Today));
+        CollectionAssert.DoesNotContain(Calendar("2026-06-01T04:59:00Z").OnOffer(), SessionLook.Summer);
+        Assert.AreEqual(SessionLook.Summer, Calendar("2026-06-01T05:00:00Z").DefaultLook());
     }
 
     // CAP-07-CFG-02: another deployment's calendar. 05:00 UTC is 6 in the morning in Paris.
@@ -122,12 +112,14 @@ public class LookSeasonTests
 
         calendar.PinDay(new DateOnly(2026, 3, 15));
         Assert.AreEqual(new DateOnly(2026, 3, 15), calendar.Today);
-        Assert.AreEqual(SessionLook.NameStickers, calendar.DefaultLook());
+        Assert.AreEqual(SessionLook.Spring, calendar.DefaultLook());
 
         calendar.PinDay(null);
         Assert.AreEqual(new DateOnly(2026, 12, 26), calendar.Today);
         Assert.AreEqual(SessionLook.WinterHolidays, calendar.DefaultLook());
     }
+
+    private static DateOnly Day(string day) => DateOnly.ParseExact(day, "yyyy-MM-dd");
 
     private static LookCalendar Calendar(string utc, string? zone = null) => new(
         new FakeTimeProvider(DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture)),

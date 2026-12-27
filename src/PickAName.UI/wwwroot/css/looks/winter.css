@@ -1,0 +1,350 @@
+/* The Winter look (CAP-07, CAP-07-DEC-23): snowballs in knit hats on a bright, snowy day, with a snowman. Nothing here is
+   from a holiday: winter-holidays.css is that look, and its class names start with winter-, so these start with
+   snowday-. What every look shares is css/looks.css, which loads first; a rule here carries [data-look] twice, as
+   specific as the shared ones, so it wins. How the files fit together: docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="winter"]) {
+    --pan-paper: #f1f8fe;
+    --pan-ink: #12304f;
+    --pan-ink-quiet: #44607b;
+    --pan-sky: #8fd2f8;
+    --pan-quiet: #12304f;
+    --pan-on-sky: #12304f;
+    --pan-win: #ffc93c;
+    --pan-on-win: #12304f;
+    --pan-solid: #12304f;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #8f1d5b;
+    --pan-box: #ffffff;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(18, 48, 79, 0.18);
+    --pan-scrim: rgba(18, 48, 79, 0.55);
+    --pan-edge: #1d63b8;
+    --pan-press: #7d3005;
+    --pan-press-main: #123f78;
+    --pan-display: "Titan One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+    --pan-body: Nunito, "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 400;
+    --pan-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 110Q190 10 430 90T820 80Q930 50 1000 90V300H0z'/%3E%3Cpath fill='%23dcedf9' d='M0 210Q260 110 560 190T1000 170V300H0z'/%3E%3Cpath fill='%23f4faff' d='M0 262Q300 180 620 246T1000 226V300H0z'/%3E%3C/svg%3E") 50% 100% / max(100%, 700px) 150px no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='150' viewBox='0 0 640 150'%3E%3Cpath fill='%23bcdcf3' d='M-3 90H0Q90 10 190 60T360 50T520 40T640 90H643V153H-3z'/%3E%3Cpath fill='%23e6f3fc' d='M88 40Q110 28 136 36Q120 50 110 46T88 40z'/%3E%3C/svg%3E") 30% calc(100% - 50px) / 640px 150px repeat-x,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' viewBox='0 0 200 80'%3E%3Cg fill='%23fff'%3E%3Cellipse cx='100' cy='56' rx='92' ry='20'/%3E%3Ccircle cx='70' cy='42' r='26'/%3E%3Ccircle cx='112' cy='34' r='32'/%3E%3Ccircle cx='148' cy='46' r='20'/%3E%3C/g%3E%3C/svg%3E") 108% 14% / 170px auto no-repeat,
+        linear-gradient(#6ec3f5, #d9f1fd 80%);
+    --pan-shade: rgba(18, 48, 79, 0.25);
+    --pan-button-radius: 999px;
+    --label-ink: #12304f;
+    --label-paper: #ffffff;
+    --label-weight: 700;
+    --label-1: #f47b2a;
+    --label-2: #1fa8c4;
+    --label-3: #8a6be0;
+    --label-4: #e8558f;
+    --newest-paper: #ffc93c;
+    --newest-ink: #12304f;
+    --confetti-0: #f47b2a;
+    --confetti-1: #ffc93c;
+    --confetti-2: #1d7fd0;
+    --confetti-3: #8a6be0;
+    --confetti-4: #e8558f;
+    --mud-default-borderradius: 16px;
+    --mud-palette-primary: #1d63b8;
+    --mud-palette-primary-rgb: 29, 99, 184;
+    --mud-palette-primary-text: #ffffff;
+    --mud-palette-primary-darken: #18539b;
+    --mud-palette-primary-lighten: #568aca;
+    --mud-palette-primary-hover: rgba(29, 99, 184, 0.12);
+    --mud-palette-secondary: #44607b;
+    --mud-palette-secondary-rgb: 68, 96, 123;
+    --mud-palette-secondary-text: #ffffff;
+    --mud-palette-secondary-darken: #395167;
+    --mud-palette-secondary-lighten: #73889c;
+    --mud-palette-secondary-hover: rgba(68, 96, 123, 0.12);
+    --mud-palette-warning: #b84a08;
+    --mud-palette-warning-rgb: 184, 74, 8;
+    --mud-palette-warning-text: #ffffff;
+    --mud-palette-warning-darken: #9b3e07;
+    --mud-palette-warning-lighten: #ca7746;
+    --mud-palette-warning-hover: rgba(184, 74, 8, 0.12);
+    --mud-palette-error: #b3261e;
+    --mud-palette-error-rgb: 179, 38, 30;
+    --mud-palette-error-text: #ffffff;
+    --mud-palette-error-darken: #962019;
+    --mud-palette-error-lighten: #c65c56;
+    --mud-palette-error-hover: rgba(179, 38, 30, 0.1);
+    --mud-palette-info: #1d63b8;
+    --mud-palette-info-rgb: 29, 99, 184;
+    --mud-palette-info-text: #ffffff;
+    --mud-palette-info-darken: #18539b;
+    --mud-palette-info-lighten: #568aca;
+    --mud-palette-info-hover: rgba(29, 99, 184, 0.12);
+    --mud-palette-text-primary: #12304f;
+    --mud-palette-text-primary-rgb: 18, 48, 79;
+    --mud-palette-text-secondary: #44607b;
+    --mud-palette-text-disabled: #768ba0;
+    --mud-palette-background: #f1f8fe;
+    --mud-palette-surface: #ffffff;
+    --mud-palette-appbar-text: #12304f;
+    --mud-palette-action-default: #12304f;
+    --mud-palette-action-default-hover: rgba(18, 48, 79, 0.08);
+    --mud-palette-action-disabled: #63788d;
+    --mud-palette-action-disabled-background: #d9e6f1;
+    --mud-palette-lines-inputs: #6b839b;
+    --mud-palette-lines-default: #c9dbea;
+    --mud-palette-divider: #c9dbea;
+    --mud-palette-overlay-dark: rgba(18, 48, 79, 0.55);
+}
+
+[data-look="winter"][data-look] .home-title.mud-typography { color: #a8430a; }
+
+/* From the top: a blue sky with a low sun and clouds, far hills, and the snow in front. */
+[data-look="winter"][data-look] .sky {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 110Q190 10 430 90T820 80Q930 50 1000 90V300H0z'/%3E%3Cpath fill='%23dcedf9' d='M0 210Q260 110 560 190T1000 170V300H0z'/%3E%3Cpath fill='%23f4faff' d='M0 262Q300 180 620 246T1000 226V300H0z'/%3E%3C/svg%3E") 50% 100% / 100% 48vh no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='150' viewBox='0 0 640 150'%3E%3Cpath fill='%23bcdcf3' d='M-3 90H0Q90 10 190 60T360 50T520 40T640 90H643V153H-3z'/%3E%3Cpath fill='%23e6f3fc' d='M88 40Q110 28 136 36Q120 50 110 46T88 40z'/%3E%3C/svg%3E") 50% 40vh / 90vh 21vh repeat-x,
+        linear-gradient(transparent 60vh, #bcdcf3 60vh),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Ccircle cx='120' cy='120' r='118' fill='%23fff6c9' opacity='.35'/%3E%3Ccircle cx='120' cy='120' r='86' fill='%23fff3b0' opacity='.6'/%3E%3Ccircle cx='120' cy='120' r='54' fill='%23ffd84d'/%3E%3C/svg%3E") calc(100% + 10px) -40px / 260px 260px no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' viewBox='0 0 200 80'%3E%3Cg fill='%23fff'%3E%3Cellipse cx='100' cy='56' rx='92' ry='20'/%3E%3Ccircle cx='70' cy='42' r='26'/%3E%3Ccircle cx='112' cy='34' r='32'/%3E%3Ccircle cx='148' cy='46' r='20'/%3E%3C/g%3E%3C/svg%3E") 40% 7vh / 200px auto no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' viewBox='0 0 200 80'%3E%3Cg fill='%23fff'%3E%3Cellipse cx='100' cy='56' rx='92' ry='20'/%3E%3Ccircle cx='70' cy='42' r='26'/%3E%3Ccircle cx='112' cy='34' r='32'/%3E%3Ccircle cx='148' cy='46' r='20'/%3E%3C/g%3E%3C/svg%3E") 74% 21vh / 130px auto no-repeat,
+        linear-gradient(#55b6f1, #d6f0fd 58vh);
+}
+
+/* ── The snowman, and light snow ───────────────────────────────────────────────────────────────── */
+/* He stands in the corner winter.js keeps free of names. --snowman is his width there. */
+[data-look="winter"][data-look] :is(.nb-decor-1, .snowday-snowman) {
+    width: var(--snowman, 0);
+    aspect-ratio: 200 / 280;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280' viewBox='0 0 200 280'%3E%3Cellipse cx='100' cy='268' rx='88' ry='12' fill='%23a9cdea'/%3E%3Cpath d='M52 138L14 108M26 118L10 122M24 116L22 98' stroke='%237a5230' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='100' cy='212' r='60' fill='%23fff' stroke='%239cc4e4' stroke-width='3'/%3E%3Cpath d='M147 178A58 58 0 0 1 84 268A74 74 0 0 0 147 178z' fill='%23d5e9f8'/%3E%3Ccircle cx='100' cy='142' r='45' fill='%23fff' stroke='%239cc4e4' stroke-width='3'/%3E%3Cpath d='M134 116A43 43 0 0 1 88 183A56 56 0 0 0 134 116z' fill='%23d5e9f8'/%3E%3Ccircle cx='100' cy='78' r='37' fill='%23fff' stroke='%239cc4e4' stroke-width='3'/%3E%3Cpath d='M128 57A35 35 0 0 1 90 111A46 46 0 0 0 128 57z' fill='%23d5e9f8'/%3E%3Cpath d='M62 104Q100 126 138 104L142 118Q100 142 58 118z' fill='%23f47b2a'/%3E%3Cpath d='M114 122L136 118L146 172L122 176z' fill='%23f47b2a'/%3E%3Cpath d='M118 140L139.500 136L141.500 146L120 150zM122 162L143.500 158L145 167L123.500 171z' fill='%23ffd23f'/%3E%3Cpath d='M80 113L78 127M100 117V132' stroke='%23ffd23f' stroke-width='7'/%3E%3Cpath d='M124 176l1 8M131 175l1 8M139 174l1 8' stroke='%23b84a08' stroke-width='3' stroke-linecap='round'/%3E%3Cg fill='%231d3350'%3E%3Ccircle cx='86' cy='72' r='4.500'/%3E%3Ccircle cx='113' cy='72' r='4.500'/%3E%3Ccircle cx='96' cy='156' r='4.500'/%3E%3Ccircle cx='96' cy='204' r='5'/%3E%3Ccircle cx='96' cy='226' r='5'/%3E%3C/g%3E%3Cpath d='M83 90Q99 105 116 90' fill='none' stroke='%231d3350' stroke-width='3.500' stroke-linecap='round'/%3E%3Cpath d='M98 77L68 87L99 87z' fill='%23ff8a1f' stroke='%23d2600a' stroke-width='1.500' stroke-linejoin='round'/%3E%3Ccircle cx='78' cy='86' r='0' /%3E%3Cg fill='%23ffb9c9'%3E%3Ccircle cx='76' cy='93' r='0'/%3E%3Ccircle cx='121' cy='84' r='5'/%3E%3C/g%3E%3Cpath d='M66 56Q66 18 100 18Q134 18 134 56z' fill='%238a6be0'/%3E%3Cpath d='M78 24Q72 38 74 52M100 18V52M122 24Q128 38 126 52' stroke='%236d4ecb' stroke-width='4' fill='none'/%3E%3Crect x='60' y='48' width='80' height='15' rx='7.500' fill='%235a3cb4'/%3E%3Ccircle cx='100' cy='14' r='12' fill='%23ffd23f' stroke='%23c98200' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+[data-look="winter"][data-look] .nb-decor-1 {
+    left: calc(var(--seen-x) + var(--seen-width) - var(--snowman, 0px) - 8px);
+    top: calc(var(--seen-y) + var(--seen-height) - var(--snowman, 0px) * 1.4 - 10px);
+}
+
+/* The arm he waves. */
+[data-look="winter"][data-look] :is(.nb-decor-1, .snowday-snowman)::after {
+    content: "";
+    position: absolute;
+    left: 71%;
+    top: 30%;
+    width: 30%;
+    aspect-ratio: 60 / 66;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='66' viewBox='0 0 60 66'%3E%3Cpath d='M6 62L48 22M34 35L36 14M38 31L56 34' stroke='%237a5230' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+    transform-origin: 10% 94%;
+    animation: snowday-wave 1.7s ease-in-out infinite alternate;
+}
+
+[data-look="winter"][data-look] .nb-revealing .nb-decor-1::after { animation-duration: 0.8s; }
+
+@keyframes snowday-wave {
+    from { rotate: -14deg; }
+    to { rotate: 20deg; }
+}
+
+/* One layer of flakes, moved by the height of its picture, so it starts over where it left off. */
+[data-look="winter"][data-look] .nb-decor-2 {
+    left: 0;
+    top: -320px;
+    width: 100%;
+    height: calc(100% + 320px);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='320' viewBox='0 0 360 320'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='30' cy='40' r='4'/%3E%3Ccircle cx='130' cy='20' r='3'/%3E%3Ccircle cx='230' cy='70' r='5'/%3E%3Ccircle cx='320' cy='30' r='3'/%3E%3Ccircle cx='80' cy='130' r='5'/%3E%3Ccircle cx='180' cy='160' r='3.500'/%3E%3Ccircle cx='290' cy='150' r='4'/%3E%3Ccircle cx='40' cy='230' r='3'/%3E%3Ccircle cx='140' cy='260' r='4.500'/%3E%3Ccircle cx='240' cy='230' r='3'/%3E%3Ccircle cx='335' cy='250' r='5'/%3E%3Ccircle cx='200' cy='300' r='3'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 360px 320px;
+    opacity: 0.9;
+    animation: snowday-snow 17s linear infinite;
+}
+
+@keyframes snowday-snow {
+    to { transform: translateY(320px); }
+}
+
+/* ── The snowballs ─────────────────────────────────────────────────────────────────────────────── */
+/* Pale tints, shaded blue on the low side, with a rim that shows on the snow and the sky. Lettering is at least 9:1. */
+[data-look="winter"][data-look] .nb-item {
+    border-radius: 50%;
+    background: radial-gradient(circle at 27% 42%, rgba(255, 255, 255, 0.95) 0 0.5em, transparent 0.6em), radial-gradient(circle at 36% 34%, #ffffff 8%, var(--snow) 66%);
+    color: #12304f;
+    box-shadow: inset -0.4em -0.6em 0 rgba(64, 126, 190, 0.24), inset 0 0 0 0.16em rgba(64, 126, 190, 0.5), 0 0.45em 0 rgba(18, 48, 79, 0.2);
+    animation: snowday-roll 3.6s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="winter"][data-look] .nb-v0 { --snow: #c9e8fc; --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='114' viewBox='0 0 100 114'%3E%3Cg transform='rotate(-22 50 64)'%3E%3Cpath fill='%23f47b2a' d='M22.6 23.4Q25.2 8.3 50 4Q74.8 8.3 77.4 23.4A49 49 0 0 0 22.6 23.4z'/%3E%3Cpath fill='none' stroke='%23b84a08' stroke-width='6.500' stroke-linecap='round' d='M22.5 24.7A48 48 0 0 1 77.5 24.7'/%3E%3Cpath stroke='%23f47b2a' stroke-width='1.500' stroke-linecap='round' d='M27.3 24.6L24.8 20.3M34.4 21.2L32.7 16.5M42.1 19.2L41.2 14.3M50 18.5L50 13.5M57.9 19.2L58.8 14.3M65.6 21.2L67.3 16.5M72.8 24.6L75.3 20.3'/%3E%3Ccircle cx='50' cy='3.500' r='5' fill='%23fff' stroke='%23b84a08' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E"); }
+
+[data-look="winter"][data-look] .nb-v1 { --snow: #dfd6fb; --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='114' viewBox='0 0 100 114'%3E%3Cg transform='rotate(20 50 64)'%3E%3Cpath fill='%238a6be0' d='M22.6 23.4Q25.2 8.3 50 4Q74.8 8.3 77.4 23.4A49 49 0 0 0 22.6 23.4z'/%3E%3Cpath fill='none' stroke='%235a3cb4' stroke-width='6.500' stroke-linecap='round' d='M22.5 24.7A48 48 0 0 1 77.5 24.7'/%3E%3Cpath stroke='%238a6be0' stroke-width='1.500' stroke-linecap='round' d='M27.3 24.6L24.8 20.3M34.4 21.2L32.7 16.5M42.1 19.2L41.2 14.3M50 18.5L50 13.5M57.9 19.2L58.8 14.3M65.6 21.2L67.3 16.5M72.8 24.6L75.3 20.3'/%3E%3Ccircle cx='50' cy='3.500' r='5' fill='%23ffd23f' stroke='%235a3cb4' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E"); }
+
+[data-look="winter"][data-look] .nb-v2 { --snow: #fdeab8; --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='114' viewBox='0 0 100 114'%3E%3Cg transform='rotate(-18 50 64)'%3E%3Cpath fill='%23ffc93c' d='M22.6 23.4Q25.2 8.3 50 4Q74.8 8.3 77.4 23.4A49 49 0 0 0 22.6 23.4z'/%3E%3Cpath fill='none' stroke='%23c98200' stroke-width='6.500' stroke-linecap='round' d='M22.5 24.7A48 48 0 0 1 77.5 24.7'/%3E%3Cpath stroke='%23ffc93c' stroke-width='1.500' stroke-linecap='round' d='M27.3 24.6L24.8 20.3M34.4 21.2L32.7 16.5M42.1 19.2L41.2 14.3M50 18.5L50 13.5M57.9 19.2L58.8 14.3M65.6 21.2L67.3 16.5M72.8 24.6L75.3 20.3'/%3E%3Ccircle cx='50' cy='3.500' r='5' fill='%23fff' stroke='%23c98200' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E"); }
+
+[data-look="winter"][data-look] .nb-v3 { --snow: #c4f0ef; --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='114' viewBox='0 0 100 114'%3E%3Cg transform='rotate(24 50 64)'%3E%3Cpath fill='%231fa8c4' d='M22.6 23.4Q25.2 8.3 50 4Q74.8 8.3 77.4 23.4A49 49 0 0 0 22.6 23.4z'/%3E%3Cpath fill='none' stroke='%230b6f87' stroke-width='6.500' stroke-linecap='round' d='M22.5 24.7A48 48 0 0 1 77.5 24.7'/%3E%3Cpath stroke='%231fa8c4' stroke-width='1.500' stroke-linecap='round' d='M27.3 24.6L24.8 20.3M34.4 21.2L32.7 16.5M42.1 19.2L41.2 14.3M50 18.5L50 13.5M57.9 19.2L58.8 14.3M65.6 21.2L67.3 16.5M72.8 24.6L75.3 20.3'/%3E%3Ccircle cx='50' cy='3.500' r='5' fill='%23ffe3a3' stroke='%230b6f87' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E"); }
+
+[data-look="winter"][data-look] .nb-v4 { --snow: #fbd3e3; --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='114' viewBox='0 0 100 114'%3E%3Cg transform='rotate(-26 50 64)'%3E%3Cpath fill='%23e8558f' d='M22.6 23.4Q25.2 8.3 50 4Q74.8 8.3 77.4 23.4A49 49 0 0 0 22.6 23.4z'/%3E%3Cpath fill='none' stroke='%23a82a60' stroke-width='6.500' stroke-linecap='round' d='M22.5 24.7A48 48 0 0 1 77.5 24.7'/%3E%3Cpath stroke='%23e8558f' stroke-width='1.500' stroke-linecap='round' d='M27.3 24.6L24.8 20.3M34.4 21.2L32.7 16.5M42.1 19.2L41.2 14.3M50 18.5L50 13.5M57.9 19.2L58.8 14.3M65.6 21.2L67.3 16.5M72.8 24.6L75.3 20.3'/%3E%3Ccircle cx='50' cy='3.500' r='5' fill='%23fff' stroke='%23a82a60' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* The knit hat. Its picture is as wide as the ball and starts above it, so the brim follows the ball's edge at any size. */
+[data-look="winter"][data-look] :is(.nb-item, .name-badge)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: -14%;
+    background: var(--hat) 0 0 / 100% 100%;
+    pointer-events: none;
+}
+
+[data-look="winter"][data-look] .nb-text {
+    position: relative;
+    font-family: Asap, var(--pan-body);
+    font-weight: 700;
+    font-stretch: 75%;
+}
+
+[data-look="winter"][data-look] .nb-in { animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+[data-look="winter"][data-look] .nb-out { animation: nb-out 0.26s ease-in forwards; }
+
+/* The lit snowball turns gold all over with an orange ring, so it shows on white and on blue, and hops once. */
+[data-look="winter"][data-look] .nb-lit {
+    scale: 1.1;
+    background: radial-gradient(circle at 40% 36%, #fff0a0 6%, #ffc72e 70%);
+    box-shadow: 0 0 0 0.35em #ffffff, 0 0 0 0.85em #d4540a, 0 0 3em 1.6em rgba(255, 186, 40, 0.95);
+}
+
+[data-look="winter"][data-look] .nb-revealing .nb-lit { animation: snowday-hop 0.38s ease-out; }
+
+@keyframes snowday-hop {
+    45% { translate: 0 -14px; }
+    80% { translate: 0 2px; }
+}
+
+@keyframes snowday-roll {
+    from { rotate: -4deg; }
+    to { rotate: 4deg; }
+}
+
+/* ── The winner: a big wooden sign with snow on top ────────────────────────────────────────────── */
+[data-look="winter"][data-look] .winner-card {
+    position: relative;
+    padding: 2.6em 1.2em 1.2em;
+    border-radius: 2em;
+    background: repeating-linear-gradient(90deg, #c98a4b 0 7em, #a2662b 7em 7.25em);
+    color: #12304f;
+    box-shadow: inset 0 0 0 0.25em rgba(94, 52, 14, 0.45), 0 1.2em 0 rgba(18, 48, 79, 0.28);
+}
+
+/* The snow along the top edge. The words start below it. */
+[data-look="winter"][data-look] .winner-card::before {
+    content: "";
+    position: absolute;
+    left: -0.9em;
+    right: -0.9em;
+    top: -1.2em;
+    height: 5.2em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 60' preserveAspectRatio='none'%3E%3Cpath fill='%23a9cdea' d='M6 30Q4 12 26 12Q60 -2 110 8Q170 -2 230 7Q300 -3 350 8Q400 0 420 12Q438 14 434 32Q432 50 416 48Q402 46 398 38Q386 36 380 46Q370 60 356 50Q348 40 330 38Q310 36 300 40H180Q168 40 162 50Q150 58 140 46Q134 38 116 38H80Q70 38 64 50Q50 62 38 48Q34 42 26 46Q8 48 6 30z'/%3E%3Cpath fill='%23fff' d='M6 26Q4 9 26 9Q60 -5 110 5Q170 -5 230 4Q300 -5 350 5Q400 -3 420 9Q438 11 434 28Q432 45 416 43Q402 41 398 33Q386 31 380 41Q370 55 356 45Q348 35 330 33Q310 31 300 35H180Q168 35 162 45Q150 53 140 41Q134 33 116 33H80Q70 33 64 45Q50 57 38 43Q34 37 26 41Q8 43 6 26z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+/* A drift along the bottom of the sign; the words end above it. */
+[data-look="winter"][data-look] .winner-body {
+    padding: 1.9em 1.2em 3.7em;
+    border-radius: 1.4em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath fill='%23b9dbf3' d='M0 14Q70 -6 160 12T320 12Q370 4 400 14V40H0z'/%3E%3Cpath fill='%23fff' d='M0 26Q90 6 200 22T400 20V40H0z'/%3E%3C/svg%3E") 50% 100% / 100% 3em no-repeat, #e3f3fe;
+}
+
+[data-look="winter"][data-look] .winner-words {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7em;
+    color: #a8430a;
+}
+
+[data-look="winter"][data-look] .winner-words span {
+    font-family: var(--pan-display);
+    font-size: 2.2em;
+    line-height: 1.1;
+}
+
+[data-look="winter"][data-look] .snowday-face {
+    flex: none;
+    width: 3.4em;
+    height: 3.4em;
+}
+
+[data-look="winter"][data-look] .winner-name { margin-top: 0.08em; }
+
+/* Every round piece of confetti is snow, with an edge that shows on the snow behind it. */
+[data-look="winter"][data-look] .confetti-round {
+    background: #ffffff;
+    box-shadow: 0 0 0 1px #8fc0e6;
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="winter"][data-look] .still-scene .nb-item {
+    width: 12.4em;
+    height: 12.4em;
+    rotate: var(--tilt, 0deg);
+    animation: none;
+}
+
+[data-look="winter"][data-look] .still-scene .nb-text { font-size: 2.6em; }
+
+[data-look="winter"][data-look] .still-star .winner-card { width: 44em; }
+
+[data-look="winter"][data-look] .snowday-snowman {
+    --snowman: 20em;
+    position: absolute;
+    right: 2%;
+    bottom: 2%;
+}
+
+[data-look="winter"][data-look] .snowday-snowman::after { animation: none; }
+
+/* His sled. */
+[data-look="winter"][data-look] .snowday-snowman::before {
+    content: "";
+    position: absolute;
+    right: 88%;
+    bottom: 2%;
+    width: 62%;
+    aspect-ratio: 150 / 70;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='70' viewBox='0 0 150 70'%3E%3Cpath d='M8 40Q-2 58 16 60H138Q146 60 146 52' fill='none' stroke='%235a3cb4' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M34 40V58M112 40V58' stroke='%235a3cb4' stroke-width='6'/%3E%3Crect x='14' y='28' width='122' height='12' rx='6' fill='%23f47b2a'/%3E%3Cpath d='M16 32Q2 24 4 8' fill='none' stroke='%237a5230' stroke-width='3'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+/* A striped scarf along the top. */
+[data-look="winter"][data-look] .phone-card {
+    padding-top: 2.4rem;
+    background: repeating-linear-gradient(90deg, #f47b2a 0 26px, #ffd23f 26px 36px) 0 0 / 100% 14px no-repeat, #ffffff;
+}
+
+/* The entrant's name on their own snowball. */
+[data-look="winter"][data-look] .name-badge {
+    --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='114' viewBox='0 0 100 114'%3E%3Cg transform='rotate(-22 50 64)'%3E%3Cpath fill='%23f47b2a' d='M22.6 23.4Q25.2 8.3 50 4Q74.8 8.3 77.4 23.4A49 49 0 0 0 22.6 23.4z'/%3E%3Cpath fill='none' stroke='%23b84a08' stroke-width='6.500' stroke-linecap='round' d='M22.5 24.7A48 48 0 0 1 77.5 24.7'/%3E%3Cpath stroke='%23f47b2a' stroke-width='1.500' stroke-linecap='round' d='M27.3 24.6L24.8 20.3M34.4 21.2L32.7 16.5M42.1 19.2L41.2 14.3M50 18.5L50 13.5M57.9 19.2L58.8 14.3M65.6 21.2L67.3 16.5M72.8 24.6L75.3 20.3'/%3E%3Ccircle cx='50' cy='3.500' r='5' fill='%23fff' stroke='%23b84a08' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E");
+    position: relative;
+    width: min(100%, 300px, 43svh);
+    aspect-ratio: 1;
+    margin-top: 40px;
+    padding: 0 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 34%, #ffffff 8%, #c9e8fc 66%);
+    color: #12304f;
+    box-shadow: inset -10px -14px 0 rgba(64, 126, 190, 0.24), inset 0 0 0 4px rgba(64, 126, 190, 0.5), 0 12px 0 rgba(18, 48, 79, 0.2);
+}
+
+[data-look="winter"][data-look] .phone-won .name-badge {
+    background: radial-gradient(circle at 40% 36%, #fff0a0 6%, #ffc72e 70%);
+    box-shadow: 0 0 0 6px #ffffff, 0 0 0 13px #d4540a, 0 0 26px 18px rgba(255, 186, 40, 0.75);
+}
+
+[data-look="winter"][data-look] .entered-name.mud-typography {
+    position: relative;
+    line-height: 1.04;
+}
+
+[data-look="winter"][data-look] .name-badge .snowday-face {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    margin-bottom: 4px;
+}
+
+[data-look="winter"][data-look] .name-long.mud-typography { font-size: min(1.75rem, 7vw); }

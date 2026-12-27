@@ -26,10 +26,10 @@ public sealed class LookCalendar(TimeProvider time, IOptions<RaffleSessionOption
         ? DateOnly.FromDayNumber(pinned)
         : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), _zone).DateTime);
 
-    /// <summary>The look in season, or Name stickers when none is.</summary>
+    /// <summary>The holiday look in season, or else the season's.</summary>
     public SessionLook DefaultLook() => DefaultOn(Today);
 
-    /// <summary>The create form's looks, the one in season first (CAP-07 UI table).</summary>
+    /// <summary>The create form's looks, the ones in season first (CAP-07 UI table).</summary>
     public SessionLook[] OnOffer() => OnOfferOn(Today);
 
     /// <summary>
