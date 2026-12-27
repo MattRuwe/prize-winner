@@ -1,8 +1,8 @@
 # Implementation Plan — A Look for Every Season (CAP-07)
 
-> **Status: In progress** (2026-12-27).
+> **Status: Done** (2026-12-27).
 >
-> - **Phase 1**: In progress
+> - **Phase 1**: Done, verified in production (2026-12-27)
 >
 > **History:** Plan written 2026-12-27. Review round 1, same day: no critical or major findings; five small
 > documentation fixes.
@@ -27,7 +27,7 @@ when no event is running.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Spring, Fall and Winter, and one season on every day (CAP-07-BR-01, BR-14) | Yes | Yes | In progress |
+| 1 | Spring, Fall and Winter, and one season on every day (CAP-07-BR-01, BR-14) | Yes | Yes | Done |
 
 ### Waiting on
 
