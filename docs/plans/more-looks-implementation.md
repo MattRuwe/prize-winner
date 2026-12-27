@@ -1,9 +1,9 @@
 # Implementation Plan — More Session Looks (CAP-07)
 
-> **Status: In progress** (2026-12-26).
+> **Status: Done** (2026-12-27). Both phases are live and verified in production.
 >
-> - **Phase 1**: In progress (2026-12-26)
-> - **Phase 2**: Not started
+> - **Phase 1**: Done, verified in production (2026-12-26)
+> - **Phase 2**: Done, verified in production (2026-12-27)
 
 ## The short version
 
@@ -21,8 +21,8 @@ phases ship when no event is running.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Each look in its own files, seasons, and Winter holidays (CAP-07-BR-14, BR-15) | Yes | Yes | In progress |
-| 2 | Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Halloween and Summer | Yes | Yes | Not started |
+| 1 | Each look in its own files, seasons, and Winter holidays (CAP-07-BR-14, BR-15) | Yes | Yes | Done |
+| 2 | Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Halloween and Summer | Yes | Yes | Done |
 
 After Phase 1 the picker offers the four looks live today and Winter holidays, as CAP-07-BR-01 allows
 until the rest are built.
