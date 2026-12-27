@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — implemented except CAP-07's amendment (the panel in each look) |
+| Status | ✓ Implemented — 2026-12-24; the looks (CAP-07) 2026-12-26 |
 | Last Updated | 2026-12-24 |
 | Implementation Plan | [manage-entrants-implementation.md](../plans/manage-entrants-implementation.md) |
 

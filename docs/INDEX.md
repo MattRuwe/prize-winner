@@ -11,8 +11,7 @@ whose dependencies are all implemented.
 
 | Priority | ID | Capability | Dependencies | Notes |
 |----------|----|-----------|--------------|-------|
-| 1 | CAP-07 | Session Looks | CAP-03 to CAP-06 (implemented) | Specified 2026-12-26; plan written and reviewed; phase 1 is next |
-| 2 | — | Check the app at a live event in 2027 | CAP-03 to CAP-06 (implemented) | The two open boxes of the cutover readiness checklist in [plans/enter-and-draw-implementation.md](plans/enter-and-draw-implementation.md): the full phone rehearsal, and a deploy during a live test session (never during the event itself) |
+| 1 | — | Check the app at a live event in 2027 | CAP-03 to CAP-07 (implemented) | The two open boxes of the cutover readiness checklist in [plans/enter-and-draw-implementation.md](plans/enter-and-draw-implementation.md): the full phone rehearsal, and a deploy during a live test session (never during the event itself) |
 
 ## Map
 

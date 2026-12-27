@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — implemented except CAP-07's amendment (phones in the session's look) |
+| Status | ✓ Implemented — 2026-12-22; joining by code (CAP-04-UC-04) 2026-12-24; the looks (CAP-07) 2026-12-26 |
 | Last Updated | 2026-12-24 (join by typed code added: CAP-04-UC-04; amended by CAP-06) |
 | Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md); join code: [join-code-implementation.md](../plans/join-code-implementation.md) |
 

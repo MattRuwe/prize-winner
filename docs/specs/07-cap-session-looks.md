@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Specified |
+| Status | ✓ Implemented — 2026-12-26 |
 | Last Updated | 2026-12-26 |
 | Implementation Plan | [session-looks-implementation.md](../plans/session-looks-implementation.md) |
 

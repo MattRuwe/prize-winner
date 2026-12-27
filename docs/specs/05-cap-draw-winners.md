@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — implemented except CAP-07's amendment (the draw in each look) |
+| Status | ✓ Implemented — 2026-12-22; CAP-06's amendment to BR-11 and UC-03 implemented 2026-12-24; the looks (CAP-07) 2026-12-26 |
 | Last Updated | 2026-12-24 (amended by CAP-06: BR-11, UC-02, UC-03); 2026-12-26 amended by CAP-07: BR-07 |
 | Implementation Plan | [enter-and-draw-implementation.md](../plans/enter-and-draw-implementation.md) |
 

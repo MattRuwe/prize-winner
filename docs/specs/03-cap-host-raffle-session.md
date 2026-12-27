@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — implemented except CAP-07's amendment (the look picker) |
+| Status | ✓ Implemented — 2026-12-22; the join code (CAP-03-BR-15 to BR-17) 2026-12-24; the looks (CAP-07) 2026-12-26 |
 | Last Updated | 2026-12-24 (join code added: CAP-03-BR-15 to BR-17; amended by CAP-06); 2026-12-26 amended by CAP-07: the look picker, IF-01, AE-01 |
 | Implementation Plan | [host-raffle-session-implementation.md](../plans/host-raffle-session-implementation.md); join code: [join-code-implementation.md](../plans/join-code-implementation.md) |
 

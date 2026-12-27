@@ -1,9 +1,9 @@
 # Implementation Plan — CAP-07 Session Looks
 
-> **Status: In progress** (2026-12-26).
+> **Status: Done** (2026-12-26).
 >
 > - **Phase 1**: Done 2026-12-26, verified in production (6d82d66)
-> - **Phase 2**: In progress (2026-12-26)
+> - **Phase 2**: Done 2026-12-26, verified in production (9b4377f)
 >
 > **History:** Plan written 2026-12-26.
 > Round 1 (2026-12-26, overview v1.9.1): 0 critical, 4 major, 1 stakeholder, 7 minor, 0 dropped. Settled what
@@ -42,7 +42,7 @@ Nothing is stored and there is nothing to set up. Shipping restarts the site and
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
 | 1 | The session's look, and every page able to follow it, with every session still Classic (CAP-07-BR-03, BR-04) | Yes | No | Done 2026-12-26, verified in production (6d82d66) |
-| 2 | The three fun looks, the picker, the draw in each look, confetti, and the new home page (CAP-07-UC-01) | Yes | Yes | In progress |
+| 2 | The three fun looks, the picker, the draw in each look, confetti, and the new home page (CAP-07-UC-01) | Yes | Yes | Done 2026-12-26, verified in production (9b4377f) |
 
 The picker must offer all four looks (CAP-07-BR-01), so the looks go out together.
 

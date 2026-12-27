@@ -123,6 +123,17 @@ A component that keeps browser state (the host screen's starfield, CAP-05 plan p
 - **CSS in `<HeadContent>`** loads after the first render and flickers. Load critical CSS in
   `App.razor`'s `<head>`.
 
+## Fitting and Checking Drawn Text
+
+- **`scrollWidth` doesn't see text that runs into padding.** Text wider than its line slides into the
+  right padding first, so an element with padding reports a fit while the words sit off center.
+  Measure the words' own box as well (`nameboard.js`, `placeWinner`).
+- **A tilted element's rectangle takes in its neighbors.** `getBoundingClientRect()` on rotated text is
+  the upright box around it. A check that reads pixels there must tell the text's own from the rest
+  (`LookChecks.MeasureText`).
+- **The page can show new markup before the JS call that goes with it.** Blazor renders the winner's
+  card, then calls `land()`. Code that measures the page on a timer sees the card in between.
+
 ## File Uploads
 
 ### Read the bytes the moment the file is picked
