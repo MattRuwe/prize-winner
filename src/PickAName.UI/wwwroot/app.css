@@ -10,6 +10,15 @@
     --pan-quiet: #aab4f0;     /* names in the sky (starfield.js) */
     --pan-on-sky: #ffffff;
     --pan-win: #ffc233;       /* drawing and winning (starfield.js) */
+    /* Each a plain color, never a var() of another: a look sets these on the body, and a color worked out
+       here on :root wouldn't follow (session-looks plan A2). */
+    --pan-solid: #1d2050;     /* solid buttons and notices */
+    --pan-on-solid: #ffffff;
+    --pan-focus: #ffc233;     /* the focus outline */
+    --pan-box: #ffffff;       /* boxes that open over the page */
+    --pan-field: #ffffff;     /* a text field on a solid notice */
+    --pan-row-line: rgba(29, 32, 80, 0.15);
+    --pan-scrim: rgba(29, 32, 80, 0.5); /* dims what is behind a box */
     --pan-rail: clamp(360px, 34vw, 560px);
     --pan-display: "Young Serif", Georgia, serif;
     --pan-body: "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
@@ -45,7 +54,7 @@ body.pan {
 a:focus-visible,
 button:focus-visible,
 .mud-button-root:focus-visible {
-    outline: 3px solid var(--pan-win);
+    outline: 3px solid var(--pan-focus);
     outline-offset: 3px;
 }
 
@@ -240,8 +249,8 @@ button:focus-visible,
     left: 0;
     z-index: 3;
     border-radius: 6px;
-    background: var(--pan-ink);
-    color: #fff;
+    background: var(--pan-solid);
+    color: var(--pan-on-solid);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
@@ -270,7 +279,7 @@ button:focus-visible,
     padding: 0.35rem 0.5rem;
     border: none;
     border-radius: 4px;
-    background: #fff;
+    background: var(--pan-field);
     color: var(--pan-ink);
     font: 1rem/1.3 var(--pan-body);
     word-break: break-all;
@@ -279,10 +288,10 @@ button:focus-visible,
 
 .copy-failed button {
     padding: 0.35rem 1rem;
-    border: 1px solid #fff;
+    border: 1px solid var(--pan-on-solid);
     border-radius: 4px;
     background: transparent;
-    color: #fff;
+    color: var(--pan-on-solid);
     font: 700 1rem var(--pan-body);
     cursor: pointer;
 }
@@ -626,7 +635,7 @@ body:has(.host-enlarged) .rail {
     align-items: center;
     gap: 0.75rem;
     padding: 0.4rem 0;
-    border-bottom: 1px solid rgba(29, 32, 80, 0.15);
+    border-bottom: 1px solid var(--pan-row-line);
 }
 
 /* A row a finger can hit (PR-UI-01). */
@@ -663,7 +672,7 @@ body:has(.host-enlarged) .rail {
     justify-content: center;
     padding: 1.5rem 1.25rem;
     overflow-y: auto;
-    background: rgba(29, 32, 80, 0.5);
+    background: var(--pan-scrim);
 }
 
 .manage-box {
@@ -672,7 +681,7 @@ body:has(.host-enlarged) .rail {
     max-width: 26rem;
     padding: 1.25rem;
     border-radius: 6px;
-    background: #fff;
+    background: var(--pan-box);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
@@ -921,15 +930,16 @@ body[data-connection="down"] :is([data-testid="join-button"], [data-testid="join
     border-radius: 6px;
     padding: 1.5rem;
     max-width: min(90vw, 420px);
-    background: #fff;
+    background: var(--pan-box);
     color: var(--pan-ink);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     text-align: center;
     font-family: var(--pan-body);
 }
 
+/* The fallback is for browsers whose ::backdrop doesn't inherit variables. */
 .reconnect-modal::backdrop {
-    background: rgba(29, 32, 80, 0.5);
+    background: var(--pan-scrim, rgba(29, 32, 80, 0.5));
 }
 
 .reconnect-message {
@@ -940,8 +950,8 @@ body[data-connection="down"] :is([data-testid="join-button"], [data-testid="join
     padding: 0.6rem 1.5rem;
     border: none;
     border-radius: 4px;
-    background: var(--pan-ink);
-    color: #fff;
+    background: var(--pan-solid);
+    color: var(--pan-on-solid);
     font: 700 1rem var(--pan-body);
     cursor: pointer;
 }

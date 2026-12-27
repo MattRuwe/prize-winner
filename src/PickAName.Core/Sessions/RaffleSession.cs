@@ -26,6 +26,9 @@ internal sealed class RaffleSession
     /// <summary>Fixed at creation: there is no setter (CAP-03-BR-02).</summary>
     public required bool KeepDisconnectedEntrants { get; init; }
 
+    /// <summary>Fixed at creation: there is no setter (CAP-07-BR-04).</summary>
+    public required SessionLook Look { get; init; }
+
     /// <summary>SHA-256 of the host browser's credential (CAP-03-BR-03, PR-SEC-10).</summary>
     public required string HostCredentialHash { get; init; }
 
@@ -172,7 +175,8 @@ internal sealed class RaffleSession
                 .Where(r => r.Cause == RemovalCause.Blocked)
                 .OrderByDescending(r => r.BlockSequence)
                 .Select(r => new BlockedPerson(r.BlockId!, r.Name))
-                .ToArray());
+                .ToArray(),
+            Look);
     }
 
     /// <summary>
@@ -294,7 +298,8 @@ public sealed record RaffleSessionSnapshot(
     int WinCount,
     DrawView Draw,
     bool QrEnlarged,
-    IReadOnlyList<BlockedPerson> Blocked)
+    IReadOnlyList<BlockedPerson> Blocked,
+    SessionLook Look)
 {
     public int EntrantCount => Entrants.Count;
 

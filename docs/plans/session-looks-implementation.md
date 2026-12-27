@@ -1,13 +1,16 @@
 # Implementation Plan — CAP-07 Session Looks
 
-> **Status: Specified, not started** (2026-12-26).
+> **Status: In progress** (2026-12-26).
 >
-> - **Phase 1**: Not started
+> - **Phase 1**: In progress (2026-12-26)
 > - **Phase 2**: Not started
 >
 > **History:** Plan written 2026-12-26.
 > Round 1 (2026-12-26, overview v1.9.1): 0 critical, 4 major, 1 stakeholder, 7 minor, 0 dropped. Settled what
 > names do during a reveal and around a winner, when confetti falls, and Classic's colors.
+>
+> Phase 1 pre-build review (2026-12-26): 0 critical, 0 major, 0 stakeholder, 6 minor, 0 dropped. Settled where
+> Classic's colors live and which ones move.
 >
 > **Verdict:** Recommended stopping after round 1: each finding has a fix inside one phase, and each phase
 > gets its own review before it is built.
@@ -34,7 +37,7 @@ Nothing is stored and there is nothing to set up. Shipping restarts the site and
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | The session's look, and every page able to follow it, with every session still Classic (CAP-07-BR-03, BR-04) | Yes | No | Not started |
+| 1 | The session's look, and every page able to follow it, with every session still Classic (CAP-07-BR-03, BR-04) | Yes | No | In progress |
 | 2 | The three fun looks, the picker, the draw in each look, confetti, and the new home page (CAP-07-UC-01) | Yes | Yes | Not started |
 
 The picker must offer all four looks (CAP-07-BR-01), so the looks go out together.
@@ -52,7 +55,7 @@ None.
 ## Architecture calls
 
 - **A1 The look is a field of the session, decided in Core** (PR-ARCH-01, PR-ARCH-02, PR-ARCH-04). A new enum `SessionLook { NameStickers, GameShow, PrizeBalls, Classic }` in `src/PickAName.Core/Sessions/SessionLook.cs`, with NameStickers first so the default value is the default look. `RaffleSession` gets `Look` with no setter, like `KeepDisconnectedEntrants` (`RaffleSession.cs`), which is what makes CAP-07-BR-04 hold. `Create` (`RaffleSessionService.cs:70`) takes the look, and a value outside the enum becomes NameStickers (CAP-07-UC-01 4.exc.1). `RaffleSessionSnapshot` (`RaffleSession.cs:286`) carries it.
-- **A2 Pages follow the look through one attribute and CSS variables** (PR-ARCH-07, PR-UI-02). A page puts `data-look="game-show"` on its root element, and `body:has([data-look=…])` sets the variables `app.css` already uses (`--pan-*`) and MudBlazor's `--mud-palette-*` on the body, so components, dialogs and the top bar follow with no second theme object. This is the same pattern as `body:has(.host-enlarged)` today. `starfield.js:44` reads its two colors from the root element, above the body, so that one line changes to read them from `document.body`; otherwise Classic would draw its names in another look's colors. No attribute means Name stickers from Phase 2 on (CAP-07-BR-03: the home page and unknown sessions). One helper, `LookNames`, maps the enum to the attribute, the label and the picture.
+- **A2 Pages follow the look through one attribute and CSS variables** (PR-ARCH-07, PR-UI-02). A page puts `data-look="game-show"` on its root element, and `body:has([data-look=…])` sets the variables `app.css` already uses (`--pan-*`) and MudBlazor's `--mud-palette-*` on the body, so components, dialogs and the top bar follow with no second theme object. This is the same pattern as `body:has(.host-enlarged)` today. `starfield.js:44` reads its two colors from the root element, above the body, so that one line changes to read them from `document.body`; otherwise Classic would draw its names in another look's colors. No attribute means Name stickers from Phase 2 on (CAP-07-BR-03: the home page and unknown sessions). Three limits keep looks from breaking each other: Classic's values stay on `:root` in Phase 1, so pages with no `data-look` (Error, Not found) don't change; no look sets `--pan-rail`, which `body:has(.host-enlarged)` owns; and a color worked out from another is written out in each look, because one derived on `:root` won't follow the body. One helper, `LookNames`, maps the enum to the attribute, the label and the picture.
 - **A3 The join page asks for the look before it asks who is looking** (PR-ARCH-04). `Join.razor` reads it with a new `RaffleSessionService.LookOf(sessionId)`, also while prerendering, so "Connecting…" is already in the right look. The look tells a visitor nothing private.
 - **A4 The fun looks share one browser module, and Classic keeps `starfield.js`, but for the line in A2** (PR-ARCH-07). `wwwroot/js/nameboard.js` offers the same calls as the starfield: init, updateNames, startReveal, land, stopReveal, clearWinner, destroy, and the read-only test hooks. `Join.razor` passes the look to `HostScreen.razor`, which needs it before its first snapshot. The host screen renders the canvas or the board, and one field holds the module's name for the calls at `HostScreen.razor:221`, `:344-353`, `:497` and `:560`; `StarfieldCalls` and the replay after a reconnect (`HostScreen.razor:290`) are reused unchanged. Names are page elements filled with `textContent` (PR-SEC-08), not canvas, so each look is CSS over the same markup.
 - **A5 Taking turns happens in the browser** (PR-OPS-12, CAP-07-BR-06, BR-07). The board has as many places as fit at the readable size, worked out from the part of it that can be seen: not behind the paper column on a narrow screen (`app.css:701`), nor behind the winner (CAP-07-BR-12). `init` is given CAP-07-CFG-01 from the server. When there are more names than places, a pure function `nextTurn(names, places, shownAt)` replaces the names shown longest ago, a few at a time, at a pace that brings everyone around within CAP-07-CFG-01. New names jump the queue. The function is separate from the drawing code so the pace can be tested alone. Nothing extra goes over the connection.
@@ -71,27 +74,31 @@ code as it stands then (Phase 7 reviewer prompt).
 
 Needs: nothing.
 
-- [ ] `SessionLook.cs`; `RaffleSession.Look`; `RaffleSessionSnapshot.Look` (`RaffleSession.cs:286`, `:159`); `Create` takes the look and falls back to NameStickers (`RaffleSessionService.cs:70`) — CAP-07-BR-01, BR-04
-- [ ] `RaffleSessionService.LookOf(sessionId)`, null for an unknown or ended session — CAP-07-BR-03
-- [ ] `_activity.Created` records the look — CAP-03-AE-01, CAP-07-DEC-09
-- [ ] `CreateSession.razor:114` passes Classic, so nothing visible changes in this phase
-- [ ] `LookNames` in the UI project; `data-look` on the root of `Join.razor`, `Home.razor` and `CreateSession.razor`, all Classic for now — A2, A3
-- [ ] `starfield.js:44` reads its colors from `document.body` — A2
-- [ ] `app.css`: hard-coded colors that a look changes move into variables, with today's values under Classic — A2
-- [ ] Test data reset: nothing new; the look goes with its session
+- [x] `SessionLook.cs`; `RaffleSession.Look`; `RaffleSessionSnapshot.Look` (`RaffleSession.cs:286`, `:159`); `Create` takes the look as its last, optional parameter and falls back to NameStickers (`RaffleSessionService.cs:70`) — CAP-07-BR-01, BR-04
+- [x] `RaffleSessionService.LookOf(sessionId)`, null for an unknown or ended session — CAP-07-BR-03
+- [x] `_activity.Created` records the look as text, as `endReason` is — CAP-03-AE-01, CAP-07-DEC-09
+- [x] `CreateSession.razor:114` passes Classic, so nothing visible changes in this phase
+- [x] `LookNames` in the UI project; `data-look` on the root of `Join.razor`, `Home.razor` and `CreateSession.razor`, all Classic for now, a null look included. `Join.razor` reads it before the prerender guard (`:50`), once per session id, and keeps it when the session ends — A2, A3, CAP-07-BR-13
+- [x] `starfield.js:44` reads its colors from `document.body` — A2
+- [x] `app.css`: hard-coded colors that a look changes move into variables on `:root`, with today's values: the whites at `:244`, `:273`, `:282`, `:285`, `:675`, `:924`, `:944` and the navy tints at `:629`, `:666`, `:932` (the backdrop keeps today's color as its `var()` fallback). Solid buttons and notices get their own variable apart from `--pan-ink`, and the focus outline its own apart from `--pan-win`. The QR code's white (`:193`) and the environment banner (`:60`) stay as they are — A2, CAP-07-BR-11
+- [x] Test data reset: nothing new; the look goes with its session
 
 **Unit tests** (expected values from the spec or hand arithmetic, never from running the code):
-- [ ] `SessionLookTests.AC_07_09_UnknownOrMissingLookBecomesNameStickers` — AC-07-09
-- [ ] `SessionLookTests.AC_07_03_SessionKeepsThePickedLook`, for each look — AC-07-03
-- [ ] `SessionLookTests.AC_07_10_LookChangesNoEligibilityOrRevealLength`, for each look — AC-07-10
-- [ ] `SessionLookTests.LookOf_UnknownOrEndedSession_IsNull` — AC-07-06
-- [ ] The existing test of CAP-03-AE-01 also checks the look — AC-03-24
+- [x] `SessionLookTests.AC_07_09_UnknownOrMissingLookBecomesNameStickers` — AC-07-09
+- [x] `SessionLookTests.AC_07_03_SessionKeepsThePickedLook`, for each look — AC-07-03
+- [x] `SessionLookTests.AC_07_10_LookChangesNoEligibilityOrRevealLength`, for each look — AC-07-10
+- [x] `SessionLookTests.LookOf_UnknownOrEndedSession_IsNull` — AC-07-06
+- [x] The existing test of CAP-03-AE-01 also checks the look — AC-03-24
+- [x] `JoinPageLookTests` (in-process web host): the prerendered join page carries the session's `data-look` — AC-07-05
+- [x] `LookNamesTests`: every look has its own attribute value and label
 
 **Integration tests:**
-- [ ] None: nothing is stored and nothing needs Docker (in-process web host tests run with the unit tests).
+- [x] None: nothing is stored and nothing needs Docker (in-process web host tests run with the unit tests).
 
 **End-to-end tests:**
-- [ ] None new: nothing a user can see changes. The existing suite runs in full, because `app.css` changes under every page.
+- [x] None new: nothing a user can see changes. The existing suite runs in full, because `app.css` changes under every page.
+
+**By eye:** before and after screenshots of every page and dialog match, Error and Not found included.
 
 **Users see:** nothing. **Verify in production:** the home page and a test session look as before, and the session-created event carries the look.
 
@@ -105,6 +112,7 @@ Needs: Phase 1.
 - [ ] `LookPicker.razor`: a labeled radio group of four, each with its name and picture, on the create form; the create page's `data-look` follows the pick, and the pick survives a refused create — CAP-07-UC-01, BR-01, BR-02
 - [ ] `CreateSession.razor` passes the picked look; no look attribute now means Name stickers; the home page and `StillSky.razor` become Name stickers, keeping "Your name" as the highlighted one (PR-UI-14) — CAP-07-BR-03
 - [ ] `wwwroot/css/looks.css`: the variables, lettering, shapes and backgrounds of the three fun looks, for the home and create pages, both host views, the **Manage people** panel, dialogs and the phone's form, entered, won and blocked screens — CAP-07-BR-03, BR-10
+- [ ] Each look also sets MudBlazor's `-rgb`, `-darken`, `-lighten` and `-hover` variables for the colors it changes; without them hovered buttons and info alerts stay navy
 - [ ] `App.razor:24`: the looks' fonts, each with a fallback
 - [ ] `wwwroot/js/nameboard.js` with the same calls and test hooks as the starfield; `HostScreen.razor` picks the module by look — A4, A6
 - [ ] The board and confetti hide in the enlarged QR view, as the canvas does (`app.css:399`) — CAP-03-BR-14, CAP-07-BR-09

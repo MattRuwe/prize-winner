@@ -13,7 +13,7 @@
    (UC-01 2.alt.1.4). *@
 @* data-interactive: "yes" once the circuit has rendered the form; typing before that is lost. *@
 <StillSky />
-<div data-testid="create-session" class="create-session rail" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
+<div data-testid="create-session" class="create-session rail" data-look="@LookNames.Attribute(SessionLook.Classic)" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
     <MudText Typo="Typo.h2" HtmlTag="h1" Class="page-title">Create a new session</MudText>
 
     <EditForm Model="_form" OnSubmit="CreateAsync">
@@ -111,7 +111,9 @@
                 await JS.InvokeVoidAsync("pickaname.hostedSession.clearIf", replace);
             }
 
-            var result = Sessions.Create(HostBrowser.Credential!, _form.Name, _form.KeepDisconnectedEntrants, replace);
+            // Every session is Classic until the look picker ships (session-looks plan, Phase 1).
+            var result = Sessions.Create(HostBrowser.Credential!, _form.Name, _form.KeepDisconnectedEntrants, replace,
+                SessionLook.Classic);
             switch (result.Outcome)
             {
                 case CreateOutcome.Created:

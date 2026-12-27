@@ -65,10 +65,11 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
 
     /// <summary>
     /// CAP-03-UC-01. <paramref name="replaceSessionId"/> is the session CAP-03-WARN-03 named when the
-    /// host chose End it and start a new one (plan A22).
+    /// host chose End it and start a new one (plan A22). A missing or unknown <paramref name="look"/>
+    /// becomes Name stickers (CAP-07-BR-01, CAP-07-UC-01 4.exc.1).
     /// </summary>
     public CreateSessionResult Create(string hostCredential, string? name, bool keepDisconnectedEntrants = true,
-        string? replaceSessionId = null)
+        string? replaceSessionId = null, SessionLook look = SessionLook.NameStickers)
     {
         var hostHash = HostCredential.Hash(hostCredential);
 
@@ -115,6 +116,8 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
                 Id = id,
                 Name = trimmed,
                 KeepDisconnectedEntrants = keepDisconnectedEntrants,
+                // CAP-07-BR-01, CAP-07-UC-01 4.exc.1.
+                Look = Enum.IsDefined(look) ? look : SessionLook.NameStickers,
                 HostCredentialHash = hostHash,
                 JoinLink = $"{_baseUrl}/join/{id}",
                 JoinCode = joinCode,
@@ -155,6 +158,23 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         lock (_store.Gate)
         {
             return _store.Find(sessionId!)?.ToSnapshot();
+        }
+    }
+
+    /// <summary>
+    /// A live session's look; null for an unknown, malformed or ended id (CAP-07-BR-03). It says nothing
+    /// private, so any visitor's page may ask before the server knows who is looking (session-looks plan A3).
+    /// </summary>
+    public SessionLook? LookOf(string? sessionId)
+    {
+        if (!SessionIds.IsWellFormed(sessionId))
+        {
+            return null;
+        }
+
+        lock (_store.Gate)
+        {
+            return _store.Find(sessionId!)?.Look;
         }
     }
 

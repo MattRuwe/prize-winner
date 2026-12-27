@@ -19,7 +19,7 @@ public class SessionActivityTests
         Assert.IsEmpty(f.Activity.Events);
 
         // Create (AE-01).
-        var hosted = f.Create(name: "Holiday Party 2026");
+        var hosted = f.Create(name: "Holiday Party 2026", look: SessionLook.GameShow);
         f.Enter(hosted.SessionId, "Ana Lopez");
         f.Enter(hosted.SessionId, "Ben Okafor");
         f.Service.End(hosted.SessionId, SessionFixture.BrowserB);
@@ -30,25 +30,26 @@ public class SessionActivityTests
         f.Service.End(hosted.SessionId, SessionFixture.BrowserA);
 
         // Replace (AE-02 Replaced, then AE-01 with replacedPreviousSession).
-        var toReplace = f.Create(name: null, keepDisconnectedEntrants: false);
+        var toReplace = f.Create(name: null, keepDisconnectedEntrants: false, look: SessionLook.PrizeBalls);
         f.Enter(toReplace.SessionId, "Cy Park");
-        var replacement = f.Create(name: "Second drawing", replaceSessionId: toReplace.SessionId);
+        var replacement = f.Create(name: "Second drawing", replaceSessionId: toReplace.SessionId, look: SessionLook.Classic);
 
         // Expiry (AE-03).
-        var abandoned = f.Create(SessionFixture.BrowserB, name: "Office raffle");
+        var abandoned = f.Create(SessionFixture.BrowserB, name: "Office raffle", look: SessionLook.NameStickers);
         f.Time.Advance(TimeSpan.FromMinutes(30));
         f.Service.ExpireAbsentSessions();
 
+        // CAP-07-DEC-09: each create carries its look, as text.
         // The entries record CAP-04-AE-01, checked in AC_04_30; here only the session's own events.
         var events = Lifecycle(f);
         var expected = new (string Action, string Category, Dictionary<string, object?> Properties)[]
         {
-            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = hosted.SessionId, ["hasName"] = true, ["keepDisconnectedEntrants"] = true, ["replacedPreviousSession"] = false }),
+            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = hosted.SessionId, ["hasName"] = true, ["keepDisconnectedEntrants"] = true, ["replacedPreviousSession"] = false, ["look"] = "GameShow" }),
             ("RaffleSessionEnded", "Delete", new() { ["sessionId"] = hosted.SessionId, ["entrantCount"] = 2, ["winCount"] = 0, ["endReason"] = "HostEnded" }),
-            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = toReplace.SessionId, ["hasName"] = false, ["keepDisconnectedEntrants"] = false, ["replacedPreviousSession"] = false }),
+            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = toReplace.SessionId, ["hasName"] = false, ["keepDisconnectedEntrants"] = false, ["replacedPreviousSession"] = false, ["look"] = "PrizeBalls" }),
             ("RaffleSessionEnded", "Delete", new() { ["sessionId"] = toReplace.SessionId, ["entrantCount"] = 1, ["winCount"] = 0, ["endReason"] = "Replaced" }),
-            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = replacement.SessionId, ["hasName"] = true, ["keepDisconnectedEntrants"] = true, ["replacedPreviousSession"] = true }),
-            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = abandoned.SessionId, ["hasName"] = true, ["keepDisconnectedEntrants"] = true, ["replacedPreviousSession"] = false }),
+            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = replacement.SessionId, ["hasName"] = true, ["keepDisconnectedEntrants"] = true, ["replacedPreviousSession"] = true, ["look"] = "Classic" }),
+            ("RaffleSessionCreated", "Create", new() { ["sessionId"] = abandoned.SessionId, ["hasName"] = true, ["keepDisconnectedEntrants"] = true, ["replacedPreviousSession"] = false, ["look"] = "NameStickers" }),
             // The replacement and the abandoned session were both created at the start and never
             // attached, so both expire at 30:00; the store's order isn't promised, so match by id.
         };

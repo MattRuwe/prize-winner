@@ -99,9 +99,9 @@ public sealed class SessionFixture
 
     /// <summary>Creates a session that must succeed and returns it.</summary>
     public RaffleSessionSnapshot Create(string credential = BrowserA, string? name = "Holiday Party 2026",
-        bool keepDisconnectedEntrants = true, string? replaceSessionId = null)
+        bool keepDisconnectedEntrants = true, string? replaceSessionId = null, SessionLook look = SessionLook.NameStickers)
     {
-        var result = Service.Create(credential, name, keepDisconnectedEntrants, replaceSessionId);
+        var result = Service.Create(credential, name, keepDisconnectedEntrants, replaceSessionId, look);
         Assert.AreEqual(CreateOutcome.Created, result.Outcome, "Fixture create failed: " + result.ErrorMessage);
         return result.Session!;
     }

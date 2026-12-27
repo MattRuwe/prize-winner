@@ -36,12 +36,13 @@ window.starfield = (function () {
     let revealTimers = [];
 
     // The starfield's colors come from app.css (--pan-quiet for names, --pan-win for the highlight), read
-    // once a second so they follow the stylesheet without a style read on every frame.
+    // once a second so they follow the stylesheet without a style read on every frame. Read from the body,
+    // where a look sets them (session-looks plan A2).
     let nameColor = '#b9c8ff';
     let winColor = '#ffc233';
     let colorsReadAt = -Infinity;
     function readColors() {
-        const style = getComputedStyle(document.documentElement);
+        const style = getComputedStyle(document.body);
         nameColor = style.getPropertyValue('--pan-quiet').trim() || nameColor;
         winColor = style.getPropertyValue('--pan-win').trim() || winColor;
         colorsReadAt = performance.now();

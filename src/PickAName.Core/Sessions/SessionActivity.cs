@@ -16,7 +16,7 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
     public const string WinnerDrawnAction = "WinnerDrawn";
     public const string EntrantRemovedByHostAction = "EntrantRemovedByHost";
 
-    /// <summary>CAP-03-AE-01 (Create).</summary>
+    /// <summary>CAP-03-AE-01 (Create). The look as text, so the logs show which ones get used (CAP-07-DEC-09).</summary>
     public void Created(RaffleSessionSnapshot session, bool replacedPreviousSession) =>
         recorder.Record(CreatedAction, "Create", ActivityOutcome.Success,
         [
@@ -24,6 +24,7 @@ internal sealed class SessionActivity(IActivityRecorder recorder)
             new("hasName", session.Name is not null),
             new("keepDisconnectedEntrants", session.KeepDisconnectedEntrants),
             new("replacedPreviousSession", replacedPreviousSession),
+            new("look", session.Look.ToString()),
         ]);
 
     /// <summary>CAP-03-AE-02 (Delete): ended by the host, or replaced.</summary>
