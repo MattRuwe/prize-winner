@@ -242,7 +242,8 @@ as a winner, it reads "Your name", never a real person's name.
 picks one culture over the others (stakeholder, 2026-12-22). "Your name" says what the site does
 without featuring anyone.
 
-**Applied here.** `Components/Layout/StillSky.razor` holds the list. The live host screen is
-unaffected: its names are always the people in the room.
+**Applied here.** `Components/Layout/StillSky.razor` holds the lists, one for each look (CAP-07). The
+live host screen is unaffected: its names are always the people in the room. Before anyone has
+entered, its stickers, tiles and balls are blank.
 
 **Discharges.** None.

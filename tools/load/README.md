@@ -1,12 +1,15 @@
 # Load test: a full session (CAP-04 plan A18)
 
 `PickAName.LoadTest` fills one session with N phones (500 by default, CAP-03-CFG-02) and times how
-long each entry takes to reach the host's starfield. It runs everything in one process on one
+long each entry takes to reach the names on the host's screen (the starfield in Classic, the name board
+in the other looks). It runs everything in one process on one
 machine, so every time it reports is on one clock:
 
-1. One Chromium browser holds the host: it opens `/new`, creates a session that keeps disconnected
-   entrants, and keeps the host screen open. The host page reports each name the first time it
-   appears in `starfield.currentNames()`, through an exposed function.
+1. One Chromium browser holds the host: it opens `/new`, picks the look (`--look`), creates a session
+   that keeps disconnected entrants, and keeps the host screen open. In every look but Classic it
+   shrinks the QR code first, so the name board is showing. The host page reports each name the first
+   time it appears in `currentNames()` of the look's own module (`starfield` in Classic, `nameboard` in
+   the others), through an exposed function.
 2. Phones are pages spread over a few more Chromium browsers (`--browsers`, 4 by default), each
    limited to a few renderer processes (`--renderers`). Every phone browser has one context for all
    its pages; after each page's circuit has started the tool clears that context's cookies, so the
@@ -22,7 +25,7 @@ phones before this machine runs short (`--min-free-mb`) and says how many it rea
 2,000 ms, no console errors, no phone disconnected, and, read by hand from the Azure portal for the
 run's window, the container's CPU under 80% and memory under 75% of 1 GiB. With `--draw`, also: the
 draw lands within 5,000 ms of the press (the 3-second reveal plus the 2 seconds CAP-05-BR-07 allows)
-and the starfield highlights the overlay's name among all N. The exit code is 0 only when this
+and the look's names highlight the winner shown, among all N. The exit code is 0 only when this
 machine's side passed.
 
 ## Running it
@@ -46,12 +49,13 @@ dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure addre
 | Option | Default | |
 |---|---|---|
 | `--phones <n>` | 500 | Phones to enter |
+| `--look <look>` | `classic` | The session's look: `classic`, `name-stickers`, `game-show` or `prize-balls` (CAP-07) |
 | `--min-free-mb <n>` | 2048 | Stop adding phones when this machine has less free memory (Linux and WSL; elsewhere it can't tell) |
 | `--browsers <n>` | 4 | Chromium browsers the phones are spread over |
 | `--renderers <n>` | 4 | Renderer processes per phone browser |
 | `--hold-seconds <n>` | 60 | Keep every page open this long after the entries, for the server's metrics |
 | `--headed` | off | Show the browser windows |
-| `--draw` | off | After the entries, press **Show Winner** and time the press to the overlay (CAP-05 plan Phase 4) |
+| `--draw` | off | After the entries, press **Show Winner** and time the press to the winner on the host's screen (CAP-05 plan Phase 4) |
 
 The last line gives the run's window in UTC for the portal.
 
@@ -61,6 +65,19 @@ Measured on the first run (2026-12-22, a 32-core Linux workstation, against a lo
 stack): 500 phones took about 6.5 GB of this machine's memory (about 13 MB a phone) and 27 seconds;
 entry to host was p50 221 ms, p95 360 ms, max 446 ms. So a machine with 16 GB of memory and 8 cores
 should reach 500. The plan's earlier estimate (about 32 GB) assumed a browser context per phone.
+
+Measured per look on 2026-12-26 (the same kind of run, a local Development stack, 500 phones, `--draw`).
+All 500 entries arrived in every run. "Draw" is the press to the winner, with a limit of 5,000 ms:
+
+| Look | Entry p50 | p95 | Max | Draw | Memory a phone |
+|---|---|---|---|---|---|
+| Classic, run 1 | 289 ms | 607 ms | 703 ms | 5,112 ms (over) | about 15 MB |
+| Classic, run 2 | 297 ms | 565 ms | 727 ms | 5,502 ms (over) | about 18 MB |
+| Classic, run 3 | 290 ms | 565 ms | 709 ms | 4,960 ms | about 15 MB |
+| Game show, run 1 | 924 ms | 1,659 ms | 2,000 ms | 3,886 ms | about 30 MB |
+| Game show, run 2 | 941 ms | 1,571 ms | 2,065 ms | 3,893 ms | about 28 MB |
+
+A phone in a look other than Classic takes about twice the memory, so allow about 15 GB for 500.
 
 The host must have a browser to itself: on an earlier run with the host and the phones in one
 browser, the host's starfield (500 names on every frame) and some phones shared a renderer process,

@@ -3,9 +3,10 @@ using MudBlazor;
 namespace PickAName.UI.Components.Layout;
 
 /// <summary>
-/// The site's one theme. Pages are split into a pale paper column, where everything is read and
-/// pressed, and an indigo sky, where the names drift and the winner lands (app.css). MudBlazor's
-/// components live on the paper, so the theme is light: indigo ink, with gold kept for drawing.
+/// The Classic look's theme, and the one theme object MudBlazor has. Pages are split into a pale paper
+/// column, where everything is read and pressed, and an indigo sky, where the names drift and the winner
+/// lands (app.css). MudBlazor's components live on the paper, so the theme is light: indigo ink, with gold
+/// kept for drawing. The other looks (CAP-07) set the same CSS variables over it in wwwroot/css/looks.css.
 /// </summary>
 public static class PickANameTheme
 {

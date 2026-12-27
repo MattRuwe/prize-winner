@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PickAName.Core.Sessions;
 
 /// <summary>
-/// CAP-03-CFG-01 to CFG-03, CAP-04-CFG-01 to CFG-04, and CAP-05-CFG-01 and CFG-02, from the <c>RaffleSessions</c> section. A value outside its range stops
+/// CAP-03-CFG-01 to CFG-03, CAP-04-CFG-01 to CFG-04, CAP-05-CFG-01 and CFG-02, and CAP-07-CFG-01, from the <c>RaffleSessions</c> section. A value outside its range stops
 /// startup (ValidateOnStart) instead of misbehaving (CAP-03 plan A15).
 /// </summary>
 public sealed class RaffleSessionOptions
@@ -51,4 +51,11 @@ public sealed class RaffleSessionOptions
     /// </summary>
     [Range(0, 10)]
     public int PostLandingLockoutSeconds { get; set; } = 2;
+
+    /// <summary>
+    /// CAP-07-CFG-01: in the looks where names take turns, the longest time for every name to come around
+    /// when they don't all fit (CAP-07-BR-06).
+    /// </summary>
+    [Range(20, 300)]
+    public int NamesFullTurnSeconds { get; set; } = 60;
 }

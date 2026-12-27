@@ -42,3 +42,5 @@ A new guard follows the same shape.
 - `SingleInstanceTests` fails when `infra/` lets the web app run more than one replica. Live
   sessions are in one process's memory, so a second replica would split them (CAP-03 plan A2).
 - `HtmlEscapingGuardTests` fails on raw markup rendering without an exemption.
+- `LookStylesGuardTests` fails when a `SessionLook` has no label, picture or styles, or its block in
+  `looks.css` leaves out a color that Classic sets (CAP-07-BR-01).

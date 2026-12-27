@@ -1,0 +1,28 @@
+@* The look picker on the create form (CAP-07-UC-01 steps 1 to 3, BR-01): four radio buttons, each a card with
+   the look's name and picture. Real radio inputs, so the arrow keys move between them (PR-UI-12). The
+   options carry data-look-option, never data-look, which belongs to the page's root alone (session-looks
+   plan A2). *@
+<fieldset class="look-picker" data-testid="look-picker">
+    <legend class="look-legend">Pick a look</legend>
+    <div class="look-options">
+        @foreach (var look in Looks)
+        {
+            <label @key="look" class="look-option" data-look-option="@LookNames.Attribute(look)">
+                <input type="radio" name="look" value="@LookNames.Attribute(look)" checked="@(look == Value)"
+                       @onchange="() => ValueChanged.InvokeAsync(look)" data-testid="@($"look-{LookNames.Attribute(look)}")" />
+                <img src="@Assets[LookNames.Picture(look)]" alt="" width="160" height="90" />
+                <span class="look-tick" aria-hidden="true">✓</span>
+                <span class="look-name">@LookNames.Label(look)</span>
+            </label>
+        }
+    </div>
+</fieldset>
+
+@code {
+    /// <summary>In the order the spec lists them, Name stickers first (CAP-07 UI table).</summary>
+    private static readonly SessionLook[] Looks = Enum.GetValues<SessionLook>();
+
+    [Parameter, EditorRequired] public SessionLook Value { get; set; }
+
+    [Parameter] public EventCallback<SessionLook> ValueChanged { get; set; }
+}

@@ -9,10 +9,10 @@ namespace PickAName.UI.Components.Sessions;
 public static class LookNames
 {
     /// <summary>
-    /// The page's <c>data-look</c> value. A page with no session's look to follow (null) is Classic until
-    /// the fun looks ship; Phase 2 makes it Name stickers (CAP-07-BR-03).
+    /// The page's <c>data-look</c> value. A page with no session's look to follow (null) is Name stickers
+    /// (CAP-07-BR-03).
     /// </summary>
-    public static string Attribute(SessionLook? look) => (look ?? SessionLook.Classic) switch
+    public static string Attribute(SessionLook? look) => (look ?? SessionLook.NameStickers) switch
     {
         SessionLook.NameStickers => "name-stickers",
         SessionLook.GameShow => "game-show",
@@ -30,4 +30,7 @@ public static class LookNames
         SessionLook.Classic => "Classic",
         _ => throw new ArgumentOutOfRangeException(nameof(look), look, "This look has no label."),
     };
+
+    /// <summary>The small picture of the look in the picker, under <c>wwwroot</c> (CAP-07-UC-01 step 1).</summary>
+    public static string Picture(SessionLook look) => $"looks/{Attribute(look)}.svg";
 }

@@ -95,14 +95,18 @@ public class QrViewTests : PlaywrightTestBase
         await ExpectListAsync(tabs, "Cy", "Ana");
     }
 
+    // Also in Game show, which has the widest lettering (session-looks plan Phase 2).
     [TestMethod]
-    [DataRow(1366, 768)]
-    [DataRow(1024, 768)]
-    [DataRow(375, 667)]
-    public async Task AC_03_30_EverythingFitsWithFiveHundredNames(int width, int height)
+    [DataRow(1366, 768, Looks.Classic)]
+    [DataRow(1024, 768, Looks.Classic)]
+    [DataRow(375, 667, Looks.Classic)]
+    [DataRow(1366, 768, Looks.GameShow)]
+    [DataRow(1024, 768, Looks.GameShow)]
+    [DataRow(375, 667, Looks.GameShow)]
+    public async Task AC_03_30_EverythingFitsWithFiveHundredNames(int width, int height, string look)
     {
         await Page.SetViewportSizeAsync(width, height);
-        var host = await CreateAsync(SixtyCharacters);
+        var host = await CreateAsync(SixtyCharacters, look: look);
         await TestApi.AddEntrantsAsync(host.SessionId, 500);
         await Expect(host.EntrantCount).ToHaveTextAsync("500");
         await host.ExpectEnlargedAsync();
@@ -143,12 +147,14 @@ public class QrViewTests : PlaywrightTestBase
     // CAP-03-BR-14: on the smallest screen, before anyone joins, the empty-state line still fits under the
     // controls in a view that can't scroll (manage-entrants plan A9).
     [TestMethod]
-    [DataRow(SixtyCharacters)]
-    [DataRow(null)]
-    public async Task AC_03_30_EverythingFitsOnAPhoneBeforeAnyoneJoins(string? name)
+    [DataRow(SixtyCharacters, Looks.Classic)]
+    [DataRow(null, Looks.Classic)]
+    [DataRow(SixtyCharacters, Looks.GameShow)]
+    [DataRow(null, Looks.GameShow)]
+    public async Task AC_03_30_EverythingFitsOnAPhoneBeforeAnyoneJoins(string? name, string look)
     {
         await Page.SetViewportSizeAsync(375, 667);
-        var host = await CreateAsync(name);
+        var host = await CreateAsync(name, look: look);
         await host.ExpectEnlargedAsync();
 
         await Expect(host.EmptyState).ToHaveTextAsync(NoOneYet);
@@ -269,11 +275,11 @@ public class QrViewTests : PlaywrightTestBase
 
     // ---------------------------------------------------------------------------------------------
 
-    private async Task<HostScreenPage> CreateAsync(string? name, bool keepDisconnectedEntrants = true)
+    private async Task<HostScreenPage> CreateAsync(string? name, bool keepDisconnectedEntrants = true, string look = Looks.Classic)
     {
         var form = new CreateSessionPage(Page);
         await form.OpenAsync();
-        return await form.CreateAsync(name, keepDisconnectedEntrants);
+        return await form.CreateAsync(name, keepDisconnectedEntrants, look);
     }
 
     /// <summary>Another host tab, as soon as it shows the host screen.</summary>

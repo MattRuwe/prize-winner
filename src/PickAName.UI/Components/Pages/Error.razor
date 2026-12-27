@@ -3,7 +3,9 @@
 
 <PageTitle>Error - Pick-a-Name</PageTitle>
 
-<MudPaper Class="pa-6 mt-6" Elevation="1">
+@* Name stickers, like every page with no session (CAP-07-BR-03). *@
+<div class="message-page" data-look="@LookNames.Attribute(null)">
+<MudPaper Class="pa-6 mt-6 message-card" Elevation="1">
     <MudText Typo="Typo.h4" Color="Color.Error" GutterBottom="true">Something went wrong</MudText>
     <MudText Typo="Typo.body1" Class="mb-4">An unexpected error stopped this request. Try again, or go back to the previous page.</MudText>
     @if (!string.IsNullOrEmpty(_referenceId))
@@ -13,6 +15,7 @@
     }
     <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4">Go home</MudButton>
 </MudPaper>
+</div>
 
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }

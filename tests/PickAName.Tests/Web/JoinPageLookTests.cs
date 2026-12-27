@@ -37,17 +37,20 @@ public class JoinPageLookTests
         StringAssert.Contains(html, "data-testid=\"connecting\"");
     }
 
-    // Phase 1 only: nothing a visitor sees changes yet, so a page with no session's look is Classic. AC-07-06
-    // makes these Name stickers in Phase 2, and this test changes with it.
+    // AC-07-06, CAP-07-BR-03: a page with no session of its own is Name stickers. The create page starts there too,
+    // since that look is picked when the form opens (BR-01). One data-look a page: two would mix their styles.
     [TestMethod]
     [DataRow("/")]
     [DataRow("/new")]
     [DataRow("/join/k7Qm2xVt9LpR")]
-    public async Task APageWithNoSessionIsClassicForNow(string path)
+    [DataRow("/not-found")]
+    [DataRow("/Error")]
+    public async Task AC_07_06_APageWithNoSessionIsNameStickers(string path)
     {
-        var html = await _app.CreateClient().GetStringAsync(path);
+        var response = await _app.CreateClient().GetAsync(path);
+        var html = await response.Content.ReadAsStringAsync();
 
-        CollectionAssert.AreEqual(new[] { "classic" }, LooksIn(html));
+        CollectionAssert.AreEqual(new[] { "name-stickers" }, LooksIn(html));
     }
 
     private static string[] LooksIn(string html) =>

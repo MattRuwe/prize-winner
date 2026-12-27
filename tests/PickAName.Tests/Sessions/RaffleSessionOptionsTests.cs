@@ -49,6 +49,11 @@ public class RaffleSessionOptionsTests
     [DataRow("PostLandingLockoutSeconds", 0, true)]
     [DataRow("PostLandingLockoutSeconds", 10, true)]
     [DataRow("PostLandingLockoutSeconds", 11, false)]
+    // CAP-07-CFG-01 [20, 300] seconds.
+    [DataRow("NamesFullTurnSeconds", 19, false)]
+    [DataRow("NamesFullTurnSeconds", 20, true)]
+    [DataRow("NamesFullTurnSeconds", 300, true)]
+    [DataRow("NamesFullTurnSeconds", 301, false)]
     public void RangesAreEnforcedAtStartup(string key, int value, bool valid)
     {
         using var provider = CoreServices.Build(new Dictionary<string, string?>
@@ -72,7 +77,8 @@ public class RaffleSessionOptionsTests
     }
 
     // CAP-03-CFG-01 to CFG-03 defaults: 30 minutes, 500 entrants, 60 characters; CAP-04-CFG-01 and
-    // CFG-02: 2 minutes, 30 characters; CFG-03 and CFG-04: 30 wrong codes, 1 minute; CAP-05-CFG-01 and CFG-02: 3 seconds, 2 seconds.
+    // CFG-02: 2 minutes, 30 characters; CFG-03 and CFG-04: 30 wrong codes, 1 minute; CAP-05-CFG-01 and CFG-02: 3 seconds, 2 seconds;
+    // CAP-07-CFG-01: 60 seconds.
     [TestMethod]
     public void DefaultsAreTheSpecsValues()
     {
@@ -89,9 +95,10 @@ public class RaffleSessionOptionsTests
         Assert.AreEqual(60, options.WrongCodeWindowSeconds);
         Assert.AreEqual(3, options.RevealDurationSeconds);
         Assert.AreEqual(2, options.PostLandingLockoutSeconds);
+        Assert.AreEqual(60, options.NamesFullTurnSeconds);
     }
 
-    // CAP-04-CFG-01 to CFG-04, CAP-05-CFG-01 and CFG-02: the deployed defaults in appsettings.json are the spec's.
+    // CAP-04-CFG-01 to CFG-04, CAP-05-CFG-01 and CFG-02, CAP-07-CFG-01: the deployed defaults in appsettings.json are the spec's.
     [TestMethod]
     public void TheAppSettingsCarryTheSpecsEntryDefaults()
     {
@@ -104,5 +111,6 @@ public class RaffleSessionOptionsTests
         Assert.AreEqual(60, section.GetProperty("WrongCodeWindowSeconds").GetInt32());
         Assert.AreEqual(3, section.GetProperty("RevealDurationSeconds").GetInt32());
         Assert.AreEqual(2, section.GetProperty("PostLandingLockoutSeconds").GetInt32());
+        Assert.AreEqual(60, section.GetProperty("NamesFullTurnSeconds").GetInt32());
     }
 }

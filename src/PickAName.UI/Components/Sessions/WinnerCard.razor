@@ -1,0 +1,26 @@
+@* The winner on the host screen in the Name stickers, Game show and Prize balls looks (CAP-07-BR-08; session-looks
+   plan A7): the look's words and the winner's name, inside HostScreen's live region. nameboard.js places the
+   card and sizes the name so all of it shows. Razor text, so a name is never markup (PR-SEC-08). *@
+<div class="winner-card" data-testid="winner-card">
+    <div class="winner-body">
+        @switch (Look)
+        {
+            case SessionLook.NameStickers:
+                <div class="winner-words"><b>Winner!</b> <span>my name is</span></div>
+                break;
+            case SessionLook.GameShow:
+                <div class="winner-words"><Trophy /> <span>We have a winner!</span> <Trophy /></div>
+                break;
+            case SessionLook.PrizeBalls:
+                <div class="winner-words"><Trophy /> <span>The winner is</span></div>
+                break;
+        }
+        <div class="winner-name" data-testid="winner-name"><span>@Name</span></div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SessionLook Look { get; set; }
+
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+}

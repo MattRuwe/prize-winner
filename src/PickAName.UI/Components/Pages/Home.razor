@@ -7,10 +7,10 @@
 
 <PageTitle>Pick-a-Name</PageTitle>
 
-@* The home page (CAP-03 UI table, Home row). It never shows the host screen (CAP-03-DEC-11, plan A21). *@
+@* The home page (CAP-03 UI table, Home row), in the Name stickers look (CAP-07-BR-03). It never shows the host screen (CAP-03-DEC-11, plan A21). *@
 @* data-interactive: "yes" once the circuit has rendered the page, so a test can wait for it. *@
-<div data-testid="home" class="home" data-look="@LookNames.Attribute(SessionLook.Classic)" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
-    <StillSky />
+<div data-testid="home" class="home" data-look="@LookNames.Attribute(null)" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
+    <StillSky Look="SessionLook.NameStickers" />
 
     <div class="rail">
     <MudText Typo="Typo.h1" HtmlTag="h1" Class="home-title">Pick-a-Name</MudText>

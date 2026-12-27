@@ -1,7 +1,8 @@
 /* Application styles. MudBlazor's theme (Components/Layout/PickANameTheme.cs) sets the colors and type
    of its components; this file lays out the pages. Every page but the entrant's phone is split in two:
    a paper column on the left (the "rail") for everything read or pressed, and an indigo sky on the right
-   where names drift and the winner lands. starfield.js reads its colors from the variables below. */
+   where names drift and the winner lands. starfield.js reads its colors from the variables below.
+   This is the Classic look (CAP-07). The other three are css/looks.css, over the same variables. */
 :root {
     --pan-paper: #f1f2fb;     /* the rail, and the page */
     --pan-ink: #1d2050;       /* text on paper */
@@ -10,6 +11,7 @@
     --pan-quiet: #aab4f0;     /* names in the sky (starfield.js) */
     --pan-on-sky: #ffffff;
     --pan-win: #ffc233;       /* drawing and winning (starfield.js) */
+    --pan-on-win: #1d2050;    /* text on it */
     /* Each a plain color, never a var() of another: a look sets these on the body, and a color worked out
        here on :root wouldn't follow (session-looks plan A2). */
     --pan-solid: #1d2050;     /* solid buttons and notices */
@@ -170,6 +172,90 @@ button:focus-visible,
     font-size: clamp(2.25rem, 3.4vw, 3rem);
     line-height: 1.1;
     margin-bottom: 1.5rem;
+}
+
+/* ── The look picker (CAP-07-UC-01, LookPicker.razor), in whichever look is picked ─────────────── */
+.look-picker {
+    min-width: 0;
+    margin: 1rem 0 0;
+    padding: 0;
+    border: none;
+}
+
+.look-legend {
+    margin-bottom: 0.6rem;
+    font-weight: 700;
+}
+
+.look-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.look-option {
+    position: relative;
+    display: block;
+    padding: 5px;
+    border: 3px solid var(--mud-palette-lines-inputs);
+    border-radius: 14px;
+    background: var(--pan-box);
+    color: var(--pan-ink);
+    cursor: pointer;
+}
+
+.look-option img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 7px;
+}
+
+.look-name {
+    display: block;
+    padding: 0.35rem 0.25rem 0.2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+/* The radio button itself covers the card and shows as the mark in its corner. */
+.look-option input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.look-option:has(:checked) {
+    border-color: var(--mud-palette-primary);
+    box-shadow: 0 0 0 2px var(--mud-palette-primary);
+}
+
+.look-tick {
+    display: none;
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+    font: 700 18px/28px var(--pan-body);
+    text-align: center;
+}
+
+.look-option:has(:checked) .look-tick {
+    display: block;
+}
+
+.look-option:has(:focus-visible) {
+    outline: 3px solid var(--pan-focus);
+    outline-offset: 4px;
 }
 
 /* ── Host screen ───────────────────────────────────────────────────────────────────────────────── */
@@ -656,6 +742,7 @@ body:has(.host-enlarged) .rail {
     padding: 0.1rem 0.6rem;
     border-radius: 1rem;
     background: var(--pan-win);
+    color: var(--pan-on-win);
     font-size: 0.9rem;
     font-weight: 700;
 }
@@ -879,7 +966,7 @@ body:has(.phone-sky) .top-bar.mud-appbar {
 
 /* CAP-05-BR-09: "You are the winner!" The whole phone turns gold. */
 .phone-won {
-    color: var(--pan-ink);
+    color: var(--pan-on-win);
 }
 
 .phone-won::before {
@@ -889,7 +976,7 @@ body:has(.phone-sky) .top-bar.mud-appbar {
 body:has(.phone-won) .top-bar.mud-appbar,
 .phone-won .entrant-session-name.mud-typography,
 .phone-won .entered-label.mud-typography {
-    color: var(--pan-ink);
+    color: var(--pan-on-win);
 }
 
 .winner-message.mud-typography {
@@ -954,6 +1041,14 @@ body[data-connection="down"] :is([data-testid="join-button"], [data-testid="join
     color: var(--pan-on-solid);
     font: 700 1rem var(--pan-body);
     cursor: pointer;
+}
+
+/* MudBlazor colors any button in this dialog like page text, and lightens it on hover: on the solid button the word
+   would vanish. */
+#components-reconnect-modal .reconnect-reload,
+#components-reconnect-modal .reconnect-reload:hover {
+    background-color: var(--pan-solid);
+    color: var(--pan-on-solid);
 }
 
 .reconnect-modal:not([data-failed="true"]) .reconnect-reload {

@@ -17,10 +17,10 @@
     @switch (_view)
     {
         case JoinView.Host:
-            <HostScreen @key="SessionId" SessionId="@SessionId" />
+            <HostScreen @key="SessionId" SessionId="@SessionId" Look="_look ?? SessionLook.NameStickers" />
             break;
         case JoinView.Entrant:
-            <EntrantView @key="SessionId" SessionId="@SessionId" />
+            <EntrantView @key="SessionId" SessionId="@SessionId" Look="_look ?? SessionLook.NameStickers" />
             break;
         case JoinView.Ended:
             <div class="join-message"><SessionEndedNotice /></div>

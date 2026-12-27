@@ -27,6 +27,13 @@ public static class TestApi
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, $"Seeding {count} entrants into {sessionId} failed.");
     }
 
+    /// <summary>Seeds these entrants, each from its own browser credential, Connected (CAP-04 plan A17).</summary>
+    public static async Task AddNamesAsync(string sessionId, IEnumerable<string> names)
+    {
+        var response = await Http.PostAsJsonAsync(Url($"/sessions/{sessionId}/entrants"), new { names });
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, $"Seeding names into {sessionId} failed.");
+    }
+
     /// <summary>
     /// A live session's entrants in join order, with their connected flags, or null when the session
     /// isn't live (CAP-04 plan A17; Phase 2 pre-build review M2). What no screen shows.

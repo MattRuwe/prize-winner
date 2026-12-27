@@ -4,12 +4,15 @@
 @inject CircuitIdentity Circuit
 @inject EntrantPresence Presence
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ILogger<EntrantView> Logger
 
 @* The entrant's phone at the join link (CAP-04-UC-01, UC-02; the UI table's Entry form and Entered view
    rows): the entry form, the entered view, CAP-06-WARN-03 for a blocked device, or CAP-03-WARN-04. Rendered by Join.razor for every browser
    but the session's host, and only once interactive; it reads nothing until its first interactive
    render, so it shows "Connecting…" until the session engine has answered (plan Phase 2). The engine
-   decides everything; EntrantViewState maps its answers to what shows where (PR-ARCH-02, PR-UI-03). *@
+   decides everything; EntrantViewState maps its answers to what shows where (PR-ARCH-02, PR-UI-03). It shows
+   in the session's look (CAP-07-BR-03): Join.razor's data-look and looks.css do that. *@
 <div class="entrant-view" data-testid="entrant-view">
     @switch (_state.Screen)
     {
@@ -20,7 +23,7 @@
 
         case EntrantScreen.Blocked:
             @* CAP-06-BR-07: CAP-06-WARN-03 and no entry form, until the host unblocks the device or the session ends. *@
-            <div data-testid="blocked-view">
+            <div class="phone-card" data-testid="blocked-view">
                 @if (_state.SessionName is not null)
                 {
                     <MudText Typo="Typo.h3" HtmlTag="h1" Class="entrant-session-name form-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
@@ -32,7 +35,7 @@
         case EntrantScreen.Form:
             @* data-offline-inline: with the connection down, ReconnectModal.razor.js leaves its dialog closed
                and CAP-04-WARN-06 shows beside the button instead (plan A16, CAP-04-UC-01 4.exc.6). *@
-            <div class="entry-form" data-testid="entry-form" data-offline-inline="true">
+            <div class="entry-form phone-card" data-testid="entry-form" data-offline-inline="true">
                 @if (_state.SessionName is not null)
                 {
                     <MudText Typo="Typo.h3" HtmlTag="h1" Class="entrant-session-name form-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
@@ -80,14 +83,31 @@
             @* The whole phone becomes a piece of the host screen's sky with the entrant's name on it; it turns
                gold when they win. *@
             <div class="@(_state.HasWon ? "entered-view phone-sky phone-won" : "entered-view phone-sky")" data-testid="entered-view">
+                @if (_state.HasWon && Look != SessionLook.Classic)
+                {
+                    @* CAP-07-BR-09: empty until confetti.js fills it, behind everything on the page. *@
+                    <div id="@ConfettiId" class="confetti-layer" aria-hidden="true" data-testid="confetti"></div>
+                }
                 @if (_state.SessionName is not null)
                 {
                     <MudText Typo="Typo.body1" HtmlTag="h1" Class="entrant-session-name" data-testid="session-name">Session: @_state.SessionName</MudText>
                 }
                 <div class="entered-main">
                     <MudText Typo="Typo.body1" Class="entered-label">You've been entered with the name:</MudText>
-                    @* CAP-04-BR-12: Razor text, never markup. *@
-                    <MudText Typo="Typo.h2" HtmlTag="h2" Class="entered-name" data-testid="entered-name">@_state.EntrantName</MudText>
+                    <div class="name-badge">
+                        @switch (Look)
+                        {
+                            case SessionLook.NameStickers:
+                                @* The sticker's printed words, decoration beside the label above. *@
+                                <div class="badge-band" aria-hidden="true"><b>@(_state.HasWon ? "Winner!" : "Hello")</b> <span>my name is</span></div>
+                                break;
+                            case SessionLook.GameShow or SessionLook.PrizeBalls when _state.HasWon:
+                                <Trophy />
+                                break;
+                        }
+                        @* CAP-04-BR-12: Razor text, never markup. *@
+                        <MudText Typo="Typo.h2" HtmlTag="h2" Class="@($"entered-name {NameLength}")" data-testid="entered-name">@_state.EntrantName</MudText>
+                    </div>
                     @if (_state.HasWon)
                     {
                         @* CAP-05-BR-09, UC-02 step 2: under the name once the reveal has landed, for the rest of the
@@ -106,13 +126,19 @@
 </div>
 
 @code {
+    private const string ConfettiId = "phoneConfetti";
+
     [Parameter, EditorRequired] public string SessionId { get; set; } = "";
+
+    /// <summary>The session's look (CAP-07-BR-03).</summary>
+    [Parameter, EditorRequired] public SessionLook Look { get; set; }
 
     private readonly SnapshotSequencer _sequencer = new();
     private EntrantViewState _state = EntrantViewState.Connecting;
     private string? _name;
     private string? _circuitId;
     private string? _entrantId;
+    private string? _confettiAskedFor;
     private IDisposable? _entrySubscription;
     private IDisposable? _endedSubscription;
     private IDisposable? _blockWatch;
@@ -125,6 +151,8 @@
         {
             return;
         }
+
+        Circuit.ConnectionUp += OnConnectionUp;
 
         // CAP-03 pre-build review Phase 3, M1: never call the engine with an empty credential.
         if (!HostBrowser.HasCredential)
@@ -139,6 +167,48 @@
             Open(_circuitId);
         }
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => AskForConfettiAsync();
+
+    /// <summary>
+    /// CAP-07-BR-09, session-looks plan A8: confetti the first time this phone shows this entry's win. The browser
+    /// keeps the mark (confetti.js), so asking again is harmless: a refresh, another tab or a reconnect asks too.
+    /// </summary>
+    private async Task AskForConfettiAsync()
+    {
+        if (_disposed || Look == SessionLook.Classic || _state is not { Screen: EntrantScreen.Entered, HasWon: true }
+            || _entrantId is not { } entrantId || _confettiAskedFor == entrantId)
+        {
+            return;
+        }
+
+        _confettiAskedFor = entrantId;
+        try
+        {
+            await JS.InvokeVoidAsync("confetti.fallOnce", ConfettiId, $"{SessionId}:{entrantId}");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
+        {
+            // The connection is down or the page is going; the reconnect asks again.
+            Logger.LogDebug(ex, "Confetti not asked for");
+        }
+    }
+
+    // A call made while the connection was down is lost (AC-07-23).
+    private void OnConnectionUp() =>
+        _ = InvokeAsync(() =>
+        {
+            _confettiAskedFor = null;
+            return AskForConfettiAsync();
+        });
+
+    /// <summary>How long the name is, so the look's lettering fits its sticker, tile or ball on a phone (looks.css).</summary>
+    private string NameLength => new System.Globalization.StringInfo(_state.EntrantName ?? "").LengthInTextElements switch
+    {
+        <= 8 => "name-short",
+        <= 16 => "name-medium",
+        _ => "name-long",
+    };
 
     /// <summary>What the join link shows this device now (CAP-04-UC-01 steps 1-2 and its alternatives).</summary>
     private void Open(string circuitId)
@@ -323,6 +393,7 @@
     public void Dispose()
     {
         _disposed = true;
+        Circuit.ConnectionUp -= OnConnectionUp;
 
         // Plan A5: this tab no longer keeps the entrant connected.
         if (_entrantId is not null && _circuitId is not null)

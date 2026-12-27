@@ -2,8 +2,8 @@
 
 > **Status: In progress** (2026-12-26).
 >
-> - **Phase 1**: In progress (2026-12-26)
-> - **Phase 2**: Not started
+> - **Phase 1**: Done 2026-12-26, verified in production (6d82d66)
+> - **Phase 2**: In progress (2026-12-26)
 >
 > **History:** Plan written 2026-12-26.
 > Round 1 (2026-12-26, overview v1.9.1): 0 critical, 4 major, 1 stakeholder, 7 minor, 0 dropped. Settled what
@@ -11,6 +11,10 @@
 >
 > Phase 1 pre-build review (2026-12-26): 0 critical, 0 major, 0 stakeholder, 6 minor, 0 dropped. Settled where
 > Classic's colors live and which ones move.
+>
+> Phase 2 pre-build review (2026-12-26): 0 critical, 3 major, 1 stakeholder, 9 minor, 0 dropped. Settled the
+> board's geometry, confetti after a dropped connection, and colors per look. The stakeholder question (names
+> around the Prize balls winner) was already answered by CAP-07-DEC-11; A5 now makes room for them.
 >
 > **Verdict:** Recommended stopping after round 1: each finding has a fix inside one phase, and each phase
 > gets its own review before it is built.
@@ -37,8 +41,8 @@ Nothing is stored and there is nothing to set up. Shipping restarts the site and
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | The session's look, and every page able to follow it, with every session still Classic (CAP-07-BR-03, BR-04) | Yes | No | In progress |
-| 2 | The three fun looks, the picker, the draw in each look, confetti, and the new home page (CAP-07-UC-01) | Yes | Yes | Not started |
+| 1 | The session's look, and every page able to follow it, with every session still Classic (CAP-07-BR-03, BR-04) | Yes | No | Done 2026-12-26, verified in production (6d82d66) |
+| 2 | The three fun looks, the picker, the draw in each look, confetti, and the new home page (CAP-07-UC-01) | Yes | Yes | In progress |
 
 The picker must offer all four looks (CAP-07-BR-01), so the looks go out together.
 
@@ -55,13 +59,18 @@ None.
 ## Architecture calls
 
 - **A1 The look is a field of the session, decided in Core** (PR-ARCH-01, PR-ARCH-02, PR-ARCH-04). A new enum `SessionLook { NameStickers, GameShow, PrizeBalls, Classic }` in `src/PickAName.Core/Sessions/SessionLook.cs`, with NameStickers first so the default value is the default look. `RaffleSession` gets `Look` with no setter, like `KeepDisconnectedEntrants` (`RaffleSession.cs`), which is what makes CAP-07-BR-04 hold. `Create` (`RaffleSessionService.cs:70`) takes the look, and a value outside the enum becomes NameStickers (CAP-07-UC-01 4.exc.1). `RaffleSessionSnapshot` (`RaffleSession.cs:286`) carries it.
-- **A2 Pages follow the look through one attribute and CSS variables** (PR-ARCH-07, PR-UI-02). A page puts `data-look="game-show"` on its root element, and `body:has([data-look=…])` sets the variables `app.css` already uses (`--pan-*`) and MudBlazor's `--mud-palette-*` on the body, so components, dialogs and the top bar follow with no second theme object. This is the same pattern as `body:has(.host-enlarged)` today. `starfield.js:44` reads its two colors from the root element, above the body, so that one line changes to read them from `document.body`; otherwise Classic would draw its names in another look's colors. No attribute means Name stickers from Phase 2 on (CAP-07-BR-03: the home page and unknown sessions). Three limits keep looks from breaking each other: Classic's values stay on `:root` in Phase 1, so pages with no `data-look` (Error, Not found) don't change; no look sets `--pan-rail`, which `body:has(.host-enlarged)` owns; and a color worked out from another is written out in each look, because one derived on `:root` won't follow the body. One helper, `LookNames`, maps the enum to the attribute, the label and the picture.
+- **A2 Pages follow the look through one attribute and CSS variables** (PR-ARCH-07, PR-UI-02). A page puts `data-look="game-show"` on its root element, and `body:has([data-look=…])` sets the variables `app.css` already uses (`--pan-*`) and MudBlazor's `--mud-palette-*` on the body, so components, dialogs and the top bar follow with no second theme object. This is the same pattern as `body:has(.host-enlarged)` today. `starfield.js:44` reads its two colors from the root element, above the body, so that one line changes to read them from `document.body`; otherwise Classic would draw its names in another look's colors. From Phase 2 on every page has the attribute: Name stickers on the home, Error and Not found pages and for an unknown session (CAP-07-BR-03), while Classic's values stay on `:root`. Only a page's root element may carry `data-look`; the picker's options use another attribute, or every look would match at once. Each look has its own error color, focus color and ink for text on `--pan-win`, chosen to pass contrast on its own backgrounds. Three limits keep looks from breaking each other: Classic's values stay on `:root` in Phase 1, so pages with no `data-look` (Error, Not found) don't change; no look sets `--pan-rail`, which `body:has(.host-enlarged)` owns; and a color worked out from another is written out in each look, because one derived on `:root` won't follow the body. One helper, `LookNames`, maps the enum to the attribute, the label and the picture.
 - **A3 The join page asks for the look before it asks who is looking** (PR-ARCH-04). `Join.razor` reads it with a new `RaffleSessionService.LookOf(sessionId)`, also while prerendering, so "Connecting…" is already in the right look. The look tells a visitor nothing private.
 - **A4 The fun looks share one browser module, and Classic keeps `starfield.js`, but for the line in A2** (PR-ARCH-07). `wwwroot/js/nameboard.js` offers the same calls as the starfield: init, updateNames, startReveal, land, stopReveal, clearWinner, destroy, and the read-only test hooks. `Join.razor` passes the look to `HostScreen.razor`, which needs it before its first snapshot. The host screen renders the canvas or the board, and one field holds the module's name for the calls at `HostScreen.razor:221`, `:344-353`, `:497` and `:560`; `StarfieldCalls` and the replay after a reconnect (`HostScreen.razor:290`) are reused unchanged. Names are page elements filled with `textContent` (PR-SEC-08), not canvas, so each look is CSS over the same markup.
 - **A5 Taking turns happens in the browser** (PR-OPS-12, CAP-07-BR-06, BR-07). The board has as many places as fit at the readable size, worked out from the part of it that can be seen: not behind the paper column on a narrow screen (`app.css:701`), nor behind the winner (CAP-07-BR-12). `init` is given CAP-07-CFG-01 from the server. When there are more names than places, a pure function `nextTurn(names, places, shownAt)` replaces the names shown longest ago, a few at a time, at a pace that brings everyone around within CAP-07-CFG-01. New names jump the queue. The function is separate from the drawing code so the pace can be tested alone. Nothing extra goes over the connection.
+  - *Places.* Places in a look are all one size, big enough for a 30-character name wrapped at the readable size. On 1280×720 (an 845×720 board) each look has at least 20 places with no winner and at least 12 around one, so 500 names in 60 seconds show for at least 1.4 seconds each.
+  - *Winner.* Its display is at most 52% of the visible board's width and 42% of its height, in the middle; the name shrinks and wraps to fit. In Prize balls the glass dome spans the visible board, wider than in the mockup, so the winner ball and the name balls share it.
+  - *Measuring.* The board measures again when it, the overlay or **Manage people** changes size, opens or closes (the panel counts as covering), when the QR code shrinks, and when fonts finish loading.
+  - *Limits.* A place never changes more than once in 700 ms, whatever the setting (CAP-07-BR-10). With no places, nothing shows and `nextTurn` returns no change.
+  - *Test hooks.* `currentNames()` is the names on the board; `allNames()` is everyone.
 - **A6 The board never knows the winner early** (PR-ARCH-04, CAP-07-BR-08). The server already leaves the winner's name out until the landing (`RaffleSession.cs`, `DrawViewLocked`). The reveal highlights only names already on the board, chosen at random, no more often than every 400 ms, the starfield's own spacing. The landing shows the overlay, whether or not the name was on the board.
 - **A7 The winner overlay keeps its live region and its test id** (PR-UI-12). `HostScreen.razor:28` stays one `role="status"` element that is always in the page. In Classic its text is "🏆 <name> 🏆", unchanged. In the other looks it holds the look's own words and the name. Long names shrink and wrap so they show in full (CAP-07-BR-08).
-- **A8 Confetti falls once per landing** (CAP-07-BR-09, BR-10). On the host, `HostScreen.razor` remembers the draw number of the last reveal this tab started. A landing for that draw plays confetti once; any other landing (a tab opened, refreshed or reconnected later) doesn't. On the phone, `wwwroot/js/confetti.js` keeps a mark in `localStorage` by session and entry, so a refresh or a new tab doesn't repeat it, and someone removed who enters again and wins gets it. `EntryState` (`EntryState.cs:25`) gains the entrant's id for this. With storage blocked, it plays only for a win that lands while the page is open. The pieces sit behind the name with `pointer-events: none`, and none are made when the device asks for reduced motion.
+- **A8 Confetti falls once per landing** (CAP-07-BR-09, BR-10). On the host, `HostScreen.razor` remembers the draw number of the last reveal this tab started. A landing for that draw plays confetti once; any other landing (a tab opened, refreshed or reconnected later) doesn't. `OnConnectionUp` forgets the number before it replays, since the replay lands the same draw again; a reveal still playing sets it again. On the phone, `wwwroot/js/confetti.js` keeps a mark in `localStorage` by session and entry, so a refresh or a new tab doesn't repeat it, and someone removed who enters again and wins gets it. The mark uses the entrant id `EntrantView.razor` already holds (`_entrantId`). Browser calls made while the connection is down are lost, so `EntrantView` asks again on `Circuit.ConnectionUp` while the win shows; the mark, also kept in memory for when storage is blocked, makes repeats harmless. The pieces fall for about 4 seconds and are then gone. In the enlarged view they are hidden with `visibility`, because `display: none` would replay them on shrink. The pieces sit behind the name with `pointer-events: none`, and none are made when the device asks for reduced motion.
 - **A9 Existing tests keep running against Classic** (PR-TEST-05). `CreateSessionPage` in the E2E project picks Classic unless a test names a look, so the draw and starfield tests still check the behavior they were written for. New tests cover the other three.
 - **A10 One setting** (CAP-07-CFG-01). `RaffleSessionOptions` gets `NamesFullTurnSeconds` (default 60, 20–300), checked at startup like the others.
 
@@ -109,56 +118,57 @@ code as it stands then (Phase 7 reviewer prompt).
 
 Needs: Phase 1.
 
-- [ ] `LookPicker.razor`: a labeled radio group of four, each with its name and picture, on the create form; the create page's `data-look` follows the pick, and the pick survives a refused create — CAP-07-UC-01, BR-01, BR-02
-- [ ] `CreateSession.razor` passes the picked look; no look attribute now means Name stickers; the home page and `StillSky.razor` become Name stickers, keeping "Your name" as the highlighted one (PR-UI-14) — CAP-07-BR-03
-- [ ] `wwwroot/css/looks.css`: the variables, lettering, shapes and backgrounds of the three fun looks, for the home and create pages, both host views, the **Manage people** panel, dialogs and the phone's form, entered, won and blocked screens — CAP-07-BR-03, BR-10
-- [ ] Each look also sets MudBlazor's `-rgb`, `-darken`, `-lighten` and `-hover` variables for the colors it changes; without them hovered buttons and info alerts stay navy
-- [ ] `App.razor:24`: the looks' fonts, each with a fallback
-- [ ] `wwwroot/js/nameboard.js` with the same calls and test hooks as the starfield; `HostScreen.razor` picks the module by look — A4, A6
-- [ ] The board and confetti hide in the enlarged QR view, as the canvas does (`app.css:399`) — CAP-03-BR-14, CAP-07-BR-09
-- [ ] Names around the winner — CAP-07-BR-12
-- [ ] Taking turns, and `NamesFullTurnSeconds` in `RaffleSessionOptions.cs` and `appsettings.json` — A5, A10, CAP-07-BR-06, BR-07
-- [ ] The winner overlay for each look — A7, CAP-07-BR-08
-- [ ] `wwwroot/js/confetti.js`, called from `HostScreen.razor` and `EntrantView.razor` — A8, CAP-07-BR-09
-- [ ] Reduced motion in every fun look — CAP-07-BR-10
-- [ ] The QR code keeps its white margin in every look — CAP-07-BR-11
-- [ ] `CreateSessionPage` picks Classic unless told otherwise; `HostScreenPage` checks the canvas or the board and calls the module of the session's look — A9
-- [ ] `tools/load/PickAName.LoadTest/Program.cs:225` gets a look option and uses that look's module and winner display (`:231`, `:260`, `:290-299`); run once in Classic and once in a fun look, with 500 entrants
-- [ ] PR-UI-14's "Applied here" and any comment that says the site has one theme (`PickANameTheme.cs`, `App.razor`) are brought up to date
-- [ ] `og-image.png` redrawn to match the new home page (static picture, PR-PROD-13)
-- [ ] Test data reset: nothing new
+- [x] `LookPicker.razor`: a labeled radio group of four, each with its name and picture, on the create form; the create page's `data-look` follows the pick, and the pick survives a refused create — CAP-07-UC-01, BR-01, BR-02
+- [x] `CreateSession.razor` passes the picked look; the home, Error and Not found pages become Name stickers; `StillSky.razor` has a version for each look, since the create page follows the pick, and keeps "Your name" as the highlighted one (PR-UI-14) — CAP-07-BR-03
+- [x] `wwwroot/css/looks.css`: the variables, lettering, shapes and backgrounds of the three fun looks, for the home and create pages, both host views, the **Manage people** panel, dialogs and the phone's form, entered, won and blocked screens — CAP-07-BR-03, BR-10
+- [x] Each look also sets MudBlazor's `-rgb`, `-darken`, `-lighten` and `-hover` variables for the colors it changes; without them hovered buttons and info alerts stay navy
+- [x] `App.razor:24`: the looks' fonts, each with a fallback
+- [x] `wwwroot/js/nameboard.js` with the same calls and test hooks as the starfield; `HostScreen.razor` picks the module by look — A4, A6
+- [x] The board and confetti hide in the enlarged QR view, as the canvas does (`app.css:399`) — CAP-03-BR-14, CAP-07-BR-09
+- [x] Names around the winner — CAP-07-BR-12
+- [x] Taking turns, and `NamesFullTurnSeconds` in `RaffleSessionOptions.cs` and `appsettings.json` — A5, A10, CAP-07-BR-06, BR-07
+- [x] The winner overlay for each look — A7, CAP-07-BR-08
+- [x] `wwwroot/js/confetti.js`, called from `HostScreen.razor` and `EntrantView.razor` — A8, CAP-07-BR-09
+- [x] Reduced motion in every fun look: no confetti, turns swap without moving, and the reveal lights names by color only — CAP-07-BR-10
+- [x] The QR code keeps its white margin in every look — CAP-07-BR-11
+- [x] `CreateSessionPage` picks Classic unless told otherwise; `HostScreenPage` checks the canvas or the board and calls the module of the session's look — A9
+- [x] `tools/load/PickAName.LoadTest/Program.cs:225` gets a look option and uses that look's module and winner display (`:231`, `:260`, `:290-299`); the fun-look run shrinks the QR code first so the board is showing; `tools/load/README.md` updated; run once in Classic and once in a fun look, with 500 entrants
+- [x] PR-UI-14's "Applied here" and any comment that says the site has one theme (`PickANameTheme.cs`, `App.razor`) are brought up to date
+- [x] `og-image.png` redrawn to match the new home page (static picture, PR-PROD-13)
+- [x] Test data reset: nothing new
 
 **Unit tests:**
-- [ ] `RaffleSessionOptionsTests`: `NamesFullTurnSeconds` is 60 by default, and 19 and 301 are refused — CAP-07-CFG-01
-- [ ] A guard test: every `SessionLook` value has a label, an attribute and a block in the look styles (PR-TEST-12, PR-TEST-13) — CAP-07-BR-01
+- [x] `RaffleSessionOptionsTests`: `NamesFullTurnSeconds` is 60 by default, and 19 and 301 are refused — CAP-07-CFG-01
+- [x] `JoinPageLookTests.APageWithNoSessionIsClassicForNow` becomes `AC_07_06_APageWithNoSessionIsNameStickers`, still exactly one `data-look` a page — AC-07-06
+- [x] A guard test: every `SessionLook` value has a label, an attribute and a block in the look styles (PR-TEST-12, PR-TEST-13) — CAP-07-BR-01
 
 **Integration tests:**
-- [ ] None, as in Phase 1.
+- [x] None, as in Phase 1.
 
-**End-to-end tests** (`SessionLooksTests`, on phone and desktop sizes; "each look" runs once per look):
-- [ ] `AC_07_01_PickerOffersFourWithNameStickersPicked` — AC-07-01
-- [ ] `AC_07_02_PickingALookRestylesTheFormAndKeepsWhatWasTyped` — AC-07-02
-- [ ] `AC_07_03_HostScreenShowsTheLookInBothViews`, each look — AC-07-03, AC-07-07
-- [ ] `AC_07_04_RefreshAndSecondTabKeepTheLook` — AC-07-04
-- [ ] `AC_07_05_PhoneFollowsTheLookByLinkAndByCode` — AC-07-05
-- [ ] `AC_07_06_HomeAndUnknownSessionAreNameStickers` — AC-07-06
-- [ ] `AC_07_08_RefusedCreateKeepsThePickedLook` — AC-07-08
-- [ ] `AC_07_11_FiveHundredNamesAllComeAroundReadably`, each fun look, reading `nextTurn` with a sped-up clock and the measured size of every name shown — AC-07-11
-- [ ] `AC_07_12_NewNameShowsAndRemovedNameGoes` — AC-07-12
-- [ ] `AC_07_13_BoardHoldsStillInARevealAndTheWinnerShowsInFull`, with a 30-character name — AC-07-13
-- [ ] `AC_07_14_ConfettiFallsOnceOnHostAndPhone` — AC-07-14
-- [ ] `AC_07_15_ClassicHasTrophiesAndNoConfetti` — AC-07-15
-- [ ] `AC_07_16_RemovalOrNextDrawClearsWinnerAndConfetti` — AC-07-16
-- [ ] `AC_07_17_ReducedMotionStaysStill` — AC-07-17
-- [ ] `AC_07_18_ContrastKeyboardAndNoFastFlashing`, each look, at 375 and 1280 pixels — AC-07-18
-- [ ] `AC_07_19_QrCodeIsDarkOnWhiteWithAMargin`, each look, both views — AC-07-19
-- [ ] `AC_07_10_ControlsAreTheSameInEveryLook` — AC-07-10
-- [ ] `AC_07_20_BoardWaitsForTheLandingToAddANewName` — AC-07-20
-- [ ] `AC_07_21_NamesKeepTakingTurnsAroundTheWinner`, each fun look — AC-07-21
-- [ ] `AC_07_22_EndedSessionKeepsItsLookUntilRefresh` — AC-07-22
-- [ ] `AC_07_23_NoConfettiForAMissedLandingOnTheHostAndOnceOnThePhone` — AC-07-23
-- [ ] `QrViewTests`' fit cases (AC-03-30) also run in Game show, the widest lettering
-- [ ] The existing suite in Classic, once, in full: the shared styles change under every page
+**End-to-end tests** (the `SessionLooks*Tests` classes, on phone and desktop sizes; "each look" runs once per look):
+- [x] `AC_07_01_PickerOffersFourWithNameStickersPicked` — AC-07-01
+- [x] `AC_07_02_PickingALookRestylesTheFormAndKeepsWhatWasTyped` — AC-07-02
+- [x] `AC_07_03_HostScreenShowsTheLookInBothViews`, each look — AC-07-03, AC-07-07
+- [x] `AC_07_04_RefreshAndSecondTabKeepTheLook` — AC-07-04
+- [x] `AC_07_05_PhoneFollowsTheLookByLinkAndByCode` — AC-07-05
+- [x] `AC_07_06_HomeAndUnknownSessionAreNameStickers` — AC-07-06
+- [x] `AC_07_08_RefusedCreateKeepsThePickedLook` — AC-07-08
+- [x] `AC_07_11_FiveHundredNamesAllComeAroundReadably`, each fun look, reading `nextTurn` over a full turn and the measured size of every name shown — AC-07-11
+- [x] `AC_07_12_NewNameShowsAndRemovedNameGoes` — AC-07-12
+- [x] `AC_07_13_BoardHoldsStillInARevealAndTheWinnerShowsInFull`, with a 30-character name — AC-07-13
+- [x] `AC_07_14_ConfettiFallsOnceOnHostAndPhone` — AC-07-14
+- [x] `AC_07_15_ClassicHasTrophiesAndNoConfetti` — AC-07-15
+- [x] `AC_07_16_RemovalOrNextDrawClearsWinnerAndConfetti` — AC-07-16
+- [x] `AC_07_17_ReducedMotionStaysStill` — AC-07-17
+- [x] `AC_07_18_ContrastKeyboardAndNoFastFlashing`, each look, at 375 and 1280 pixels, with **Manage people** open on a winner and an error showing — AC-07-18
+- [x] `AC_07_19_QrCodeIsDarkOnWhiteWithAMargin`, each look, both views — AC-07-19
+- [x] `AC_07_10_ControlsAreTheSameInEveryLook` — AC-07-10
+- [x] `AC_07_20_BoardWaitsForTheLandingToAddANewName` — AC-07-20
+- [x] `AC_07_21_NamesKeepTakingTurnsAroundTheWinner`, each fun look — AC-07-21
+- [x] `AC_07_22_EndedSessionKeepsItsLookUntilRefresh` — AC-07-22
+- [x] `AC_07_23_NoConfettiForAMissedLandingOnTheHostAndOnceOnThePhone` — AC-07-23
+- [x] `QrViewTests`' fit cases (AC-03-30) also run in Game show, the widest lettering
+- [x] The existing suite in Classic, once, in full: the shared styles change under every page
 
 **By eye:** screenshots of every page in every look at 375, 1366 and 1920 pixels wide, with 0, 12 and 500 names, shown to the stakeholder before asking to commit; one QR code per look scanned with a real phone (AC-07-19).
 

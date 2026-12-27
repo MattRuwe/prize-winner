@@ -239,6 +239,8 @@ missed.
 - `ProjectReferenceTests` (PR-ARCH-01, PR-ARCH-09)
 - `SingleInstanceTests` (PR-OPS-11; CAP-03 plan A2): the web app never runs more than one replica,
   because live sessions are in one process's memory
+- `LookStylesGuardTests` (CAP-07-BR-01; session-looks plan A2): every look has a label, a picture and
+  a full set of styles
 
 Add these as the codebase grows, each the first time its rule has something to check:
 
@@ -302,7 +304,7 @@ The `builder` agent is held to the targeted runs by a PreToolUse hook in its def
 `dotnet test` with no filter or on the E2E project. It reads only the builder's commands; the main
 agent's final run is untouched. Claude Code skips a project agent's hooks until the folder's
 workspace trust is accepted. A final run that may take more than ten minutes runs detached and is
-watched through its log (PR-AI-15). Full suite: `setsid nohup ./tools/e2e-shard.py -n 6 > <log> 2>&1 < /dev/null & disown`.
+watched through its log (PR-AI-15). Full suite: `setsid nohup ./tools/e2e-shard.py > <log> 2>&1 < /dev/null & disown`.
 
 **Discharges.** None.
 
