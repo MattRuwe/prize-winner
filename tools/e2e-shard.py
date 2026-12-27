@@ -8,12 +8,13 @@ stack). The way to make it faster is more stacks: this script creates N git work
 an isolated Aspire instance in each (own port block, own web app process), splits the
 tests between them, and runs them concurrently. Six shards took TurfHand's 341 tests from 75 to 20 minutes.
 
-Shard stacks take their port slots from SHARD_SLOTS in tools/project.conf (10-19 by default), so a
+Shard stacks take their port slots from SHARD_SLOTS in tools/project.conf (10-39 by default), so a
 full run never takes a slot a worktree would want, and -n can't exceed the number of shard slots.
 
-One shard per slot is the standard full-suite run and the default, so no -n is needed:
+The default count follows the machine: three shards to every four cores, as many as there is memory and
+slots for. No -n is needed:
 
-    ./tools/e2e-shard.py                       # 10 hosts, the whole suite
+    ./tools/e2e-shard.py                       # the whole suite
     ./tools/e2e-shard.py -n 4                  # fewer, when the box is busy
     ./tools/e2e-shard.py --filter "TestCategory=Critical"
     ./tools/e2e-shard.py --dry-run             # just show the split
@@ -27,9 +28,11 @@ Uncommitted work is carried into each worktree (tracked changes as a patch, untr
 non-ignored files by copy), so you are testing what is in your tree, not what is at HEAD.
 
 Balancing uses per-test durations recorded from the previous run (tools/e2e-timings.json),
-falling back to a flat estimate the first time. Test methods are the unit of work: every test
-resets its own stack, so a class can be split across shards. A method's data rows stay together,
-so the longest method sets the floor on the whole run.
+falling back to a flat estimate the first time. A data row is the unit of work: every test
+resets its own stack, so a class, or one test's rows, can be split across shards. The longest single
+row sets the floor on the whole run.
+
+The tests are built once, here, and every shard runs a hard-linked copy of that build.
 
 Agents: a full run outlives a tool call. Start it detached and watch the log for the summary line
 ("E2E shard run: ... passed"), never the process table (pgrep -f matches its own watcher):
@@ -58,12 +61,13 @@ from pathlib import Path
 E2E_PROJECT = Path("tests/PickAName.E2ETests")
 PROJECT_CONF = Path("tools/project.conf")
 TIMINGS_FILE = Path("tools/e2e-timings.json")
+GB_PER_SHARD = 2                     # the stack, plus the browsers its tests open
 DEFAULT_TEST_SECONDS = 12.0          # rough per-test cost before any timings exist
 INSTANCE_START_TIMEOUT = 2100        # first start in a fresh worktree builds everything
-START_STAGGER_SECONDS = 4            # keep N cold `dotnet build`s from starting in the same instant
+START_STAGGER_SECONDS = 1            # keep N cold `dotnet build`s from starting in the same instant
 TEST_RUN_TIMEOUT = 5400
 
-SLOTS = "10-19"                      # overwritten from tools/project.conf in main()
+SLOTS = "10-39"                      # overwritten from tools/project.conf in main()
 
 
 def read_conf(repo, key, default):
@@ -97,29 +101,36 @@ def build_e2e(repo):
     run(["dotnet", "build", str(E2E_PROJECT), "-v", "q", "--nologo"], cwd=repo)
 
 
+def test_dll(worktree):
+    return worktree / E2E_PROJECT / "bin/Debug/net10.0/PickAName.E2ETests.dll"
+
+
 def discover_tests(repo, filter_expr):
-    """Fully qualified test names. `dotnet test --list-tests` prints method names only, which
-    cannot be mapped back to a class, so go through vstest's --ListFullyQualifiedTests."""
-    dll = repo / E2E_PROJECT / "bin/Debug/net10.0/PickAName.E2ETests.dll"
+    """Every test as (class, name), a data row being a test of its own: name is `Method` or
+    `Method ("a",1)`. VSTest lists class names without rows and rows without class names, so ask
+    for the classes first and then for each one's rows."""
+    dll = test_dll(repo)
     if not dll.exists():
         sys.exit(f"Built test assembly not found at {dll}")
     out = repo / ".e2e-shard-tests.txt"
-    cmd = ["dotnet", "vstest", str(dll), "--ListFullyQualifiedTests",
-           f"--ListTestsTargetPath:{out}"]
-    if filter_expr:
-        cmd.append(f"--TestCaseFilter:{filter_expr}")
-    run(cmd, cwd=repo)
-    names = [l.strip() for l in out.read_text().splitlines() if l.strip()]
+    user = [f"--TestCaseFilter:{filter_expr}"] if filter_expr else []
+    run(["dotnet", "vstest", str(dll), "--ListFullyQualifiedTests", f"--ListTestsTargetPath:{out}"] + user, cwd=repo)
+    methods = {l.strip() for l in out.read_text().splitlines() if l.strip()}
     out.unlink(missing_ok=True)
-    return names
 
+    def rows(cls):
+        both = f"FullyQualifiedName~{cls}." + (f"&({filter_expr})" if filter_expr else "")
+        listed = run(["dotnet", "vstest", str(dll), "--ListTests", f"--TestCaseFilter:{both}"], cwd=repo).stdout
+        names = [l.strip() for l in listed.splitlines() if l.startswith("    ")]
+        return [(cls, n) for n in names if f"{cls}.{n.split(' (', 1)[0]}" in methods]
 
-def group_by_class(fqns):
-    classes = {}
-    for fqn in fqns:
-        cls = fqn.rsplit(".", 1)[0]
-        classes.setdefault(cls, []).append(fqn)
-    return classes
+    classes = sorted({m.rsplit(".", 1)[0] for m in methods})
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        tests = [t for found in ex.map(rows, classes) for t in found]
+    missing = methods - {f"{cls}.{name.split(' (', 1)[0]}" for cls, name in tests}
+    if missing:
+        sys.exit(f"Listed but not found by class: {', '.join(sorted(missing))}")
+    return tests
 
 
 # --------------------------------------------------------------------------- balancing
@@ -135,13 +146,16 @@ def load_timings(repo):
 
 
 def test_weights(tests, timings):
-    """Seconds per test method. Timings are recorded per data row (`Method ("a",1)`), so a method's
-    weight is the sum of its rows."""
-    recorded = {}
+    """Seconds per test, as recorded last time. A new row weighs what its method's other rows took."""
+    by_method = {}
     for name, seconds in timings.items():
-        method = name.split("(", 1)[0].strip()
-        recorded[method] = recorded.get(method, 0.0) + seconds
-    return {t: recorded.get(t, DEFAULT_TEST_SECONDS) for t in tests}
+        by_method.setdefault(name.split(" (", 1)[0], []).append(seconds)
+
+    def weight(cls, name):
+        known = by_method.get(f"{cls}.{name.split(' (', 1)[0]}")
+        return timings.get(f"{cls}.{name}", max(known) if known else DEFAULT_TEST_SECONDS)
+
+    return {t: weight(*t) for t in tests}
 
 
 def partition(tests, weights, n):
@@ -157,9 +171,21 @@ def partition(tests, weights, n):
 
 
 def shard_filter(tests):
-    # `=` and not `~` ("contains"), which would let one method's name also select a longer one. The
-    # caller's filter was already applied when the tests were listed.
-    return "|".join(f"FullyQualifiedName={t}" for t in tests)
+    # Exact matches on both: a name alone can be in two classes, and "contains" would let one method's
+    # name also select a longer one. The caller's filter was already applied when the tests were listed.
+    def escaped(name):
+        return re.sub(r"([\\()&|=!~])", r"\\\1", name)
+
+    return "|".join(f"(FullyQualifiedName={cls}.{name.split(' (', 1)[0]}&Name={escaped(name)})" for cls, name in tests)
+
+
+def share_test_build(repo, worktree):
+    """The shard's tests are this tree's, so it needs no build of its own. Hard links, since the
+    Playwright driver makes the folder large."""
+    source, target = test_dll(repo).parent, test_dll(worktree).parent
+    shutil.rmtree(target, ignore_errors=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    run(["cp", "-al", str(source), str(target)])
 
 
 # --------------------------------------------------------------------------- worktrees
@@ -269,10 +295,13 @@ def run_shard(worktree, base_url, filter_expr, results_dir, log_path, index):
     # there treats any dotnet process whose command line holds that worktree's absolute path as
     # its own. With the absolute path here, stopping the launching worktree's stack killed this
     # shard's test run partway through.
-    cmd = ["dotnet", "test", "--filter", filter_expr,
-           "--logger", "console;verbosity=normal",
-           "--logger", f"trx;LogFileName={trx}",
-           "--results-directory", os.path.relpath(results_dir, cwd)]
+    # vstest and not `dotnet test`, which passes the filter through MSBuild, where a row's quotes and
+    # parentheses don't survive.
+    cmd = ["dotnet", "vstest", os.path.relpath(test_dll(worktree), cwd),
+           f"--TestCaseFilter:{filter_expr}",
+           "--logger:console;verbosity=normal",
+           f"--logger:trx;LogFileName={trx}",
+           f"--ResultsDirectory:{os.path.relpath(results_dir, cwd)}"]
     with open(log_path, "w") as out:
         proc = subprocess.run(cmd, cwd=cwd, env=env,
                               stdout=out, stderr=subprocess.STDOUT,
@@ -316,7 +345,7 @@ def parse_trx(path):
 
 def main():
     ap = argparse.ArgumentParser(description="Run the E2E suite across several Aspire instances.")
-    ap.add_argument("-n", "--shards", type=int, default=0, help="number of parallel shards (default: one per slot)")
+    ap.add_argument("-n", "--shards", type=int, default=0, help="number of parallel shards (default: what the machine has room for)")
     ap.add_argument("--filter", default="", help="VSTest filter applied before sharding, e.g. TestCategory=Critical")
     ap.add_argument("--worktree-root", default="", help="where shard worktrees live (default: alongside the repo)")
     ap.add_argument("--keep", action="store_true", help="leave the instances running afterwards")
@@ -350,7 +379,13 @@ def main():
             C_GREEN)
         return 0
 
-    args.shards = args.shards or max_shards
+    if not args.shards:
+        room = int(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30)
+        try:
+            room = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1)) // 2**20
+        except (OSError, AttributeError):
+            pass
+        args.shards = max(1, min(max_shards, (os.cpu_count() or 4) * 3 // 4, room // GB_PER_SHARD))
     if args.shards < 1:
         sys.exit("--shards must be at least 1")
     if args.shards > max_shards:
@@ -358,13 +393,12 @@ def main():
                  f"(SHARD_SLOTS={SLOTS} in tools/project.conf)")
     if args.shards > 4:
         log(f"[WARN] {args.shards} shards means {args.shards} full stacks — roughly "
-            f"{args.shards} GB of RAM. Ctrl+C now if that is more than this box has.", C_YELLOW)
+            f"{args.shards * GB_PER_SHARD} GB of RAM. Ctrl+C now if that is more than this box has.", C_YELLOW)
 
     build_e2e(repo)
     log("[2/6] Enumerating tests...", C_CYAN)
     tests = discover_tests(repo, args.filter)
-    classes = group_by_class(tests)
-    log(f"       {len(tests)} tests across {len(classes)} classes")
+    log(f"       {len(tests)} tests across {len({cls for cls, _ in tests})} classes")
     if not tests:
         sys.exit("No tests match.")
     # A shard with nothing to run would get an empty filter, which runs everything.
@@ -384,7 +418,7 @@ def main():
         for i, b in enumerate(bins):
             log(f"\nshard {i}:")
             for t in sorted(b):
-                log(f"  {'.'.join(t.rsplit('.', 2)[-2:])} (~{weights[t]:.0f}s)", C_DIM)
+                log(f"  {t[0].rsplit('.', 1)[-1]}.{t[1]} (~{weights[t]:.0f}s)", C_DIM)
         return 0
 
     results_dir = repo / "TestResults" / "shards"
@@ -412,6 +446,7 @@ def main():
         log(f"[4/6] Preparing {args.shards} worktrees and starting their stacks...", C_CYAN)
         for i in range(args.shards):
             wt = prepare_worktree(repo, root / f"{prefix}{i}", head_sha, args.fresh)
+            share_test_build(repo, wt)
             worktrees.append(wt)
 
         def bring_up(i):
@@ -435,13 +470,17 @@ def main():
             futures = [ex.submit(run_shard, worktrees[i], urls[i],
                                  shard_filter(bins[i]), results_dir, test_logs[i], i)
                        for i in range(args.shards)]
+            reported = time.time()
             while not all(f.done() for f in futures):
-                time.sleep(30)
+                time.sleep(1)
+                if time.time() - reported < 30:
+                    continue
+                reported = time.time()
                 parts = []
                 for i, p in enumerate(test_logs):
                     done, failed = count_progress(p)
                     mark = f" {C_RED}({failed} failed){C_OFF}" if failed else ""
-                    parts.append(f"s{i} {done}{mark}")
+                    parts.append(f"s{i} {done}/{len(bins[i])}{mark}")
                 log(f"       [{int(time.time() - started_at) // 60:>3}m] " + "  ".join(parts), C_DIM)
             outcomes = [f.result() for f in futures]
 
@@ -450,16 +489,16 @@ def main():
         teardown()
 
     # A shard whose test process died (killed, out of memory) writes no .trx at all, so counting
-    # only what the .trx files hold called that run green with nothing tested. A result count is
-    # no check either: a filter can leave the enumeration above larger than what the run runs.
-    # So a shard is incomplete when it left no .trx, or exited nonzero with no failure to show.
+    # only what the .trx files hold called that run green with nothing tested. So a shard is
+    # incomplete when it left no .trx, exited nonzero with no failure to show, or recorded fewer
+    # or more results than the tests it was given.
     all_results, all_durations, incomplete = [], {}, []
     for i, (code, trx) in enumerate(outcomes):
         r, d = parse_trx(trx)
         all_results.extend(r)
         all_durations.update(d)
         shard_failed = any(o == "Failed" for _, o, _ in r)
-        if not trx.exists() or (code != 0 and not shard_failed):
+        if not trx.exists() or (code != 0 and not shard_failed) or len(r) != len(bins[i]):
             incomplete.append(f"shard {i}: exit code {code}, {len(r)} results recorded; see {test_logs[i]}")
 
     if all_durations:
@@ -473,7 +512,7 @@ def main():
 
     log("\n" + "=" * 72)
     log(f"{C_BOLD}E2E shard run: {passed} passed, {len(failed)} failed, {skipped} skipped "
-        f"in {elapsed/60:.0f}m{C_OFF}")
+        f"in {int(elapsed) // 60}m {int(elapsed) % 60:02d}s{C_OFF}")
     log(f"Logs and .trx files: {results_dir}")
     if failed:
         log(f"\n{C_RED}Failures:{C_OFF}")

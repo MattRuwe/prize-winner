@@ -29,7 +29,7 @@ These ports are fixed per stack: the UI, the Aspire dashboard, the OTLP endpoint
 service. (`DATA_PORT_BASE` is left from the template's SQL Server and Azurite containers; nothing
 binds it, and a slot still counts as taken if something else holds those ports.) Everything else
 Aspire allocates ephemerally. They come in blocks of 100 ("slots"): slot N
-is `BASE + N * 100` for each base in `tools/project.conf`. Slots 0-9 are for worktrees and 10-19
+is `BASE + N * 100` for each base in `tools/project.conf`. Slots 0-9 are for worktrees and 10-39
 for the E2E shard runner, so a full E2E run never takes a slot a worktree wants.
 
 | What two stacks would fight over | What each gets instead | Named or held by |
@@ -124,9 +124,10 @@ By hand: `./tools/worktree.sh down && ./tools/worktree.sh up` (this ends the sta
 ## Running the Whole E2E Suite
 
 Every E2E test resets the stack's live sessions, so one stack runs one test at a time. `tools/e2e-shard.py`
-starts ten stacks in ten shard worktrees (kept between runs, so the second run doesn't rebuild
-everything), splits the tests across them by last run's timings, and merges the results. A class can
-be split; a test's data rows stay together, so the longest test sets the floor. A
+starts as many stacks as the machine has room for (24 on 32 cores), each in its own shard worktree
+(kept between runs, so the second run doesn't rebuild everything), splits the tests across them by last
+run's timings, and merges the results. Every data row can go to a different shard, so the longest single
+row sets the floor. The tests are built once and shared. A
 shard with no results fails the run rather than counting as green.
 
 ```bash
