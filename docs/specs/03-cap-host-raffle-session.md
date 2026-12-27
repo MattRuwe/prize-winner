@@ -2,8 +2,8 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Implemented — 2026-12-22; the join code (CAP-03-BR-15 to BR-17) 2026-12-24 |
-| Last Updated | 2026-12-24 (join code added: CAP-03-BR-15 to BR-17; amended by CAP-06) |
+| Status | ◐ Partial — implemented except CAP-07's amendment (the look picker) |
+| Last Updated | 2026-12-24 (join code added: CAP-03-BR-15 to BR-17; amended by CAP-06); 2026-12-26 amended by CAP-07: the look picker, IF-01, AE-01 |
 | Implementation Plan | [host-raffle-session-implementation.md](../plans/host-raffle-session-implementation.md); join code: [join-code-implementation.md](../plans/join-code-implementation.md) |
 
 [← Back to Overview](00-specification-overview.md)
@@ -35,7 +35,7 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 **CAP-03-IF-01: Session opened for entry**
 - **Direction:** Outbound to CAP-04
 - **Trigger:** A session is created (CAP-03-UC-01).
-- **Data Passed:** RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink, joinCode)
+- **Data Passed:** RaffleSession (sessionId, name, keepDisconnectedEntrants, joinLink, joinCode, look (CAP-07))
 - **Expected Behavior:** CAP-04 accepts entrants through the join link and the join code, shows the session name on
   the entrant's phone, applies the disconnected-entrant setting, and refuses entrants beyond the
   limit (CAP-03-CFG-02).
@@ -70,8 +70,8 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 1. Host opens the home page and chooses **Let's Get Started** (shown only to a browser that hosts no
    live session; see 2.alt.1).
 2. System shows the create form: **Session name** (optional, empty) and **Keep entrants who
-   disconnect** (switched on).
-3. Host optionally types a name, optionally switches the setting off, and chooses **Create Session**.
+   disconnect** (switched on), and the look picker with **Name stickers** picked (CAP-07-UC-01).
+3. Host optionally types a name, optionally switches the setting off, optionally picks another look, and chooses **Create Session**.
 4. System trims leading and trailing spaces from the name; an empty result means "no name".
 5. System creates a live session with a new join link and join code (CAP-03-BR-15), records this browser as its host, and shows
    the host screen in this tab, in the enlarged QR view (CAP-03-UC-05, CAP-03-BR-13): the session
@@ -107,7 +107,7 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 - **5.exc.1 The server can't be reached when Create Session is chosen:**
   - 5.exc.1.1 System shows CAP-03-WARN-05 and creates nothing; the host retries from step 3.
 
-**Emits:** `CAP-03-AE-01 RaffleSessionCreated` (Create) — sessionId, hasName, keepDisconnectedEntrants, replacedPreviousSession
+**Emits:** `CAP-03-AE-01 RaffleSessionCreated` (Create) — sessionId, hasName, keepDisconnectedEntrants, replacedPreviousSession, look (CAP-07)
 
 **Postconditions:**
 - One live session exists, hosted by this browser, accepting entrants through its join link and join code.
@@ -257,8 +257,8 @@ nothing about it is kept afterward. This is the anchor every other capability ha
 | View | Empty State | Loading State | Default Sort | Pagination | Key Interactions |
 |------|-------------|---------------|--------------|------------|------------------|
 | Home | Title "Pick-a-Name", the line "Easily enroll and select winners during your events!", then the join code field and **Join** (CAP-04-UC-04), then **Let's Get Started** below them (CAP-04-DEC-20). With a previous session ended: CAP-03-WARN-04 above the button | None (static) | n/a | None | **Let's Get Started**; when this browser hosts a live session, CAP-03-WARN-03 with **Return to my session** / **End it and start a new one** in place of **Let's Get Started**, above the join code field (CAP-04-DEC-20) |
-| Create session | Name empty; **Keep entrants who disconnect** on | **Create Session** shows it is working and can't be pressed twice | n/a | None | Inline length error (CAP-03-WARN-01) |
-| Host screen | Session name (if any) above the QR code, the join instructions with the join code, **Copy link**, and "No one has joined yet. Scan the QR code or type the code to enter." with entrant count 0 | "Connecting…" until the live session is shown | Starfield: no order; the enlarged QR view's list: newest first | None; in the standard view all names (up to 500) appear in the starfield; in the enlarged QR view's list the oldest names that don't fit are left off | **End session** (confirmed); **Show Winner**, the reveal, the winner overlay "🏆 <name> 🏆" and the pool-reset notice (CAP-05-WARN-01) are CAP-05's (CAP-05-UC-01, CAP-05-BR-05 to BR-07) and show identically in every host tab; two views (CAP-03-UC-05): the **enlarged QR view** (the default for a new session: a large QR code, the join instructions with the join code, **Copy link**, the entrant count and the names as a list, newest first, oldest left off when they don't fit; **Shrink QR code** and **End session**) and the **standard view** (QR panel, with the join instructions and **Copy link**, over an animated starfield of entrant names, CAP-05's draw controls, **Enlarge QR code** and **End session**). Both views have **Manage people**, which opens CAP-06's panel in that tab only (CAP-06-UC-01). Every host tab shows the same view. Connection lost: CAP-03-WARN-05 over the page; when reconnecting gives up, CAP-03-WARN-05 with **Reload** |
+| Create session | Name empty; **Keep entrants who disconnect** on; **Name stickers** picked in the look picker (CAP-07) | **Create Session** shows it is working and can't be pressed twice | n/a | None | Inline length error (CAP-03-WARN-01) |
+| Host screen | Session name (if any) above the QR code, the join instructions with the join code, **Copy link**, and "No one has joined yet. Scan the QR code or type the code to enter." with entrant count 0 | "Connecting…" until the live session is shown | Starfield: no order; the enlarged QR view's list: newest first | None; in the standard view all names (up to 500) appear in the starfield, by turns in the looks where they don't all fit (CAP-07-BR-06); in the enlarged QR view's list the oldest names that don't fit are left off | **End session** (confirmed); **Show Winner**, the reveal, the winner overlay "🏆 <name> 🏆" and the pool-reset notice (CAP-05-WARN-01) are CAP-05's (CAP-05-UC-01, CAP-05-BR-05 to BR-07) and show identically in every host tab; two views (CAP-03-UC-05): the **enlarged QR view** (the default for a new session: a large QR code, the join instructions with the join code, **Copy link**, the entrant count and the names as a list, newest first, oldest left off when they don't fit; **Shrink QR code** and **End session**) and the **standard view** (QR panel, with the join instructions and **Copy link**, over an animated starfield of entrant names, CAP-05's draw controls, **Enlarge QR code** and **End session**). Both views have **Manage people**, which opens CAP-06's panel in that tab only (CAP-06-UC-01). Every host tab shows the same view, in the session's look; what "starfield" and "winner overlay" are in each look is in CAP-07. Connection lost: CAP-03-WARN-05 over the page; when reconnecting gives up, CAP-03-WARN-05 with **Reload** |
 
 ## Data Entities
 
@@ -366,7 +366,7 @@ link behaves as an unknown link, and its join code behaves as an unknown code.
 | AC-03-30 | GIVEN the enlarged QR view on a 1366×768 screen with 500 entrants and a 60-character session name, THEN the page doesn't scroll, the session name is on one line, the QR code is at least as wide as the standard view's on that screen, the join instructions with the join code, **Copy link**, count, **Shrink QR code**, **Manage people** (CAP-06) and **End session** are all on screen, the newest names show as a list, the oldest are left off, and the count shows 500; the same holds at 1024×768 and at 375×667, where the list may show no names |
 | AC-03-31 | GIVEN the enlarged QR view with two host tabs open, WHEN the host chooses Shrink QR code in one, THEN within 2 seconds both show the standard view with the starfield and **Show Winner**; WHEN the host then chooses Enlarge QR code in either, THEN within 2 seconds both show the enlarged QR view |
 | AC-03-32 | GIVEN a session in the standard view, WHEN the host refreshes or opens a new host tab, THEN it shows the standard view; GIVEN it is in the enlarged QR view, THEN it shows the enlarged QR view |
-| AC-03-33 | GIVEN a reveal is playing, THEN **Enlarge QR code** can't be chosen; GIVEN the winner overlay for Ana is showing, WHEN the host enlarges and then shrinks the QR code, THEN the overlay is hidden while enlarged and "🏆 Ana 🏆" shows again after shrinking |
+| AC-03-33 | GIVEN a reveal is playing, THEN **Enlarge QR code** can't be chosen; GIVEN the winner overlay for Ana is showing, WHEN the host enlarges and then shrinks the QR code, THEN the overlay is hidden while enlarged and "🏆 Ana 🏆" shows again after shrinking. In looks other than Classic, that look's winner display stands in for "🏆 Ana 🏆" (CAP-07) |
 | AC-03-34 | GIVEN the host's connection is down, WHEN they choose Shrink QR code, THEN CAP-03-WARN-05 shows and every host tab stays in the enlarged QR view |
 | AC-03-35 | GIVEN an entrant's phone showing the entered view, WHEN the host enlarges or shrinks the QR code, THEN the phone does not change |
 | AC-03-36 | GIVEN two live sessions, THEN each has a join code of exactly 6 digits and the codes differ; GIVEN a session whose random choice is a code another live session has, THEN it gets a different code |

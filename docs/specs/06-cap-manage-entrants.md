@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ✓ Implemented — 2026-12-24 |
+| Status | ◐ Partial — implemented except CAP-07's amendment (the panel in each look) |
 | Last Updated | 2026-12-24 |
 | Implementation Plan | [manage-entrants-implementation.md](../plans/manage-entrants-implementation.md) |
 
@@ -189,7 +189,7 @@ This capability adds the host as a cause of the Removed state, from Connected or
 | CAP-06-BR-08 | WHEN the host unblocks a device THEN it MUST be offered the plain entry form again: no message, an empty name field. Entering then is a re-entry (CAP-04-AE-01). IF the session ends while a blocked device has it open THEN the device MUST show CAP-03-WARN-04 in place of CAP-06-WARN-03. Blocks MUST be discarded when the session ends | Constraint | CAP-06-UC-02 step 3 |
 | CAP-06-BR-09 | IF the service can't be reached when the host removes, blocks or unblocks THEN nothing MUST change and the system MUST show CAP-03-WARN-05 | Validation | CAP-06-UC-01 6.exc.3; CAP-06-UC-02 2.exc.1 |
 | CAP-06-BR-10 | Names in the panel and the box MUST be displayed as text, never interpreted as markup (NF-SEC-10) | Constraint | CAP-06-UC-01 steps 2 and 5; CAP-06-UC-02 step 1 |
-| CAP-06-BR-11 | The panel MUST be hidden whenever a host tab opens, refreshes or switches view, showing only the **Manage people** button and no names from the panel. Choosing the button MUST expand the panel, and choosing it again, **Close** in the panel, or Escape MUST collapse it. **Close** MUST be in view whenever the panel is open. WHEN the host chooses **Show Winner** THEN the panel MUST collapse in that tab; a panel open in another host tab stays open. Expanding or collapsing MUST NOT move or resize the QR code; on a screen too narrow to fit the panel beside it, the panel MAY cover it while open | Constraint | CAP-06-UC-01 steps 1 and 2 |
+| CAP-06-BR-11 | The panel MUST be hidden whenever a host tab opens, refreshes or switches view, showing only the **Manage people** button and no names from the panel. Choosing the button MUST expand the panel, and choosing it again, **Close** in the panel, or Escape MUST collapse it. **Close** MUST be in view whenever the panel is open. WHEN the host chooses **Show Winner** THEN the panel MUST collapse in that tab; a panel open in another host tab stays open. Expanding or collapsing MUST NOT move or resize the QR code; on a screen too narrow to fit the panel beside it, the panel MAY cover it while open. The panel shows in the session's look (CAP-07-BR-03) | Constraint | CAP-06-UC-01 steps 1 and 2 |
 
 ## Configuration Points
 
