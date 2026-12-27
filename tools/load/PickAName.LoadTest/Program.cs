@@ -43,7 +43,7 @@ namespace PickAName.LoadTest
         public const string Classic = "classic";
 
         /// <summary>The looks as the create form's test ids and the page's data-look name them (CAP-07-BR-01).</summary>
-        private static readonly string[] Looks = [Classic, "name-stickers", "game-show", "prize-balls"];
+        private static readonly string[] Looks = [Classic, "name-stickers", "game-show", "prize-balls", "winter-holidays"];
 
         /// <summary>The browser code that shows this look's names; both answer the same calls (session-looks plan A4).</summary>
         public string Display => Look == Classic ? "window.starfield" : "window.nameboard";

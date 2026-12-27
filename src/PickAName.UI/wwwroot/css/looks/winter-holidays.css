@@ -1,0 +1,349 @@
+/* The Winter holidays look (CAP-07, CAP-07-DEC-19): a snowy evening with glass ornaments under a string of colored
+   lights. Not one religion's holiday: nothing here may be tied to one. What every look shares is css/looks.css, which
+   loads first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit
+   together: docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="winter-holidays"]) {
+    --pan-paper: #fff8ea;
+    --pan-ink: #17322f;
+    --pan-ink-quiet: #47605c;
+    --pan-sky: #0f3b48;
+    --pan-quiet: #fff3d6;
+    --pan-on-sky: #fff3d6;
+    --pan-win: #9c1a2e;
+    --pan-on-win: #fff3d6;
+    --pan-solid: #17322f;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #1f5fa8;
+    --pan-box: #ffffff;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(23, 50, 47, 0.18);
+    --pan-scrim: rgba(8, 32, 39, 0.65);
+    --pan-edge: #c8901c;
+    --pan-press: #6b0f1d;
+    --pan-press-main: #0c3d2b;
+    --pan-display: "Oleo Script", "Palatino Linotype", Georgia, serif;
+    --pan-body: Asap, "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 700;
+    /* Dimmer flakes and snow than on the host screen: on a phone, words sit on them. */
+    --pan-scene:
+        radial-gradient(ellipse 75% 90px at 20% 100%, #356d7c 98%, transparent),
+        radial-gradient(ellipse 70% 64px at 85% 100%, #2c6272 98%, transparent),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='420' viewBox='0 0 460 420'%3E%3Ccircle cx='60' cy='60' r='3' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='210' cy='30' r='2.5' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='330' cy='110' r='3.5' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='120' cy='190' r='2.5' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='420' cy='200' r='3' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='270' cy='260' r='3' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='40' cy='310' r='3.5' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='380' cy='350' r='2.5' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='180' cy='380' r='3' fill='%23fff' opacity='0.2'/%3E%3Cg transform='translate(150 95)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.18'%3E%3Cpath transform='rotate(0)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3C/g%3E%3Cg transform='translate(395 60)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.18'%3E%3Cpath transform='rotate(0)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3C/g%3E%3Cg transform='translate(300 190)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.18'%3E%3Cpath transform='rotate(0)' d='M0 -10V10M-3.5 -8.5L0 -5L3.5 -8.5M-3.5 8.5L0 5L3.5 8.5' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -10V10M-3.5 -8.5L0 -5L3.5 -8.5M-3.5 8.5L0 5L3.5 8.5' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -10V10M-3.5 -8.5L0 -5L3.5 -8.5M-3.5 8.5L0 5L3.5 8.5' fill='none'/%3E%3C/g%3E%3Cg transform='translate(70 240)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.18'%3E%3Cpath transform='rotate(0)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3C/g%3E%3Cg transform='translate(225 330)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.18'%3E%3Cpath transform='rotate(0)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3C/g%3E%3C/svg%3E"),
+        linear-gradient(#0a2c39, #15505b);
+    --pan-shade: rgba(4, 22, 28, 0.45);
+    --pan-button-radius: 999px;
+    --label-ink: #17322f;
+    --label-paper: #fff8ea;
+    --label-1: #b01e34;
+    --label-2: #1d6f4c;
+    --label-3: #e9b949;
+    --label-4: #1f5fa8;
+    --newest-paper: #b01e34;
+    --newest-ink: #ffffff;
+    --confetti-0: #ffffff;
+    --confetti-1: #f2c14e;
+    --confetti-2: #d8344a;
+    --confetti-3: #2f9a68;
+    --confetti-4: #a9dcf0;
+    --mud-default-borderradius: 14px;
+    --mud-palette-primary: #17664a;
+    --mud-palette-primary-rgb: 23, 102, 74;
+    --mud-palette-primary-text: #ffffff;
+    --mud-palette-primary-darken: #115139;
+    --mud-palette-primary-lighten: #3f8b6e;
+    --mud-palette-primary-hover: rgba(23, 102, 74, 0.1);
+    --mud-palette-secondary: #47605c;
+    --mud-palette-secondary-rgb: 71, 96, 92;
+    --mud-palette-secondary-text: #ffffff;
+    --mud-palette-secondary-darken: #344a47;
+    --mud-palette-secondary-lighten: #6d8581;
+    --mud-palette-secondary-hover: rgba(71, 96, 92, 0.1);
+    --mud-palette-warning: #b01e34;
+    --mud-palette-warning-rgb: 176, 30, 52;
+    --mud-palette-warning-text: #ffffff;
+    --mud-palette-warning-darken: #951629;
+    --mud-palette-warning-lighten: #cc5265;
+    --mud-palette-warning-hover: rgba(176, 30, 52, 0.1);
+    --mud-palette-error: #b3261e;
+    --mud-palette-error-rgb: 179, 38, 30;
+    --mud-palette-error-text: #ffffff;
+    --mud-palette-error-darken: #8f1c16;
+    --mud-palette-error-lighten: #d5564e;
+    --mud-palette-error-hover: rgba(179, 38, 30, 0.08);
+    --mud-palette-info: #17664a;
+    --mud-palette-info-rgb: 23, 102, 74;
+    --mud-palette-info-text: #ffffff;
+    --mud-palette-info-darken: #115139;
+    --mud-palette-info-lighten: #3f8b6e;
+    --mud-palette-info-hover: rgba(23, 102, 74, 0.1);
+    --mud-palette-text-primary: #17322f;
+    --mud-palette-text-primary-rgb: 23, 50, 47;
+    --mud-palette-text-secondary: #47605c;
+    --mud-palette-text-disabled: #7b8e8a;
+    --mud-palette-background: #fff8ea;
+    --mud-palette-surface: #ffffff;
+    --mud-palette-appbar-text: #17322f;
+    --mud-palette-action-default: #17322f;
+    --mud-palette-action-default-hover: rgba(23, 50, 47, 0.08);
+    --mud-palette-action-disabled: #6c7c78;
+    --mud-palette-action-disabled-background: #ece2cd;
+    --mud-palette-lines-inputs: #758884;
+    --mud-palette-lines-default: #ddd1b8;
+    --mud-palette-divider: #ddd1b8;
+    --mud-palette-overlay-dark: rgba(8, 32, 39, 0.65);
+}
+
+[data-look="winter-holidays"][data-look] .home-title.mud-typography {
+    color: #9c1a2e;
+}
+
+/* Bright snow and flakes on the big screen, where no words sit on them. */
+[data-look="winter-holidays"][data-look] .sky {
+    background:
+        radial-gradient(ellipse 62% 92px at 22% 100%, #f3f9fa 98%, transparent),
+        radial-gradient(ellipse 70% 66px at 84% 100%, #d3e6ec 98%, transparent),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='420' viewBox='0 0 460 420'%3E%3Ccircle cx='60' cy='60' r='3' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='210' cy='30' r='2.5' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='330' cy='110' r='3.5' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='120' cy='190' r='2.5' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='420' cy='200' r='3' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='270' cy='260' r='3' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='40' cy='310' r='3.5' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='380' cy='350' r='2.5' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='180' cy='380' r='3' fill='%23fff' opacity='0.75'/%3E%3Cg transform='translate(150 95)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.7'%3E%3Cpath transform='rotate(0)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3C/g%3E%3Cg transform='translate(395 60)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.6'%3E%3Cpath transform='rotate(0)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3C/g%3E%3Cg transform='translate(300 190)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.6'%3E%3Cpath transform='rotate(0)' d='M0 -10V10M-3.5 -8.5L0 -5L3.5 -8.5M-3.5 8.5L0 5L3.5 8.5' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -10V10M-3.5 -8.5L0 -5L3.5 -8.5M-3.5 8.5L0 5L3.5 8.5' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -10V10M-3.5 -8.5L0 -5L3.5 -8.5M-3.5 8.5L0 5L3.5 8.5' fill='none'/%3E%3C/g%3E%3Cg transform='translate(70 240)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.6'%3E%3Cpath transform='rotate(0)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -9V9M-3.15 -7.6499999999999995L0 -4.5L3.15 -7.6499999999999995M-3.15 7.6499999999999995L0 4.5L3.15 7.6499999999999995' fill='none'/%3E%3C/g%3E%3Cg transform='translate(225 330)' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='0.65'%3E%3Cpath transform='rotate(0)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(60)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3Cpath transform='rotate(120)' d='M0 -12V12M-4.199999999999999 -10.2L0 -6L4.199999999999999 -10.2M-4.199999999999999 10.2L0 6L4.199999999999999 10.2' fill='none'/%3E%3C/g%3E%3C/svg%3E"),
+        linear-gradient(#082531, #17606a);
+}
+
+/* ── The string of lights ──────────────────────────────────────────────────────────────────────── */
+/* The wire, and every other light on its own layer so they can take turns. */
+[data-look="winter-holidays"][data-look] :is(.nb-decor-1, .winter-lights) {
+    position: absolute;
+    left: var(--seen-x, 0);
+    top: var(--seen-y, 0);
+    width: var(--seen-width, 100%);
+    height: 52px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='52' viewBox='0 0 176 52'%3E%3Cpath d='M0 5Q44 33 88 5Q132 33 176 5' fill='none' stroke='%230a2229' stroke-width='3'/%3E%3C/svg%3E") 0 0 / 176px 52px;
+}
+
+[data-look="winter-holidays"][data-look] :is(.nb-decor-1, .winter-lights)::before,
+[data-look="winter-holidays"][data-look] :is(.nb-decor-1, .winter-lights)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+[data-look="winter-holidays"][data-look] :is(.nb-decor-1, .winter-lights)::before {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='52' viewBox='0 0 176 52'%3E%3Ccircle cx='17.6' cy='25' r='13' fill='%23ff5a5f' opacity='.28'/%3E%3Cellipse cx='17.6' cy='25' rx='6' ry='8.500' fill='%23ff5a5f'/%3E%3Cellipse cx='15.600000000000001' cy='22' rx='1.600' ry='3' fill='%23fff' opacity='.7'/%3E%3Cpath d='M14.100000000000001 13h7v5h-7z' fill='%230a2229'/%3E%3Ccircle cx='70.4' cy='25' r='13' fill='%23ffd166' opacity='.28'/%3E%3Cellipse cx='70.4' cy='25' rx='6' ry='8.500' fill='%23ffd166'/%3E%3Cellipse cx='68.4' cy='22' rx='1.600' ry='3' fill='%23fff' opacity='.7'/%3E%3Cpath d='M66.9 13h7v5h-7z' fill='%230a2229'/%3E%3Ccircle cx='132' cy='30' r='13' fill='%2365c8ff' opacity='.28'/%3E%3Cellipse cx='132' cy='30' rx='6' ry='8.500' fill='%2365c8ff'/%3E%3Cellipse cx='130' cy='27' rx='1.600' ry='3' fill='%23fff' opacity='.7'/%3E%3Cpath d='M128.5 18h7v5h-7z' fill='%230a2229'/%3E%3C/svg%3E") 0 0 / 176px 52px;
+}
+
+[data-look="winter-holidays"][data-look] :is(.nb-decor-1, .winter-lights)::after {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='52' viewBox='0 0 176 52'%3E%3Ccircle cx='44' cy='30' r='13' fill='%2358d68d' opacity='.28'/%3E%3Cellipse cx='44' cy='30' rx='6' ry='8.500' fill='%2358d68d'/%3E%3Cellipse cx='42' cy='27' rx='1.600' ry='3' fill='%23fff' opacity='.7'/%3E%3Cpath d='M40.5 18h7v5h-7z' fill='%230a2229'/%3E%3Ccircle cx='105.6' cy='25' r='13' fill='%23ff9ecb' opacity='.28'/%3E%3Cellipse cx='105.6' cy='25' rx='6' ry='8.500' fill='%23ff9ecb'/%3E%3Cellipse cx='103.6' cy='22' rx='1.600' ry='3' fill='%23fff' opacity='.7'/%3E%3Cpath d='M102.1 13h7v5h-7z' fill='%230a2229'/%3E%3Ccircle cx='158.4' cy='25' r='13' fill='%23ffb347' opacity='.28'/%3E%3Cellipse cx='158.4' cy='25' rx='6' ry='8.500' fill='%23ffb347'/%3E%3Cellipse cx='156.4' cy='22' rx='1.600' ry='3' fill='%23fff' opacity='.7'/%3E%3Cpath d='M154.9 13h7v5h-7z' fill='%230a2229'/%3E%3C/svg%3E") 0 0 / 176px 52px;
+}
+
+/* In a reveal they take turns, each dimming once in 1.6 seconds, well under three flashes a second (BR-10). */
+[data-look="winter-holidays"][data-look] .nb-revealing .nb-decor-1::before,
+[data-look="winter-holidays"][data-look] .nb-revealing .nb-decor-1::after {
+    animation: winter-lights 1.6s ease-in-out infinite;
+}
+
+[data-look="winter-holidays"][data-look] .nb-revealing .nb-decor-1::after {
+    animation-delay: -0.8s;
+}
+
+@keyframes winter-lights {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+/* ── The ornaments ─────────────────────────────────────────────────────────────────────────────── */
+[data-look="winter-holidays"][data-look] .nb-item {
+    border-radius: 50%;
+    background: radial-gradient(circle at 21% 18%, rgba(255, 255, 255, 0.8) 0 0.4em, rgba(255, 255, 255, 0.18) 0.5em 1em, transparent 1.1em), var(--glass);
+    color: var(--on-glass, #fff);
+    box-shadow: inset -0.7em -0.9em 0 rgba(0, 0, 0, 0.16), inset 0 0 0 0.18em rgba(255, 255, 255, 0.22);
+    transform-origin: 50% -1.6em;
+    animation: winter-sway 3.4s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+/* White is at least 5.9:1 on the first four; the gold one has dark lettering. */
+[data-look="winter-holidays"][data-look] .nb-v0 { --glass: #b01e34; }
+[data-look="winter-holidays"][data-look] .nb-v1 { --glass: #1d6f4c; }
+[data-look="winter-holidays"][data-look] .nb-v2 { --glass: #1f5fa8; }
+[data-look="winter-holidays"][data-look] .nb-v3 { --glass: #7a3a96; }
+[data-look="winter-holidays"][data-look] .nb-v4 { --glass: #e9b949; --on-glass: #33200a; }
+
+/* The metal cap and its hook. */
+[data-look="winter-holidays"][data-look] .nb-item::before,
+[data-look="winter-holidays"][data-look] .winter-cap::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1.3em);
+    top: -0.7em;
+    width: 2.6em;
+    height: 1.1em;
+    border-radius: 0.3em 0.3em 0.15em 0.15em;
+    background: linear-gradient(90deg, #a9781a, #ffe08a 45%, #b98420);
+}
+
+[data-look="winter-holidays"][data-look] .nb-item::after,
+[data-look="winter-holidays"][data-look] .winter-cap::after {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+    left: calc(50% - 0.55em);
+    top: -1.65em;
+    width: 1.1em;
+    height: 1.1em;
+    border: 0.2em solid #f0cc6a;
+    border-radius: 50%;
+}
+
+[data-look="winter-holidays"][data-look] .nb-text {
+    font-family: var(--pan-body);
+    font-weight: 700;
+    font-stretch: 75%;
+}
+
+[data-look="winter-holidays"][data-look] .nb-in {
+    animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), winter-sway 3.4s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="winter-holidays"][data-look] .nb-out {
+    animation: nb-out 0.26s ease-in forwards;
+}
+
+[data-look="winter-holidays"][data-look] .nb-lit {
+    scale: 1.1;
+    box-shadow: inset -0.7em -0.9em 0 rgba(0, 0, 0, 0.1), 0 0 0 0.45em #ffe9a8, 0 0 3.4em 1.2em rgba(255, 214, 110, 0.85);
+}
+
+@keyframes winter-sway {
+    from { rotate: -2.6deg; }
+    to { rotate: 2.6deg; }
+}
+
+/* ── The winner: a big gift tag ────────────────────────────────────────────────────────────────── */
+[data-look="winter-holidays"][data-look] .winner-card {
+    position: relative;
+    padding: 0.9em;
+    border: 0.7em solid #f0cc6a;
+    border-radius: 3em;
+    background: #9c1a2e;
+    color: #fff3d6;
+    box-shadow: 0 1.3em 0 rgba(4, 22, 28, 0.45);
+}
+
+/* The hole the string goes through, and the string. */
+[data-look="winter-holidays"][data-look] .winner-card::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1em);
+    top: -1.35em;
+    box-sizing: border-box;
+    width: 2em;
+    height: 2em;
+    border: 0.45em solid #f0cc6a;
+    border-radius: 50%;
+    background: #0f3b48;
+}
+
+[data-look="winter-holidays"][data-look] .winner-card::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 0.15em);
+    top: -3.4em;
+    width: 0.3em;
+    height: 3em;
+    border-radius: 1em;
+    background: #fff3d6;
+}
+
+[data-look="winter-holidays"][data-look] .winner-body {
+    padding: 1.6em 1.2em 1.8em;
+    border: 0.18em dashed rgba(240, 204, 106, 0.75);
+    border-radius: 1.8em;
+}
+
+[data-look="winter-holidays"][data-look] .winner-words {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9em;
+    color: #ffd978;
+}
+
+[data-look="winter-holidays"][data-look] .winner-words span {
+    font-family: var(--pan-display);
+    font-size: 2.5em;
+    line-height: 1.1;
+}
+
+[data-look="winter-holidays"][data-look] .winter-flake {
+    flex: none;
+    width: 2.6em;
+    height: 2.6em;
+}
+
+[data-look="winter-holidays"][data-look] .winner-name {
+    margin-top: 0.12em;
+    line-height: 1.12;
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="winter-holidays"][data-look] .still-scene .nb-item {
+    width: 11.6em;
+    height: 11.6em;
+    rotate: var(--tilt, 0deg);
+    animation: none;
+}
+
+[data-look="winter-holidays"][data-look] .still-scene .nb-text {
+    font-size: 2.4em;
+}
+
+/* The thread each ornament hangs by, up past the top of the picture. */
+[data-look="winter-holidays"][data-look] .winter-thread {
+    position: absolute;
+    left: calc(50% - 1px);
+    bottom: calc(100% + 1.5em);
+    width: 2px;
+    height: 100vh;
+    background: rgba(255, 243, 214, 0.45);
+}
+
+[data-look="winter-holidays"][data-look] .still-star .winner-card { width: 44em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="winter-holidays"][data-look] .phone-card {
+    padding-top: 2.4rem;
+    background: linear-gradient(#b01e34 0 13px, #f0cc6a 13px 17px, #fff 17px);
+}
+
+/* The entrant's name on their own ornament. */
+[data-look="winter-holidays"][data-look] .name-badge {
+    position: relative;
+    width: min(100%, 290px, 42svh);
+    aspect-ratio: 1;
+    margin-top: 44px;
+    padding: 0 30px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 21% 18%, rgba(255, 255, 255, 0.8) 0 9px, rgba(255, 255, 255, 0.18) 11px 22px, transparent 24px), #b01e34;
+    color: #fff;
+    box-shadow: inset -16px -20px 0 rgba(0, 0, 0, 0.16), inset 0 0 0 4px rgba(255, 255, 255, 0.22), 0 12px 0 rgba(4, 22, 28, 0.35);
+}
+
+[data-look="winter-holidays"][data-look] .phone-won .name-badge {
+    background: radial-gradient(circle at 21% 18%, rgba(255, 255, 255, 0.9) 0 9px, rgba(255, 255, 255, 0.35) 11px 22px, transparent 24px), #e9b949;
+    color: #33200a;
+    box-shadow: inset -16px -20px 0 rgba(120, 70, 0, 0.16), 0 0 0 5px #ffe9a8, 0 0 44px 14px rgba(255, 214, 110, 0.55);
+}
+
+[data-look="winter-holidays"][data-look] .winter-cap {
+    position: absolute;
+    inset: 0;
+    font-size: 21px;
+}
+
+[data-look="winter-holidays"][data-look] .entered-name.mud-typography {
+    position: relative;
+    line-height: 1.08;
+}
+
+[data-look="winter-holidays"][data-look] .name-long.mud-typography { font-size: min(1.75rem, 7vw); }

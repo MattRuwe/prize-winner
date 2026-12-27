@@ -21,6 +21,7 @@ public static class TestEndpoints
         group.MapPost("/reset-sessions", (
             IWebHostEnvironment environment,
             RaffleSessionService sessions,
+            LookCalendar looks,
             ILogger<Program> logger) =>
         {
             if (!environment.IsDevelopment())
@@ -29,7 +30,20 @@ public static class TestEndpoints
             }
 
             sessions.ResetAll();
+            looks.PinDay(null);
             logger.LogInformation("E2E session reset");
+            return Results.Ok();
+        });
+
+        // Sets the day seasons go by (CAP-07-BR-14; more-looks plan B4). The reset clears it. Session timers don't move.
+        group.MapPost("/season-day", (SeasonDay request, IWebHostEnvironment environment, LookCalendar looks) =>
+        {
+            if (!environment.IsDevelopment())
+            {
+                return Results.NotFound();
+            }
+
+            looks.PinDay(request.Day);
             return Results.Ok();
         });
 
@@ -74,6 +88,8 @@ public static class TestEndpoints
 
         return app;
     }
+
+    public sealed record SeasonDay(DateOnly Day);
 
     public sealed record SessionSettings(bool KeepDisconnectedEntrants, bool HostPresent, bool QrEnlarged);
 }

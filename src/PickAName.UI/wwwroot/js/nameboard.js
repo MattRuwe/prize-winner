@@ -1,6 +1,7 @@
-// The host screen's name display in the Name stickers, Game show and Prize balls looks (CAP-07; session-looks
-// plan A4 to A8). It answers the same calls as starfield.js, which Classic keeps. Names are page elements
-// filled with textContent, never markup (PR-SEC-08); looks.css draws them.
+// The host screen's name display in every look but Classic (CAP-07; session-looks plan A4 to A8). It answers the
+// same calls as starfield.js, which Classic keeps. Names are page elements filled with textContent, never markup
+// (PR-SEC-08); looks.css and css/looks/<look>.css draw them. What differs by look is its shape, which
+// js/looks/<look>.js puts in nameboard.shapes (more-looks plan B1); no code here names a look.
 //
 // - The board has places, all one size and big enough for every name at a readable size (CAP-07-BR-06), in the
 //   part of the board that can be seen: not behind the rail, Manage people or the winner (BR-12).
@@ -28,13 +29,25 @@ window.nameboard = (function () {
     const CLEAR_HOLD_MS = 600;
     const LEAVE_MS = 260;
 
-    // Sizes at scale 1, in CSS pixels. band: the sticker's colored strip. narrow: the width to fall back to
-    // when too few places fit. font: the largest lettering at scale 1.
-    const SHAPES = {
-        'name-stickers': { width: 156, narrow: 146, height: 116, band: 28, gap: 11, padX: 12, padY: 4, font: 33, variants: 4, order: 'center' },
-        'game-show': { width: 184, narrow: 148, height: 76, band: 0, gap: 8, padX: 12, padY: 8, font: 28, variants: 3, order: 'reading' },
-        'prize-balls': { width: 128, narrow: 110, height: 128, band: 0, gap: 1, padX: 8, padY: 8, font: 28, variants: 5, order: 'pile', round: true },
-    };
+    /*
+     * Each look's shape, by its data-look value. Sizes are at scale 1, in CSS pixels:
+     *   width, height   one name's place. In a round shape the height follows the width.
+     *   narrow          the width to fall back to when too few places fit.
+     *   round           a ball: the lines of a name follow its edge. Otherwise a rectangle.
+     *   band            height at the top of an item where no name goes. rise: height above an item, inside its row,
+     *                   for something drawn over its top edge. Both 0 unless set.
+     *   gap             between places. padX, padY: inside one, both sides together.
+     *   font            the largest lettering. variants: how many colors (nb-v0 and up).
+     *   order           how places fill: 'reading' (like a page), 'pile' (from the bottom), 'center' (from the middle).
+     *   blanks          true: the places nobody has yet show as nb-blank.
+     *   tilt            degrees the winner's card is turned.
+     *   adorn(item, make)  adds the look's own elements to a name's item, before its text.
+     *   region(area)    where places may go: { x, y, width, height, top, bottom }, the last two the radius of round top
+     *                   and bottom corners. The board with a small margin unless set.
+     *   scene(area)     more sizes for the look's styles: { '--name': pixels }, set on the board.
+     */
+    const shapes = {};
+    const plainRegion = area => ({ x: area.x + 12, y: area.y + 12, width: area.width - 24, height: area.height - 26, top: 0, bottom: 0 });
     // With few names the places are bigger: the largest of these at which every name still has a place.
     const SCALES = [2.1, 1.85, 1.6, 1.4, 1.2, 1];
     const LINE_HEIGHT = 1.06;
@@ -127,7 +140,7 @@ window.nameboard = (function () {
 
     // ── State ───────────────────────────────────────────────────────────────────────────────────────
 
-    let board = null, overlay = null, look = null, shape = null;
+    let board = null, overlay = null, shape = null;
     let blanks, holder, probe;
     let fullTurnMs = 60000;
     let names = [];
@@ -248,7 +261,7 @@ window.nameboard = (function () {
             const middle = n % 2 === 1 ? lineHeight / 2 : lineHeight;
             return [chord(width - pad, n * lineHeight / 2) - 1, chord(width - pad, middle) - 1].filter(w => w > 0);
         }
-        return n * lineHeight > height - shape.band * scale - shape.padY ? [] : [width - pad - 1];
+        return n * lineHeight > height - (shape.band || 0) * scale - shape.padY ? [] : [width - pad - 1];
     }
 
     // Whether each line is inside the ball at its own height.
@@ -305,8 +318,8 @@ window.nameboard = (function () {
         if (!card) return null;
         const narrow = box.left <= 1;
         const area = narrow ? { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight } : seenPart;
-        // A sticker is tilted 4 degrees, so it is a little smaller than the room it takes.
-        const tilt = look === 'name-stickers' ? Math.sin(4 * Math.PI / 180) : 0;
+        // A tilted card is a little smaller than the room it takes.
+        const tilt = Math.sin((shape.tilt || 0) * Math.PI / 180);
         // On a phone it is over the page, so it is small enough to leave the QR code clear.
         let maxHeight = area.height * (narrow ? shape.round ? 0.32 : 0.26 : 0.42);
         // A little smaller in a thin dome (Manage people open), so two rows of balls fit above it and below.
@@ -364,35 +377,6 @@ window.nameboard = (function () {
         return body.offsetHeight <= inside * 2 * 0.95 && half * half + far * far <= inside * inside;
     }
 
-    // Where places may go: the board itself, the game show's frame, or the inside of the glass dome.
-    function regionOf(area) {
-        if (look === 'game-show') {
-            const edge = edgeOf(area);
-            return { x: area.x + edge, y: area.y + edge, width: area.width - 2 * edge, height: area.height - 2 * edge, top: 0, bottom: 0 };
-        }
-        if (look === 'prize-balls') {
-            const dome = domeOf(area);
-            const glass = 10;
-            return {
-                x: dome.x + glass, y: dome.y + glass, width: dome.width - 2 * glass, height: dome.height - 2 * glass,
-                top: Math.max(0, dome.top - glass), bottom: Math.max(0, dome.bottom - glass),
-            };
-        }
-        return { x: area.x + 12, y: area.y + 12, width: area.width - 24, height: area.height - 26, top: 0, bottom: 0 };
-    }
-
-    // How deep the game show's frame of light bulbs is.
-    const edgeOf = area => Math.min(38, area.width * 0.06);
-
-    function domeOf(area) {
-        const width = Math.max(0, area.width - 28);
-        const height = Math.max(0, area.height - 10 - Math.min(48, area.height * 0.09));
-        return {
-            x: area.x + 14, y: area.y + 10, width: width, height: height,
-            top: Math.min(230, width * 0.3, height * 0.36), bottom: Math.min(110, width * 0.2, height * 0.2),
-        };
-    }
-
     // The free stretches of one row, clear of the winner and of the dome's round corners.
     function stretches(region, y, height, winner, gap) {
         let left = region.x, right = region.x + region.width;
@@ -446,7 +430,7 @@ window.nameboard = (function () {
         return best;
     }
 
-    // The order the places fill in: the game board like a page, the dome from the bottom, stickers from the middle.
+    // The order the places fill in: like a page, from the bottom, or from the middle.
     function inOrder(places, region, width, height) {
         const cx = region.x + region.width / 2, cy = region.y + region.height / 2;
         const across = p => Math.abs(p.x + width / 2 - cx);
@@ -458,7 +442,7 @@ window.nameboard = (function () {
         }[shape.order]);
     }
 
-    // A few names take the middle of the board, or the bottom of the dome, in rows as even as they go.
+    // A few names take the middle of the board, or the bottom of a pile, in rows as even as they go.
     function gather(places, count, region, height) {
         const rows = [];
         for (const place of places) {
@@ -466,8 +450,9 @@ window.nameboard = (function () {
             if (row) row.push(place);
             else rows.push([place]);
         }
-        // From the bottom of a dome; elsewhere the widest rows are all alike.
-        if (shape.round) rows.reverse();
+        // A pile starts at the bottom; elsewhere the widest rows are all alike.
+        const pile = shape.order === 'pile';
+        if (pile) rows.reverse();
         let needed = 0;
         for (let room = 0; room < count; needed++) room += rows[needed].length;
         const between = (region.height - needed * height) / (needed + 1);
@@ -479,18 +464,21 @@ window.nameboard = (function () {
             left -= take;
             const step = row.length > 1 ? row[1].x - row[0].x : 0;
             const first = (row[0].x + row[row.length - 1].x) / 2 - step * (take - 1) / 2;
-            const y = shape.round ? row[0].y : region.y + between + i * (height + between);
+            const y = pile ? row[0].y : region.y + between + i * (height + between);
             for (let n = 0; n < take; n++) gathered.push({ x: first + n * step, y: y });
         }
         return gathered;
     }
+
+    // An item's row: the item and the room above it.
+    const riseOf = scale => (shape.rise || 0) * scale;
 
     function planPlaces(area, winner) {
         // CAP-07-BR-06: 20 pixels on a screen 1280×720 or larger, 16 on a smaller one.
         const large = (window.screen.width >= 1280 && window.screen.height >= 720) || (window.innerWidth >= 1280 && window.innerHeight >= 720);
         const minFont = large ? 20 : 16;
         const base = large ? Math.max(1, Math.min(1.8, 1 + (Math.min(area.width / 845, area.height / 720) - 1) * 0.5)) : 0.8;
-        const region = regionOf(area);
+        const region = (shape.region || plainRegion)(area);
         const sizes = SCALES.map(s => [shape.width, s * base]);
         if (shape.narrow < shape.width) sizes.push([shape.narrow, base]);
 
@@ -505,7 +493,7 @@ window.nameboard = (function () {
                 height += 8;
                 if (shape.round) width += 8;
             }
-            const places = placesOf(region, width, height, winner, shape.gap);
+            const places = placesOf(region, width, height + riseOf(scale), winner, shape.gap);
             const option = { places: places, width: width, height: height, scale: scale, minFont: minFont };
             const usual = acrossAtOne === shape.width && scale === base;
             if (places.length >= wanted || (usual && places.length >= ENOUGH_PLACES)) {
@@ -514,9 +502,11 @@ window.nameboard = (function () {
             }
             if (best === null || places.length > best.places.length) best = option;
         }
-        // The game board shows every tile, empty or not.
+        // A board that shows its free places shows them all.
         const few = names.length || (shape.round ? 8 : 5);
-        if (!winner && look !== 'game-show' && few < best.places.length) best.places = gather(best.places, few, region, best.height);
+        const rise = riseOf(best.scale);
+        if (!winner && !shape.blanks && few < best.places.length) best.places = gather(best.places, few, region, best.height + rise);
+        best.places = best.places.map(p => ({ x: p.x, y: p.y + rise }));
         inOrder(best.places, region, best.width, best.height);
         return best;
     }
@@ -534,12 +524,7 @@ window.nameboard = (function () {
 
     function newItem(name) {
         const item = make('nb-item nb-v' + nextColor());
-        if (shape.band > 0) {
-            const band = make('nb-band', item);
-            const hello = document.createElement('b');
-            hello.textContent = 'Hello';
-            band.append(hello, ' my name is');
-        }
+        if (shape.adorn) shape.adorn(item, make);
         make('nb-text', make('nb-box', item)).textContent = name;
         return item;
     }
@@ -627,25 +612,19 @@ window.nameboard = (function () {
         drawScene(area);
     }
 
-    // What the look draws around the names: looks.css places it by these.
+    // What the look draws around the names: its styles place it by these.
     function drawScene(area) {
-        const dome = domeOf(area);
-        const edge = edgeOf(area);
-        // Bulbs sit about 22 pixels apart, a whole number of pairs to each side.
-        const bulbs = length => length / Math.max(2, 2 * Math.round(length / 44));
         const sizes = {
-            '--edge': edge, '--bulb-x': bulbs(area.width - edge * 0.4), '--bulb-y': bulbs(area.height - edge * 0.4),
             '--seen-x': area.x, '--seen-y': area.y, '--seen-width': area.width, '--seen-height': area.height,
-            '--dome-top': dome.top, '--dome-bottom': dome.bottom, '--dome-height': dome.height,
+            ...(shape.scene ? shape.scene(area) : {}),
         };
         for (const key of Object.keys(sizes)) board.style.setProperty(key, sizes[key] + 'px');
         board.classList.toggle('nb-tiny', area.width < 150 || area.height < 150);
         blanks.textContent = '';
-        // The game board's empty tiles always show. Before anyone has entered, a few stickers and balls wait
-        // with no name on them.
-        const waiting = look === 'game-show' || names.length === 0 ? plan.places : [];
+        // Before anyone has entered, a few items wait with no name on them.
+        const waiting = shape.blanks || names.length === 0 ? plan.places : [];
         for (const [i, place] of waiting.entries()) {
-            const blank = look === 'game-show' ? make('nb-blank') : newItem('');
+            const blank = shape.blanks ? make('nb-blank') : newItem('');
             blanks.appendChild(blank);
             blank.classList.add('nb-waiting');
             blank.style.fontSize = 10 * plan.scale + 'px';
@@ -792,16 +771,18 @@ window.nameboard = (function () {
     }
 
     const api = {
+        // js/looks/<look>.js puts its look's shape here; App.razor loads those files right after this one.
+        shapes: shapes,
+
         // options: { look, overlayId, fullTurnSeconds }: the page's data-look value, the winner overlay's id
         // and CAP-07-CFG-01.
         init: function (boardId, options) {
             // Whatever ran before (an earlier circuit's board) stops first, as in the starfield.
             api.destroy();
             const el = document.getElementById(boardId);
-            if (!el || !SHAPES[options.look]) return;
+            if (!el || !shapes[options.look]) return;
             board = el;
-            look = options.look;
-            shape = SHAPES[look];
+            shape = shapes[options.look];
             overlay = document.getElementById(options.overlayId);
             fullTurnMs = options.fullTurnSeconds * 1000;
 

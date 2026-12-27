@@ -1,0 +1,314 @@
+/* The Game show look (CAP-07): everything that is only this look's. What every look shares is css/looks.css, which loads
+   first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit
+   together: docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="game-show"]) {
+    --pan-paper: #4a0d3f;
+    --pan-ink: #ffffff;
+    --pan-ink-quiet: #f6cfe6;
+    --pan-sky: #c0124f;
+    --pan-quiet: #ffffff;
+    --pan-on-sky: #ffffff;
+    --pan-win: #ffe14a;
+    --pan-on-win: #3b0932;
+    --pan-solid: #2b0524;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #ffffff;
+    --pan-box: #5f1852;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(255, 255, 255, 0.25);
+    --pan-scrim: rgba(27, 2, 22, 0.7);
+    --pan-edge: #ffffff;
+    --pan-press: #a87d00;
+    --pan-press-main: #a87d00;
+    --pan-display: "Bowlby One", Impact, "Arial Black", sans-serif;
+    --pan-body: Nunito, "Trebuchet MS", Arial, sans-serif;
+    --mud-default-borderradius: 14px;
+    --mud-palette-primary: #ffe14a;
+    --mud-palette-primary-rgb: 255, 225, 74;
+    --mud-palette-primary-text: #3b0932;
+    --mud-palette-primary-darken: #ffd000;
+    --mud-palette-primary-lighten: #ffeb85;
+    --mud-palette-primary-hover: rgba(255, 225, 74, 0.16);
+    --mud-palette-secondary: #f6cfe6;
+    --mud-palette-secondary-rgb: 246, 207, 230;
+    --mud-palette-secondary-text: #3b0932;
+    --mud-palette-secondary-darken: #eeb0d5;
+    --mud-palette-secondary-lighten: #fbe5f2;
+    --mud-palette-secondary-hover: rgba(246, 207, 230, 0.14);
+    --mud-palette-warning: #ffe14a;
+    --mud-palette-warning-rgb: 255, 225, 74;
+    --mud-palette-warning-text: #3b0932;
+    --mud-palette-warning-darken: #ffd000;
+    --mud-palette-warning-lighten: #ffeb85;
+    --mud-palette-warning-hover: rgba(255, 225, 74, 0.16);
+    --mud-palette-error: #ffb4ab;
+    --mud-palette-error-rgb: 255, 180, 171;
+    --mud-palette-error-text: #3b0932;
+    --mud-palette-error-darken: #ff9a8e;
+    --mud-palette-error-lighten: #ffd0ca;
+    --mud-palette-error-hover: rgba(255, 180, 171, 0.14);
+    --mud-palette-info: #ffe14a;
+    --mud-palette-info-rgb: 255, 225, 74;
+    --mud-palette-info-text: #3b0932;
+    --mud-palette-info-darken: #ffd000;
+    --mud-palette-info-lighten: #ffeb85;
+    --mud-palette-info-hover: rgba(255, 225, 74, 0.16);
+    --mud-palette-text-primary: #ffffff;
+    --mud-palette-text-primary-rgb: 255, 255, 255;
+    --mud-palette-text-secondary: #f6cfe6;
+    --mud-palette-text-disabled: #c39ab8;
+    --mud-palette-background: #4a0d3f;
+    --mud-palette-surface: #5f1852;
+    --mud-palette-appbar-text: #ffffff;
+    --mud-palette-action-default: #f6cfe6;
+    --mud-palette-action-default-hover: rgba(255, 255, 255, 0.12);
+    --mud-palette-action-disabled: #cfa6c4;
+    --mud-palette-action-disabled-background: #6d2a60;
+    --mud-palette-lines-inputs: #d79bc8;
+    --mud-palette-lines-default: #84447a;
+    --mud-palette-divider: #84447a;
+    --mud-palette-overlay-dark: rgba(27, 2, 22, 0.7);
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 400;
+    --pan-scene: #c0124f;
+    --pan-shade: rgba(43, 5, 36, 0.55);
+    --pan-button-radius: 999px;
+    --label-ink: #3b0932;
+    --label-paper: #fff;
+    --label-weight: 900;
+    --label-1: #ffe14a;
+    --label-2: #37d0e6;
+    --label-3: #ffe14a;
+    --label-4: #37d0e6;
+    --newest-paper: #ffe14a;
+    --newest-ink: #3b0932;
+    --confetti-0: #ffe14a;
+    --confetti-1: #37d0e6;
+    --confetti-2: #ff9ac4;
+    --confetti-3: #ffe14a;
+    --confetti-4: #ffffff;
+}
+
+[data-look="game-show"][data-look] .qr-image {
+    box-shadow: 0 0 0 4px #ffe14a;
+}
+
+[data-look="game-show"][data-look] .sky::before {
+    content: "";
+    position: absolute;
+}
+
+/* Sunburst rays, turning slowly: each spot changes between two close pinks every few seconds. */
+[data-look="game-show"][data-look] :is(.sky, .entrant-view, .join-message)::before,
+[data-look="game-show"][data-look].message-page::before {
+    left: 50%;
+    top: 50%;
+    width: 240vmax;
+    height: 240vmax;
+    margin: -120vmax 0 0 -120vmax;
+    background: repeating-conic-gradient(#d81b60 0deg 10deg, #c0124f 10deg 20deg);
+    animation: rays-turn 120s linear infinite;
+}
+
+@keyframes rays-turn {
+    to { transform: rotate(360deg); }
+}
+
+/* Game show */
+[data-look="game-show"][data-look] :is(.nb-item, .nb-blank) {
+    border-radius: 1em;
+}
+
+[data-look="game-show"][data-look] .nb-item {
+    background: #fff;
+    color: #3b0932;
+    box-shadow: inset 0 -0.45em 0 rgba(59, 9, 50, 0.16);
+}
+
+[data-look="game-show"][data-look] .nb-v1 { background: #ffe3ef; }
+
+[data-look="game-show"][data-look] .nb-v2 { background: #dff8fd; }
+
+[data-look="game-show"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 400;
+}
+
+[data-look="game-show"][data-look] .nb-lit {
+    scale: 1.12;
+    background: #ffe14a;
+    box-shadow: 0 0 0 0.5em #ff7a1a, 0 0 2.6em 0.6em rgba(255, 225, 74, 0.75);
+}
+
+[data-look="game-show"][data-look] .nb-blank {
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: #4a0d3f;
+    box-shadow: inset 0 0 0 2px #6d2a60;
+}
+
+/* The frame: light bulbs around a dark panel. Every other bulb is on its own layer, so they can take turns. */
+[data-look="game-show"][data-look] .nb-decor-1 {
+    left: calc(var(--seen-x) + var(--edge) * 0.2);
+    top: calc(var(--seen-y) + var(--edge) * 0.2);
+    width: calc(var(--seen-width) - var(--edge) * 0.4);
+    height: calc(var(--seen-height) - var(--edge) * 0.4);
+    border-radius: 28px;
+    background: #4a0d3f;
+    box-shadow: 0 10px 0 rgba(43, 5, 36, 0.45);
+}
+
+[data-look="game-show"][data-look] .nb-decor-1::before,
+[data-look="game-show"][data-look] .nb-decor-1::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-size: calc(var(--bulb-x) * 2) calc(var(--bulb-y) * 2);
+}
+
+[data-look="game-show"][data-look] .nb-decor-1::before {
+    background-image:
+        radial-gradient(circle at 25% 25%, #ffe98a 0 4.5px, transparent 5.5px),
+        radial-gradient(circle at 75% 75%, #ffe98a 0 4.5px, transparent 5.5px);
+}
+
+[data-look="game-show"][data-look] .nb-decor-1::after {
+    background-image:
+        radial-gradient(circle at 75% 25%, #ffe98a 0 4.5px, transparent 5.5px),
+        radial-gradient(circle at 25% 75%, #ffe98a 0 4.5px, transparent 5.5px);
+}
+
+[data-look="game-show"][data-look] .nb-decor-2 {
+    left: calc(var(--seen-x) + var(--edge) * 0.8);
+    top: calc(var(--seen-y) + var(--edge) * 0.8);
+    width: calc(var(--seen-width) - var(--edge) * 1.6);
+    height: calc(var(--seen-height) - var(--edge) * 1.6);
+    border-radius: 14px;
+    background: #2b0524;
+}
+
+/* The bulbs take turns, each dimming once every 1.2 seconds, well under three flashes a second (BR-10). */
+[data-look="game-show"][data-look] .nb-revealing .nb-decor-1::before,
+[data-look="game-show"][data-look] .nb-revealing .nb-decor-1::after {
+    animation: bulbs 1.2s ease-in-out infinite;
+}
+
+[data-look="game-show"][data-look] .nb-revealing .nb-decor-1::after {
+    animation-delay: -0.6s;
+}
+
+@keyframes bulbs {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+[data-look="game-show"][data-look] .nb-in {
+    animation: nb-flip-in 0.4s ease-out;
+}
+
+[data-look="game-show"][data-look] .nb-out {
+    animation: nb-flip-out 0.2s ease-in forwards;
+}
+
+@keyframes nb-flip-in {
+    0%, 40% { transform: perspective(600px) rotateX(-90deg); }
+}
+
+@keyframes nb-flip-out {
+    to { transform: perspective(600px) rotateX(90deg); }
+}
+
+[data-look="game-show"][data-look] .winner-card {
+    padding: 2.4em;
+    border-radius: 3.6em;
+    background: radial-gradient(circle, #fff3b8 0 0.5em, transparent 0.6em) 0 0 / 2.4em 2.4em round, #d7122f;
+    color: #3b0932;
+    box-shadow: 0 1.4em 0 rgba(43, 5, 36, 0.6);
+}
+
+[data-look="game-show"][data-look] .winner-body {
+    padding: 2em 1.2em 2.4em;
+    border-radius: 1.8em;
+    background: #ffe14a;
+}
+
+[data-look="game-show"][data-look] .winner-words {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1em;
+}
+
+[data-look="game-show"][data-look] .winner-words span {
+    font-family: var(--pan-display);
+    font-size: 2.1em;
+    line-height: 1.1;
+}
+
+[data-look="game-show"][data-look] .winner-name {
+    margin-top: 0.2em;
+}
+
+.still-board {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.2em;
+    padding: 1.4em;
+    border: 3em solid transparent;
+    border-radius: 3.6em;
+    background:
+        linear-gradient(#2b0524, #2b0524) padding-box,
+        radial-gradient(circle, #ffe98a 0 0.6em, transparent 0.7em) 0 0 / 3em 3em round border-box,
+        #4a0d3f border-box;
+}
+
+.still-board .nb-item {
+    width: auto;
+    height: 9em;
+}
+
+[data-look="game-show"][data-look] .still-star .winner-card { width: 48em; }
+
+[data-look="game-show"][data-look] .phone-card {
+    box-shadow: 0 0 0 5px #ffe14a, 0 14px 0 rgba(43, 5, 36, 0.55);
+}
+
+[data-look="game-show"][data-look] .name-badge {
+    min-height: 150px;
+    padding: 34px 28px;
+    border: 20px solid transparent;
+    border-radius: 34px;
+    background:
+        linear-gradient(#fff, #fff) padding-box,
+        radial-gradient(circle, #fff3b8 0 4.5px, transparent 5.5px) 0 0 / 20px 20px round border-box,
+        #4a0d3f border-box;
+    color: #3b0932;
+    box-shadow: 0 12px 0 rgba(43, 5, 36, 0.55);
+}
+
+[data-look="game-show"][data-look] .phone-won .name-badge {
+    background:
+        linear-gradient(#ffe14a, #ffe14a) padding-box,
+        radial-gradient(circle, #fff3b8 0 4.5px, transparent 5.5px) 0 0 / 20px 20px round border-box,
+        #d7122f border-box;
+}
+
+[data-look="game-show"][data-look] .name-badge {
+    padding: 26px 10px 30px;
+}
+
+[data-look="game-show"][data-look] .name-short.mud-typography { font-size: min(2.7rem, 11vw); }
+
+[data-look="game-show"][data-look] .name-medium.mud-typography { font-size: min(1.9rem, 7.6vw); }
+
+[data-look="game-show"][data-look] .name-long.mud-typography { font-size: min(1.5rem, 6vw); }

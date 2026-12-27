@@ -15,9 +15,7 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     // ---------------------------------------------------------------------------------------------
 
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
+    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
     public async Task AC_07_14_ConfettiFallsOnceOnHostAndPhone(string look)
     {
         var host = await CreateAsync(look);
@@ -153,9 +151,7 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     // ---------------------------------------------------------------------------------------------
 
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
+    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
     public async Task AC_07_17_ReducedMotionStaysStill(string look)
     {
         var phonePage = await NewPhoneAsync();
@@ -201,10 +197,7 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     }
 
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
-    [DataRow(Looks.Classic)]
+    [DynamicData(nameof(Looks.AllRows), typeof(Looks))]
     public async Task AC_07_19_QrCodeIsDarkOnWhiteWithAMargin(string look)
     {
         // That it opens the join link when scanned is AC-03-01's unit test (JoinLinkQrCodeTests), and a real phone's.

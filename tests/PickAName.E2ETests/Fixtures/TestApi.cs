@@ -13,6 +13,16 @@ public static class TestApi
 
     private static string Url(string path) => $"{TestConfig.BaseUrl}/api/test{path}";
 
+    /// <summary>
+    /// The day seasons go by, such as "2026-12-26", until the next reset (CAP-07-BR-14; more-looks plan B4). It moves no
+    /// session timer.
+    /// </summary>
+    public static async Task SetSeasonDayAsync(string day)
+    {
+        var response = await Http.PostAsJsonAsync(Url("/season-day"), new { day });
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, $"Setting the season day to {day} failed.");
+    }
+
     /// <summary>The CAP-04 stand-in: an entrant joins.</summary>
     public static async Task AddEntrantAsync(string sessionId, string name)
     {

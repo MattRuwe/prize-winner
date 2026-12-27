@@ -1,0 +1,231 @@
+/* The Name stickers look (CAP-07): everything that is only this look's. What every look shares is css/looks.css, which loads
+   first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit
+   together: docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="name-stickers"]) {
+    --pan-paper: #ffffff;
+    --pan-ink: #23180b;
+    --pan-ink-quiet: #5c4d3a;
+    --pan-sky: #ffd21f;
+    --pan-quiet: #23180b;
+    --pan-on-sky: #23180b;
+    --pan-win: #d7263d;
+    --pan-on-win: #ffffff;
+    --pan-solid: #23180b;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #1769d2;
+    --pan-box: #ffffff;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(35, 24, 11, 0.18);
+    --pan-scrim: rgba(35, 24, 11, 0.55);
+    --pan-edge: #23180b;
+    --pan-press: #8c1022;
+    --pan-press-main: #0d4590;
+    --pan-display: "Permanent Marker", "Marker Felt", "Comic Sans MS", cursive;
+    --pan-body: Rubik, "Trebuchet MS", Arial, sans-serif;
+    --mud-default-borderradius: 12px;
+    --mud-palette-primary: #1769d2;
+    --mud-palette-primary-rgb: 23, 105, 210;
+    --mud-palette-primary-text: #ffffff;
+    --mud-palette-primary-darken: #1259b5;
+    --mud-palette-primary-lighten: #4a8ee3;
+    --mud-palette-primary-hover: rgba(23, 105, 210, 0.1);
+    --mud-palette-secondary: #5c4d3a;
+    --mud-palette-secondary-rgb: 92, 77, 58;
+    --mud-palette-secondary-text: #ffffff;
+    --mud-palette-secondary-darken: #463a2b;
+    --mud-palette-secondary-lighten: #7d6c56;
+    --mud-palette-secondary-hover: rgba(92, 77, 58, 0.1);
+    --mud-palette-warning: #d7263d;
+    --mud-palette-warning-rgb: 215, 38, 61;
+    --mud-palette-warning-text: #ffffff;
+    --mud-palette-warning-darken: #b91c31;
+    --mud-palette-warning-lighten: #e65467;
+    --mud-palette-warning-hover: rgba(215, 38, 61, 0.1);
+    --mud-palette-error: #b3261e;
+    --mud-palette-error-rgb: 179, 38, 30;
+    --mud-palette-error-text: #ffffff;
+    --mud-palette-error-darken: #8f1c16;
+    --mud-palette-error-lighten: #d5564e;
+    --mud-palette-error-hover: rgba(179, 38, 30, 0.08);
+    --mud-palette-info: #1769d2;
+    --mud-palette-info-rgb: 23, 105, 210;
+    --mud-palette-info-text: #ffffff;
+    --mud-palette-info-darken: #1259b5;
+    --mud-palette-info-lighten: #4a8ee3;
+    --mud-palette-info-hover: rgba(23, 105, 210, 0.1);
+    --mud-palette-text-primary: #23180b;
+    --mud-palette-text-primary-rgb: 35, 24, 11;
+    --mud-palette-text-secondary: #5c4d3a;
+    --mud-palette-text-disabled: #8a7d6c;
+    --mud-palette-background: #ffffff;
+    --mud-palette-surface: #ffffff;
+    --mud-palette-appbar-text: #23180b;
+    --mud-palette-action-default: #23180b;
+    --mud-palette-action-default-hover: rgba(35, 24, 11, 0.08);
+    --mud-palette-action-disabled: #7c705f;
+    --mud-palette-action-disabled-background: #ece6db;
+    --mud-palette-lines-inputs: #8a7d6c;
+    --mud-palette-lines-default: #d9d0c2;
+    --mud-palette-divider: #d9d0c2;
+    --mud-palette-overlay-dark: rgba(35, 24, 11, 0.55);
+    --pan-heading: var(--pan-body);
+    --pan-heading-weight: 800;
+    --pan-scene: radial-gradient(circle, #ffc60a 0 3px, transparent 3.5px) 0 0 / 26px 26px, #ffd21f;
+    --pan-shade: rgba(35, 24, 11, 0.28);
+    --label-ink: #23180b;
+    --label-paper: #fff;
+    --label-font: var(--pan-display);
+    --label-weight: 400;
+    --label-1: #d7263d;
+    --label-2: #1769d2;
+    --label-3: #008055;
+    --label-4: #7b2fbe;
+    --newest-paper: #d7263d;
+    --newest-ink: #fff;
+    --confetti-0: #d7263d;
+    --confetti-1: #1769d2;
+    --confetti-2: #008055;
+    --confetti-3: #7b2fbe;
+    --confetti-4: #ffffff;
+}
+
+/* Name stickers */
+[data-look="name-stickers"][data-look] .nb-item {
+    rotate: var(--tilt, 0deg);
+    overflow: hidden;
+    border-radius: 1.2em;
+    background: #fff;
+    color: #23180b;
+    box-shadow: 0 0.4em 0 rgba(35, 24, 11, 0.28);
+}
+
+[data-look="name-stickers"][data-look] .nb-v0 { --band: #d7263d; }
+
+[data-look="name-stickers"][data-look] .nb-v1 { --band: #1769d2; }
+
+[data-look="name-stickers"][data-look] .nb-v2 { --band: #008055; }
+
+[data-look="name-stickers"][data-look] .nb-v3 { --band: #7b2fbe; }
+
+.nb-band {
+    flex: none;
+    box-sizing: border-box;
+    height: calc(2.8em / 1.3);
+    padding-top: 0.2em;
+    background: var(--band);
+    color: #fff;
+    font: 600 1.3em/1.3 var(--pan-body);
+    white-space: nowrap;
+}
+
+.nb-band b {
+    font-size: 1.3em;
+    line-height: 1;
+    font-weight: 800;
+}
+
+[data-look="name-stickers"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 400;
+}
+
+[data-look="name-stickers"][data-look] .nb-lit {
+    scale: 1.24;
+    background: #fff0a3;
+    outline: 0.5em solid #23180b;
+}
+
+[data-look="name-stickers"][data-look] .winner-card {
+    rotate: -4deg;
+    overflow: hidden;
+    border-radius: 2.6em;
+    background: #fff;
+    color: #23180b;
+    box-shadow: 0 1.3em 0 rgba(35, 24, 11, 0.3);
+}
+
+[data-look="name-stickers"][data-look] .winner-words {
+    padding: 0.9em 0 1em;
+    background: #d7263d;
+    color: #fff;
+}
+
+[data-look="name-stickers"][data-look] .winner-words b {
+    display: block;
+    font-size: 4.4em;
+    line-height: 1;
+    font-weight: 800;
+}
+
+[data-look="name-stickers"][data-look] .winner-words span {
+    font-size: 1.9em;
+    line-height: 1.2;
+    font-weight: 600;
+}
+
+[data-look="name-stickers"][data-look] .winner-name {
+    padding: 0.3em 0.25em 0.42em;
+}
+
+[data-look="name-stickers"][data-look] .still-star .winner-card { width: 42em; }
+
+[data-look="name-stickers"][data-look] .home-title.mud-typography {
+    font-family: var(--pan-display);
+    font-weight: 400;
+    font-size: clamp(2.9rem, 3.6vw, 4.2rem);
+    white-space: nowrap;
+    rotate: -2deg;
+    color: #d7263d;
+}
+
+[data-look="name-stickers"][data-look] .phone-card {
+    padding-top: 2.4rem;
+    background: linear-gradient(#d7263d 0 16px, #fff 16px);
+}
+
+[data-look="name-stickers"][data-look] .name-badge {
+    overflow: hidden;
+    rotate: -4deg;
+    border-radius: 24px;
+    background: #fff;
+    color: #23180b;
+    box-shadow: 0 10px 0 rgba(35, 24, 11, 0.3);
+}
+
+.badge-band {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px 0 14px;
+    background: #1769d2;
+    color: #fff;
+    font-weight: 600;
+    font-size: 1.1rem;
+    line-height: 1.25;
+}
+
+.badge-band b {
+    display: block;
+    font-size: 2.3rem;
+    line-height: 1;
+    font-weight: 800;
+}
+
+.phone-won .badge-band {
+    background: #d7263d;
+}
+
+[data-look="name-stickers"][data-look] .entered-name.mud-typography {
+    padding: 1.5rem 0.75rem 1.9rem;
+    font-weight: 400;
+}
+
+@media (max-width: 760px) {
+    /* No room beside the big sticker. */
+    [data-look="name-stickers"].home .still-spot:nth-child(n + 4):nth-child(-n + 7) {
+        display: none;
+    }
+}

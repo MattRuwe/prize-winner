@@ -32,6 +32,9 @@ public static class CoreServiceCollectionExtensions
         // The session engine (plan A1): singletons with no scoped dependency (PR-ARCH-10).
         services.AddSingleton<RaffleSessionStore>();
 
+        // CAP-07-BR-14 (more-looks plan B2): the look in season.
+        services.AddSingleton<LookCalendar>();
+
         // CAP-05-BR-03 (plan A9): the one production draw source.
         services.AddSingleton<IDrawRandom, CryptoDrawRandom>();
         services.AddSingleton<RaffleSessionService>();

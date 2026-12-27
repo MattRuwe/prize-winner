@@ -1,9 +1,10 @@
 @page "/not-found"
+@inject LookCalendar Looks
 
 <PageTitle>Not found - Pick-a-Name</PageTitle>
 
-@* Name stickers, like every page with no session (CAP-07-BR-03). *@
-<div class="message-page" data-look="@LookNames.Attribute(null)">
+@* The default look, like every page with no session (CAP-07-BR-03). No circuit, so once per request. *@
+<div class="message-page" data-look="@LookRegistry.Attribute(Looks.DefaultLook())">
     <div class="message-card">
         <MudText Typo="Typo.h4" GutterBottom="true">Page not found</MudText>
         <MudText Typo="Typo.body1" Class="mb-4">There's nothing at this address.</MudText>

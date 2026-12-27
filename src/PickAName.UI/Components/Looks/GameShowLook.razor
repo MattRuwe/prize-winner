@@ -1,0 +1,25 @@
+@inherits LookParts
+@* Game show (CAP-07): tiles on a board framed in light bulbs. *@
+
+@code {
+    public override SessionLook Look => SessionLook.GameShow;
+
+    public override string Label => "Game show";
+
+    public override string Fonts => "Bowlby+One&family=Nunito:wght@400..900";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words"><Trophy /> <span>We have a winner!</span> <Trophy /></div>;
+
+    public override RenderFragment? Badge(bool hasWon) => hasWon ? @<Trophy /> : null;
+
+    public override RenderFragment StillScene =>
+        @<div class="still-board">
+            @foreach (var (name, i) in Tiles.Select((n, i) => (n, i)))
+            {
+                <div class="@($"nb-item nb-v{i % 3}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            }
+            <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words"><Trophy /></div><div class="winner-name">Your name</div></div></div></div>
+        </div>;
+
+    private static readonly string[] Tiles = ["Maria", "Wei", "Aisha", "James", "Priya", "Mateo", "Fatima", "Kenji", "Olga", "Amara", "Sam", "Noor", "Luis", "Mei", "Tomas"];
+}

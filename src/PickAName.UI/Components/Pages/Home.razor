@@ -4,13 +4,14 @@
 @inject HostBrowser HostBrowser
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject LookCalendar Looks
 
 <PageTitle>Pick-a-Name</PageTitle>
 
-@* The home page (CAP-03 UI table, Home row), in the Name stickers look (CAP-07-BR-03). It never shows the host screen (CAP-03-DEC-11, plan A21). *@
+@* The home page (CAP-03 UI table, Home row), in the default look (CAP-07-BR-03). It never shows the host screen (CAP-03-DEC-11, plan A21). *@
 @* data-interactive: "yes" once the circuit has rendered the page, so a test can wait for it. *@
-<div data-testid="home" class="home" data-look="@LookNames.Attribute(null)" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
-    <StillSky Look="SessionLook.NameStickers" />
+<div data-testid="home" class="home" data-look="@LookRegistry.Attribute(OpenedLook!.Value)" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
+    <StillSky Look="OpenedLook!.Value" />
 
     <div class="rail">
     <MudText Typo="Typo.h1" HtmlTag="h1" Class="home-title">Pick-a-Name</MudText>
@@ -50,11 +51,19 @@
 </div>
 
 @code {
+    /// <summary>
+    /// The default look when the page opened, settled once and kept through prerender, a reconnect and a resume
+    /// (CAP-07-BR-14; more-looks plan B3).
+    /// </summary>
+    [PersistentState] public SessionLook? OpenedLook { get; set; }
+
     private RaffleSessionSnapshot? _hosted;
     private bool _showEnded;
 
     protected override void OnInitialized()
     {
+        OpenedLook ??= Looks.DefaultLook();
+
         // Pre-build review Phase 3, M1: a circuit that never received this browser's credential reloads.
         if (!HostBrowser.HasCredential)
         {

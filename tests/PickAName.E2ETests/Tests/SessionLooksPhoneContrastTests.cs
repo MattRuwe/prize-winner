@@ -11,9 +11,6 @@ namespace PickAName.E2ETests.Tests;
 public class SessionLooksPhoneContrastTests : SessionLooksTestBase
 {
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
-    [DataRow(Looks.Classic)]
+    [DynamicData(nameof(Looks.AllRows), typeof(Looks))]
     public Task AC_07_18_ContrastKeyboardAndNoFastFlashing(string look) => CheckContrastKeyboardAndFlashingAsync(look, 375, 667);
 }

@@ -76,9 +76,35 @@ public class RaffleSessionOptionsTests
         }
     }
 
+    // CAP-07-CFG-02: any known time zone, and nothing else.
+    [TestMethod]
+    [DataRow("America/New_York", true)]
+    [DataRow("America/Chicgo", false)]
+    [DataRow("", false)]
+    public void AnUnknownSeasonTimeZoneStopsStartup(string zone, bool valid)
+    {
+        using var provider = CoreServices.Build(new Dictionary<string, string?>
+        {
+            ["App:BaseUrl"] = "https://www.picka.name",
+            ["RaffleSessions:SeasonTimeZone"] = zone,
+        });
+        var startup = provider.GetRequiredService<IStartupValidator>();
+
+        if (valid)
+        {
+            startup.Validate();
+            Assert.AreEqual(zone, provider.GetRequiredService<IOptions<RaffleSessionOptions>>().Value.SeasonTimeZone);
+        }
+        else
+        {
+            var error = Assert.ThrowsExactly<OptionsValidationException>(() => startup.Validate());
+            StringAssert.Contains(error.Message, "SeasonTimeZone");
+        }
+    }
+
     // CAP-03-CFG-01 to CFG-03 defaults: 30 minutes, 500 entrants, 60 characters; CAP-04-CFG-01 and
     // CFG-02: 2 minutes, 30 characters; CFG-03 and CFG-04: 30 wrong codes, 1 minute; CAP-05-CFG-01 and CFG-02: 3 seconds, 2 seconds;
-    // CAP-07-CFG-01: 60 seconds.
+    // CAP-07-CFG-01: 60 seconds; CFG-02: US Central.
     [TestMethod]
     public void DefaultsAreTheSpecsValues()
     {
@@ -96,9 +122,10 @@ public class RaffleSessionOptionsTests
         Assert.AreEqual(3, options.RevealDurationSeconds);
         Assert.AreEqual(2, options.PostLandingLockoutSeconds);
         Assert.AreEqual(60, options.NamesFullTurnSeconds);
+        Assert.AreEqual("America/Chicago", options.SeasonTimeZone);
     }
 
-    // CAP-04-CFG-01 to CFG-04, CAP-05-CFG-01 and CFG-02, CAP-07-CFG-01: the deployed defaults in appsettings.json are the spec's.
+    // CAP-04-CFG-01 to CFG-04, CAP-05-CFG-01 and CFG-02, CAP-07-CFG-01 and CFG-02: the deployed defaults in appsettings.json are the spec's.
     [TestMethod]
     public void TheAppSettingsCarryTheSpecsEntryDefaults()
     {
@@ -112,5 +139,6 @@ public class RaffleSessionOptionsTests
         Assert.AreEqual(3, section.GetProperty("RevealDurationSeconds").GetInt32());
         Assert.AreEqual(2, section.GetProperty("PostLandingLockoutSeconds").GetInt32());
         Assert.AreEqual(60, section.GetProperty("NamesFullTurnSeconds").GetInt32());
+        Assert.AreEqual("America/Chicago", section.GetProperty("SeasonTimeZone").GetString());
     }
 }

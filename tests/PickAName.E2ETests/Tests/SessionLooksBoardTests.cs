@@ -15,9 +15,7 @@ public class SessionLooksBoardTests : SessionLooksTestBase
     // ---------------------------------------------------------------------------------------------
 
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
+    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
     public async Task AC_07_11_FiveHundredNamesAllComeAroundReadably(string look)
     {
         await Page.SetViewportSizeAsync(1280, 720);
@@ -29,9 +27,7 @@ public class SessionLooksBoardTests : SessionLooksTestBase
     }
 
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
+    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
     public async Task AC_07_21_NamesKeepTakingTurnsAroundTheWinner(string look)
     {
         await Page.SetViewportSizeAsync(1280, 720);
@@ -52,9 +48,7 @@ public class SessionLooksBoardTests : SessionLooksTestBase
     }
 
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
+    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
     public async Task AC_07_12_NewNameShowsAndRemovedNameGoes(string look)
     {
         await Page.SetViewportSizeAsync(1280, 720);
@@ -82,9 +76,7 @@ public class SessionLooksBoardTests : SessionLooksTestBase
     // ---------------------------------------------------------------------------------------------
 
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
+    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
     public async Task AC_07_13_BoardHoldsStillInARevealAndTheWinnerShowsInFull(string look)
     {
         var host = await CreateAsync(look);

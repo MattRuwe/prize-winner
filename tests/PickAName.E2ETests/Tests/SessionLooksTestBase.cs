@@ -42,12 +42,14 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
     /// <summary>CAP-03-WARN-04.</summary>
     protected const string SessionEnded = "This session has ended.";
 
-    // Every page a session shows, plus the home page and a session that doesn't exist, which are always Name stickers.
-    // AC-07-18, for both of its classes.
+    // Every page a session shows, plus the home page and a session that doesn't exist when this is the default look
+    // (CAP-07-BR-03). AC-07-18, for both of its classes.
     protected async Task CheckContrastKeyboardAndFlashingAsync(string look, int width, int height)
     {
         await Page.SetViewportSizeAsync(width, height);
-        if (look == Looks.NameStickers)
+        await PutInSeasonAsync(look);
+        var offered = Looks.Offered(look).Select(l => l.Name).ToArray();
+        if (look == offered[0])
         {
             await new HomePage(Page).OpenInteractiveAsync();
             await CheckAsync(Page, "home", 3, "Let's Get Started", "Join");
@@ -55,15 +57,15 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
             await CheckAsync(Page, "unknown session", 1, SessionEnded);
         }
 
-        // The create form with its error, and the four looks by the arrow keys.
+        // The create form with its error, and every look on offer by the arrow keys.
         var form = new CreateSessionPage(Page);
         await form.OpenAsync();
         await form.SubmitExpectingRefusalAsync(new string('a', 61), look);
         await Expect(form.NameError).ToHaveTextAsync(NameTooLong);
         await CheckAsync(Page, "create form", 4, NameTooLong, "Prize balls", "Create Session");
-        await form.PickLookAsync(Looks.NameStickers);
-        await form.Look(Looks.NameStickers).FocusAsync();
-        foreach (var next in Looks.All.Skip(1).Append(Looks.NameStickers))
+        await form.PickLookAsync(offered[0]);
+        await form.Look(offered[0]).FocusAsync();
+        foreach (var next in offered.Skip(1).Append(offered[0]))
         {
             await Page.Keyboard.PressAsync("ArrowRight");
             await Expect(form.Look(next)).ToBeCheckedAsync();
@@ -179,9 +181,22 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
         return last.SelectMany(l => first.Select(f => $"{f} {l}")).Take(count).ToArray();
     }
 
-    /// <summary>A session in this look, on the board (or the starfield) unless asked to stay in the enlarged QR view.</summary>
+    /// <summary>For a seasonal look, moves to a day the create form offers it (CAP-07-BR-14).</summary>
+    protected static async Task PutInSeasonAsync(string look)
+    {
+        if (Looks.SeasonDayOf(look) is { } day)
+        {
+            await TestApi.SetSeasonDayAsync(day);
+        }
+    }
+
+    /// <summary>
+    /// A session in this look, in its season if it has one, on the board (or the starfield) unless asked to stay in the
+    /// enlarged QR view.
+    /// </summary>
     protected async Task<HostScreenPage> CreateAsync(string look, bool shrink = true, bool keepDisconnectedEntrants = true)
     {
+        await PutInSeasonAsync(look);
         var form = new CreateSessionPage(Page);
         await form.OpenAsync();
         var host = await form.CreateAsync(HolidayParty, keepDisconnectedEntrants, look);
@@ -192,6 +207,17 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
         }
 
         return host;
+    }
+
+    /// <summary>The create form offers exactly these looks, in this order, with the first picked (CAP-07-BR-01).</summary>
+    protected static async Task ExpectOfferedAsync(CreateSessionPage form, Looks.Look[] offered)
+    {
+        await Expect(form.LookOptions).ToHaveCountAsync(offered.Length);
+        for (var i = 0; i < offered.Length; i++)
+        {
+            await Expect(form.LookOptions.Nth(i)).ToHaveAccessibleNameAsync(offered[i].Label);
+            await Expect(form.LookOptions.Nth(i)).ToBeCheckedAsync(new() { Checked = i == 0 });
+        }
     }
 
     /// <summary>Another host tab, as soon as it shows the host screen.</summary>

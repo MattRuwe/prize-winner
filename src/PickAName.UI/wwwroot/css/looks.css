@@ -1,299 +1,45 @@
-/* The Name stickers, Game show and Prize balls looks (CAP-07; session-looks plan A2, Phase 2). Classic is app.css:
-   its values are the ones on :root there, and nothing here applies to it.
+/* What the looks other than Classic share (CAP-07; session-looks plan A2, more-looks plan B1). Each look's own colors,
+   scene and shapes are css/looks/<look>.css, which load after this one. Classic is app.css: its values are the
+   ones on :root there, and nothing here applies to it.
 
-   A page's root element says its look with data-look. The first three blocks set, on the body, the variables
-   app.css and MudBlazor already use, so the pages, the top bar and the dialogs follow with no second theme.
-   Every color is written out: one worked out from another on :root wouldn't follow. No look sets --pan-rail,
-   which body:has(.host-enlarged) owns.
+   A page's root element says its look with data-look. A look's first block sets, on the body, the variables app.css,
+   this file and MudBlazor use, so the pages, the top bar and the dialogs follow with no second theme. No rule here
+   names a look other than Classic: what differs is a variable, or a rule in the look's own file. No look sets
+   --pan-rail, which body:has(.host-enlarged) owns. */
 
-   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything
-   they sit on. Work the ratio out again when you change a color. */
-
-/* ── Name stickers ───────────────────────────────────────────────────────────────────────────── */
-body:has([data-look="name-stickers"]) {
-    --pan-paper: #ffffff;
-    --pan-ink: #23180b;
-    --pan-ink-quiet: #5c4d3a;
-    --pan-sky: #ffd21f;
-    --pan-quiet: #23180b;
-    --pan-on-sky: #23180b;
-    --pan-win: #d7263d;
-    --pan-on-win: #ffffff;
-    --pan-solid: #23180b;
-    --pan-on-solid: #ffffff;
-    --pan-focus: #1769d2;
-    --pan-box: #ffffff;
-    --pan-field: #ffffff;
-    --pan-row-line: rgba(35, 24, 11, 0.18);
-    --pan-scrim: rgba(35, 24, 11, 0.55);
-    --pan-edge: #23180b;
-    --pan-press: #8c1022;
-    --pan-press-main: #0d4590;
-    --pan-display: "Permanent Marker", "Marker Felt", "Comic Sans MS", cursive;
-    --pan-body: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-default-borderradius: 12px;
-    --mud-palette-primary: #1769d2;
-    --mud-palette-primary-rgb: 23, 105, 210;
-    --mud-palette-primary-text: #ffffff;
-    --mud-palette-primary-darken: #1259b5;
-    --mud-palette-primary-lighten: #4a8ee3;
-    --mud-palette-primary-hover: rgba(23, 105, 210, 0.1);
-    --mud-palette-secondary: #5c4d3a;
-    --mud-palette-secondary-rgb: 92, 77, 58;
-    --mud-palette-secondary-text: #ffffff;
-    --mud-palette-secondary-darken: #463a2b;
-    --mud-palette-secondary-lighten: #7d6c56;
-    --mud-palette-secondary-hover: rgba(92, 77, 58, 0.1);
-    --mud-palette-warning: #d7263d;
-    --mud-palette-warning-rgb: 215, 38, 61;
-    --mud-palette-warning-text: #ffffff;
-    --mud-palette-warning-darken: #b91c31;
-    --mud-palette-warning-lighten: #e65467;
-    --mud-palette-warning-hover: rgba(215, 38, 61, 0.1);
-    --mud-palette-error: #b3261e;
-    --mud-palette-error-rgb: 179, 38, 30;
-    --mud-palette-error-text: #ffffff;
-    --mud-palette-error-darken: #8f1c16;
-    --mud-palette-error-lighten: #d5564e;
-    --mud-palette-error-hover: rgba(179, 38, 30, 0.08);
-    --mud-palette-info: #1769d2;
-    --mud-palette-info-rgb: 23, 105, 210;
-    --mud-palette-info-text: #ffffff;
-    --mud-palette-info-darken: #1259b5;
-    --mud-palette-info-lighten: #4a8ee3;
-    --mud-palette-info-hover: rgba(23, 105, 210, 0.1);
-    --mud-palette-text-primary: #23180b;
-    --mud-palette-text-primary-rgb: 35, 24, 11;
-    --mud-palette-text-secondary: #5c4d3a;
-    --mud-palette-text-disabled: #8a7d6c;
-    --mud-palette-background: #ffffff;
-    --mud-palette-surface: #ffffff;
-    --mud-palette-appbar-text: #23180b;
-    --mud-palette-action-default: #23180b;
-    --mud-palette-action-default-hover: rgba(35, 24, 11, 0.08);
-    --mud-palette-action-disabled: #7c705f;
-    --mud-palette-action-disabled-background: #ece6db;
-    --mud-palette-lines-inputs: #8a7d6c;
-    --mud-palette-lines-default: #d9d0c2;
-    --mud-palette-divider: #d9d0c2;
-    --mud-palette-overlay-dark: rgba(35, 24, 11, 0.55);
-    --mud-typography-default-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-body1-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-body2-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-button-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-subtitle1-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-subtitle2-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-input-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-caption-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h1-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h1-weight: 800;
-    --mud-typography-h2-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h2-weight: 800;
-    --mud-typography-h3-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h3-weight: 800;
-    --mud-typography-h4-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h4-weight: 800;
-    --mud-typography-h5-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h5-weight: 800;
-    --mud-typography-h6-family: Rubik, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h6-weight: 800;
+/* ── Lettering ─────────────────────────────────────────────────────────────────────────────────── */
+/* --pan-body for reading, --pan-heading for headings, --pan-display for names and the winner. */
+body:has([data-look]:not([data-look="classic"])) {
+    --mud-typography-default-family: var(--pan-body);
+    --mud-typography-body1-family: var(--pan-body);
+    --mud-typography-body2-family: var(--pan-body);
+    --mud-typography-button-family: var(--pan-body);
+    --mud-typography-subtitle1-family: var(--pan-body);
+    --mud-typography-subtitle2-family: var(--pan-body);
+    --mud-typography-input-family: var(--pan-body);
+    --mud-typography-caption-family: var(--pan-body);
+    --mud-typography-h1-family: var(--pan-heading);
+    --mud-typography-h1-weight: var(--pan-heading-weight);
+    --mud-typography-h2-family: var(--pan-heading);
+    --mud-typography-h2-weight: var(--pan-heading-weight);
+    --mud-typography-h3-family: var(--pan-heading);
+    --mud-typography-h3-weight: var(--pan-heading-weight);
+    --mud-typography-h4-family: var(--pan-heading);
+    --mud-typography-h4-weight: var(--pan-heading-weight);
+    --mud-typography-h5-family: var(--pan-heading);
+    --mud-typography-h5-weight: var(--pan-heading-weight);
+    --mud-typography-h6-family: var(--pan-heading);
+    --mud-typography-h6-weight: var(--pan-heading-weight);
 }
 
-/* ── Game show ───────────────────────────────────────────────────────────────────────────────── */
-body:has([data-look="game-show"]) {
-    --pan-paper: #4a0d3f;
-    --pan-ink: #ffffff;
-    --pan-ink-quiet: #f6cfe6;
-    --pan-sky: #c0124f;
-    --pan-quiet: #ffffff;
-    --pan-on-sky: #ffffff;
-    --pan-win: #ffe14a;
-    --pan-on-win: #3b0932;
-    --pan-solid: #2b0524;
-    --pan-on-solid: #ffffff;
-    --pan-focus: #ffffff;
-    --pan-box: #5f1852;
-    --pan-field: #ffffff;
-    --pan-row-line: rgba(255, 255, 255, 0.25);
-    --pan-scrim: rgba(27, 2, 22, 0.7);
-    --pan-edge: #ffffff;
-    --pan-press: #a87d00;
-    --pan-press-main: #a87d00;
-    --pan-display: "Bowlby One", Impact, "Arial Black", sans-serif;
-    --pan-body: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-default-borderradius: 14px;
-    --mud-palette-primary: #ffe14a;
-    --mud-palette-primary-rgb: 255, 225, 74;
-    --mud-palette-primary-text: #3b0932;
-    --mud-palette-primary-darken: #ffd000;
-    --mud-palette-primary-lighten: #ffeb85;
-    --mud-palette-primary-hover: rgba(255, 225, 74, 0.16);
-    --mud-palette-secondary: #f6cfe6;
-    --mud-palette-secondary-rgb: 246, 207, 230;
-    --mud-palette-secondary-text: #3b0932;
-    --mud-palette-secondary-darken: #eeb0d5;
-    --mud-palette-secondary-lighten: #fbe5f2;
-    --mud-palette-secondary-hover: rgba(246, 207, 230, 0.14);
-    --mud-palette-warning: #ffe14a;
-    --mud-palette-warning-rgb: 255, 225, 74;
-    --mud-palette-warning-text: #3b0932;
-    --mud-palette-warning-darken: #ffd000;
-    --mud-palette-warning-lighten: #ffeb85;
-    --mud-palette-warning-hover: rgba(255, 225, 74, 0.16);
-    --mud-palette-error: #ffb4ab;
-    --mud-palette-error-rgb: 255, 180, 171;
-    --mud-palette-error-text: #3b0932;
-    --mud-palette-error-darken: #ff9a8e;
-    --mud-palette-error-lighten: #ffd0ca;
-    --mud-palette-error-hover: rgba(255, 180, 171, 0.14);
-    --mud-palette-info: #ffe14a;
-    --mud-palette-info-rgb: 255, 225, 74;
-    --mud-palette-info-text: #3b0932;
-    --mud-palette-info-darken: #ffd000;
-    --mud-palette-info-lighten: #ffeb85;
-    --mud-palette-info-hover: rgba(255, 225, 74, 0.16);
-    --mud-palette-text-primary: #ffffff;
-    --mud-palette-text-primary-rgb: 255, 255, 255;
-    --mud-palette-text-secondary: #f6cfe6;
-    --mud-palette-text-disabled: #c39ab8;
-    --mud-palette-background: #4a0d3f;
-    --mud-palette-surface: #5f1852;
-    --mud-palette-appbar-text: #ffffff;
-    --mud-palette-action-default: #f6cfe6;
-    --mud-palette-action-default-hover: rgba(255, 255, 255, 0.12);
-    --mud-palette-action-disabled: #cfa6c4;
-    --mud-palette-action-disabled-background: #6d2a60;
-    --mud-palette-lines-inputs: #d79bc8;
-    --mud-palette-lines-default: #84447a;
-    --mud-palette-divider: #84447a;
-    --mud-palette-overlay-dark: rgba(27, 2, 22, 0.7);
-    --mud-typography-default-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-body1-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-body2-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-button-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-subtitle1-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-subtitle2-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-input-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-caption-family: Nunito, "Trebuchet MS", Arial, sans-serif;
-    --mud-typography-h1-family: "Bowlby One", Impact, "Arial Black", sans-serif;
-    --mud-typography-h1-weight: 400;
-    --mud-typography-h2-family: "Bowlby One", Impact, "Arial Black", sans-serif;
-    --mud-typography-h2-weight: 400;
-    --mud-typography-h3-family: "Bowlby One", Impact, "Arial Black", sans-serif;
-    --mud-typography-h3-weight: 400;
-    --mud-typography-h4-family: "Bowlby One", Impact, "Arial Black", sans-serif;
-    --mud-typography-h4-weight: 400;
-    --mud-typography-h5-family: "Bowlby One", Impact, "Arial Black", sans-serif;
-    --mud-typography-h5-weight: 400;
-    --mud-typography-h6-family: "Bowlby One", Impact, "Arial Black", sans-serif;
-    --mud-typography-h6-weight: 400;
-}
-
-/* ── Prize balls ─────────────────────────────────────────────────────────────────────────────── */
-body:has([data-look="prize-balls"]) {
-    --pan-paper: #fff1f6;
-    --pan-ink: #24304f;
-    --pan-ink-quiet: #4b5878;
-    --pan-sky: #8ed8f8;
-    --pan-quiet: #24304f;
-    --pan-on-sky: #24304f;
-    --pan-win: #ffcf33;
-    --pan-on-win: #24304f;
-    --pan-solid: #24304f;
-    --pan-on-solid: #ffffff;
-    --pan-focus: #6a3fc0;
-    --pan-box: #ffffff;
-    --pan-field: #ffffff;
-    --pan-row-line: rgba(36, 48, 79, 0.18);
-    --pan-scrim: rgba(36, 48, 79, 0.55);
-    --pan-edge: #24304f;
-    --pan-press: #961824;
-    --pan-press-main: #45258a;
-    --pan-display: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --pan-body: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-default-borderradius: 16px;
-    --mud-palette-primary: #6a3fc0;
-    --mud-palette-primary-rgb: 106, 63, 192;
-    --mud-palette-primary-text: #ffffff;
-    --mud-palette-primary-darken: #5930a8;
-    --mud-palette-primary-lighten: #9270d8;
-    --mud-palette-primary-hover: rgba(106, 63, 192, 0.1);
-    --mud-palette-secondary: #4b5878;
-    --mud-palette-secondary-rgb: 75, 88, 120;
-    --mud-palette-secondary-text: #ffffff;
-    --mud-palette-secondary-darken: #37425e;
-    --mud-palette-secondary-lighten: #73809f;
-    --mud-palette-secondary-hover: rgba(75, 88, 120, 0.1);
-    --mud-palette-warning: #dc2838;
-    --mud-palette-warning-rgb: 220, 40, 56;
-    --mud-palette-warning-text: #ffffff;
-    --mud-palette-warning-darken: #c21c2b;
-    --mud-palette-warning-lighten: #ea6470;
-    --mud-palette-warning-hover: rgba(220, 40, 56, 0.1);
-    --mud-palette-error: #b3261e;
-    --mud-palette-error-rgb: 179, 38, 30;
-    --mud-palette-error-text: #ffffff;
-    --mud-palette-error-darken: #8f1c16;
-    --mud-palette-error-lighten: #d5564e;
-    --mud-palette-error-hover: rgba(179, 38, 30, 0.08);
-    --mud-palette-info: #6a3fc0;
-    --mud-palette-info-rgb: 106, 63, 192;
-    --mud-palette-info-text: #ffffff;
-    --mud-palette-info-darken: #5930a8;
-    --mud-palette-info-lighten: #9270d8;
-    --mud-palette-info-hover: rgba(106, 63, 192, 0.1);
-    --mud-palette-text-primary: #24304f;
-    --mud-palette-text-primary-rgb: 36, 48, 79;
-    --mud-palette-text-secondary: #4b5878;
-    --mud-palette-text-disabled: #7d879e;
-    --mud-palette-background: #fff1f6;
-    --mud-palette-surface: #ffffff;
-    --mud-palette-appbar-text: #24304f;
-    --mud-palette-action-default: #24304f;
-    --mud-palette-action-default-hover: rgba(36, 48, 79, 0.08);
-    --mud-palette-action-disabled: #6b7590;
-    --mud-palette-action-disabled-background: #f3dbe5;
-    --mud-palette-lines-inputs: #7d879e;
-    --mud-palette-lines-default: #e6c9d5;
-    --mud-palette-divider: #e6c9d5;
-    --mud-palette-overlay-dark: rgba(36, 48, 79, 0.55);
-    --mud-typography-default-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-body1-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-body2-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-button-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-subtitle1-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-subtitle2-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-input-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-caption-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-h1-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-h1-weight: 700;
-    --mud-typography-h2-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-h2-weight: 700;
-    --mud-typography-h3-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-h3-weight: 700;
-    --mud-typography-h4-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-h4-weight: 700;
-    --mud-typography-h5-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-h5-weight: 700;
-    --mud-typography-h6-family: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
-    --mud-typography-h6-weight: 700;
-}
-
-/* Below, a look's own rules carry [data-look] twice: as specific as the shared ones, so the later one wins. */
-
-/* ── Shared by the three ───────────────────────────────────────────────────────────────────────── */
 body:has([data-look]:not([data-look="classic"])) .wordmark {
     font-size: 1.5rem;
-}
-
-body:has([data-look="prize-balls"][data-look]) .wordmark {
-    font-weight: 700;
 }
 
 /* Chunky buttons that press down. The outline is drawn inside, so a button takes no more room than in
    Classic, and the enlarged QR view still fits exactly (CAP-03-BR-14). */
 body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button {
-    border-radius: 14px;
+    border-radius: var(--pan-button-radius, 14px);
     font-weight: 700;
 }
 
@@ -331,10 +77,6 @@ body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-out
 
 body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-outlined:disabled {
     color: var(--mud-palette-action-disabled);
-}
-
-body:has(:is([data-look="game-show"], [data-look="prize-balls"])[data-look]) .mud-button-root.mud-button {
-    border-radius: 999px;
 }
 
 body:has([data-look]:not([data-look="classic"])) .draw-controls .mud-button-root {
@@ -386,19 +128,11 @@ body:has([data-look]:not([data-look="classic"])) .copy-failed button:focus-visib
     color: var(--mud-palette-warning);
 }
 
-[data-look="prize-balls"][data-look] .entrant-count-number {
-    color: var(--mud-palette-primary);
-}
-
 /* CAP-07-BR-11: the picture already holds the code's own white margin, four modules wide. The ring goes
    around it, and the rounding stays inside the margin. */
 [data-look]:not([data-look="classic"]) .qr-image {
     border-radius: 12px;
     box-shadow: 0 0 0 3px var(--pan-edge);
-}
-
-[data-look="game-show"][data-look] .qr-image {
-    box-shadow: 0 0 0 4px #ffe14a;
 }
 
 [data-look]:not([data-look="classic"]) .manage-people {
@@ -409,10 +143,6 @@ body:has([data-look]:not([data-look="classic"])) .copy-failed button:focus-visib
     font-size: 1.6rem;
 }
 
-[data-look="prize-balls"][data-look] .manage-title {
-    font-weight: 700;
-}
-
 [data-look]:not([data-look="classic"]) .free-for-your-event {
     opacity: 1;
 }
@@ -420,54 +150,7 @@ body:has([data-look]:not([data-look="classic"])) .copy-failed button:focus-visib
 /* ── The scene behind the names ────────────────────────────────────────────────────────────────── */
 [data-look]:not([data-look="classic"]) .sky {
     overflow: hidden;
-}
-
-[data-look="name-stickers"][data-look] .sky,
-[data-look="name-stickers"][data-look] :is(.entrant-view, .join-message)::before {
-    background: radial-gradient(circle, #ffc60a 0 3px, transparent 3.5px) 0 0 / 26px 26px, #ffd21f;
-}
-
-[data-look="prize-balls"][data-look] .sky,
-[data-look="prize-balls"][data-look] :is(.entrant-view, .join-message)::before {
-    background:
-        radial-gradient(ellipse 60px 24px at 14% 11%, #fff 98%, transparent),
-        radial-gradient(circle 24px at 11.5% 8.5%, #fff 98%, transparent),
-        radial-gradient(ellipse 52px 20px at 90% 20%, #fff 98%, transparent),
-        radial-gradient(circle 22px at 91.5% 17.5%, #fff 98%, transparent),
-        linear-gradient(to top, #f58fb4 0 86px, #8ed8f8 86px);
-}
-
-/* On a phone the clouds float under the white card, not behind it. */
-[data-look="prize-balls"][data-look] :is(.entrant-view, .join-message)::before {
-    background:
-        radial-gradient(ellipse 52px 20px at 16% 80%, #fff 98%, transparent),
-        radial-gradient(circle 22px at 19% 77.5%, #fff 98%, transparent),
-        radial-gradient(ellipse 46px 17px at 88% 72%, #fff 98%, transparent),
-        radial-gradient(circle 19px at 85% 69.8%, #fff 98%, transparent),
-        linear-gradient(to top, #f58fb4 0 86px, #8ed8f8 86px);
-}
-
-/* No clouds behind the machine on the host screen: only their edges would show. */
-[data-look="prize-balls"][data-look] .starfield-container.sky {
-    background: linear-gradient(to top, #f58fb4 0 86px, #8ed8f8 86px);
-}
-
-/* Sunburst rays, turning slowly: each spot changes between two close pinks every few seconds. */
-[data-look="game-show"][data-look] .sky::before,
-[data-look="game-show"][data-look] :is(.entrant-view, .join-message)::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 240vmax;
-    height: 240vmax;
-    margin: -120vmax 0 0 -120vmax;
-    background: repeating-conic-gradient(#d81b60 0deg 10deg, #c0124f 10deg 20deg);
-    animation: rays-turn 120s linear infinite;
-}
-
-@keyframes rays-turn {
-    to { transform: rotate(360deg); }
+    background: var(--pan-scene);
 }
 
 /* ── The name board (nameboard.js) ─────────────────────────────────────────────────────────────── */
@@ -566,250 +249,10 @@ body:has(.host-enlarged) .confetti-layer {
     to { scale: 0.2; opacity: 0; }
 }
 
-/* Name stickers */
-[data-look="name-stickers"][data-look] .nb-item {
-    rotate: var(--tilt, 0deg);
-    overflow: hidden;
-    border-radius: 1.2em;
-    background: #fff;
-    color: #23180b;
-    box-shadow: 0 0.4em 0 rgba(35, 24, 11, 0.28);
-}
-
-[data-look="name-stickers"][data-look] .nb-v0 { --band: #d7263d; }
-[data-look="name-stickers"][data-look] .nb-v1 { --band: #1769d2; }
-[data-look="name-stickers"][data-look] .nb-v2 { --band: #008055; }
-[data-look="name-stickers"][data-look] .nb-v3 { --band: #7b2fbe; }
-
-.nb-band {
-    flex: none;
-    box-sizing: border-box;
-    height: calc(2.8em / 1.3);
-    padding-top: 0.2em;
-    background: var(--band);
-    color: #fff;
-    font: 600 1.3em/1.3 var(--pan-body);
-    white-space: nowrap;
-}
-
-.nb-band b {
-    font-size: 1.3em;
-    line-height: 1;
-    font-weight: 800;
-}
-
-[data-look="name-stickers"][data-look] .nb-text {
-    font-family: var(--pan-display);
-    font-weight: 400;
-}
-
-[data-look="name-stickers"][data-look] .nb-lit {
-    scale: 1.24;
-    background: #fff0a3;
-    outline: 0.5em solid #23180b;
-}
-
-/* Game show */
-[data-look="game-show"][data-look] .nb-item,
-.nb-blank {
-    border-radius: 1em;
-}
-
-[data-look="game-show"][data-look] .nb-item {
-    background: #fff;
-    color: #3b0932;
-    box-shadow: inset 0 -0.45em 0 rgba(59, 9, 50, 0.16);
-}
-
-[data-look="game-show"][data-look] .nb-v1 { background: #ffe3ef; }
-[data-look="game-show"][data-look] .nb-v2 { background: #dff8fd; }
-
-[data-look="game-show"][data-look] .nb-text {
-    font-family: var(--pan-display);
-    font-weight: 400;
-}
-
-[data-look="game-show"][data-look] .nb-lit {
-    scale: 1.12;
-    background: #ffe14a;
-    box-shadow: 0 0 0 0.5em #ff7a1a, 0 0 2.6em 0.6em rgba(255, 225, 74, 0.75);
-}
-
-.nb-blank {
-    box-sizing: border-box;
-    border-radius: 10px;
-    background: #4a0d3f;
-    box-shadow: inset 0 0 0 2px #6d2a60;
-}
-
-/* The frame: light bulbs around a dark panel. Every other bulb is on its own layer, so they can take turns. */
-[data-look="game-show"][data-look] .nb-decor-1 {
-    left: calc(var(--seen-x) + var(--edge) * 0.2);
-    top: calc(var(--seen-y) + var(--edge) * 0.2);
-    width: calc(var(--seen-width) - var(--edge) * 0.4);
-    height: calc(var(--seen-height) - var(--edge) * 0.4);
-    border-radius: 28px;
-    background: #4a0d3f;
-    box-shadow: 0 10px 0 rgba(43, 5, 36, 0.45);
-}
-
-[data-look="game-show"][data-look] .nb-decor-1::before,
-[data-look="game-show"][data-look] .nb-decor-1::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background-size: calc(var(--bulb-x) * 2) calc(var(--bulb-y) * 2);
-}
-
-[data-look="game-show"][data-look] .nb-decor-1::before {
-    background-image:
-        radial-gradient(circle at 25% 25%, #ffe98a 0 4.5px, transparent 5.5px),
-        radial-gradient(circle at 75% 75%, #ffe98a 0 4.5px, transparent 5.5px);
-}
-
-[data-look="game-show"][data-look] .nb-decor-1::after {
-    background-image:
-        radial-gradient(circle at 75% 25%, #ffe98a 0 4.5px, transparent 5.5px),
-        radial-gradient(circle at 25% 75%, #ffe98a 0 4.5px, transparent 5.5px);
-}
-
-[data-look="game-show"][data-look] .nb-decor-2 {
-    left: calc(var(--seen-x) + var(--edge) * 0.8);
-    top: calc(var(--seen-y) + var(--edge) * 0.8);
-    width: calc(var(--seen-width) - var(--edge) * 1.6);
-    height: calc(var(--seen-height) - var(--edge) * 1.6);
-    border-radius: 14px;
-    background: #2b0524;
-}
-
-/* The bulbs take turns, each dimming once every 1.2 seconds, well under three flashes a second (BR-10). */
-[data-look="game-show"][data-look] .nb-revealing .nb-decor-1::before,
-[data-look="game-show"][data-look] .nb-revealing .nb-decor-1::after {
-    animation: bulbs 1.2s ease-in-out infinite;
-}
-
-[data-look="game-show"][data-look] .nb-revealing .nb-decor-1::after {
-    animation-delay: -0.6s;
-}
-
-@keyframes bulbs {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
-}
-
-[data-look="game-show"][data-look] .nb-in {
-    animation: nb-flip-in 0.4s ease-out;
-}
-
-[data-look="game-show"][data-look] .nb-out {
-    animation: nb-flip-out 0.2s ease-in forwards;
-}
-
-@keyframes nb-flip-in {
-    0%, 40% { transform: perspective(600px) rotateX(-90deg); }
-}
-
-@keyframes nb-flip-out {
-    to { transform: perspective(600px) rotateX(90deg); }
-}
-
-/* Prize balls */
-[data-look="prize-balls"][data-look] .nb-item {
-    border-radius: 50%;
-    background: var(--ball);
-    color: #24304f;
-    box-shadow: inset -0.8em -1em 0 rgba(36, 48, 79, 0.13);
-    animation: nb-bob 3.2s ease-in-out var(--beat, 0s) infinite alternate;
-}
-
-[data-look="prize-balls"][data-look] .nb-v0 { --ball: #ffcf33; }
-[data-look="prize-balls"][data-look] .nb-v1 { --ball: #ff8fb8; }
-[data-look="prize-balls"][data-look] .nb-v2 { --ball: #8fe0a8; }
-[data-look="prize-balls"][data-look] .nb-v3 { --ball: #ffffff; }
-[data-look="prize-balls"][data-look] .nb-v4 { --ball: #ffa552; }
-
-[data-look="prize-balls"][data-look] .nb-text {
-    font-family: var(--pan-display);
-    font-weight: 600;
-    font-stretch: 76%;
-}
-
-[data-look="prize-balls"][data-look] .nb-in {
-    animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), nb-bob 3.2s ease-in-out var(--beat, 0s) infinite alternate;
-}
-
-[data-look="prize-balls"][data-look] .nb-out {
-    animation: nb-out 0.26s ease-in forwards;
-}
-
-[data-look="prize-balls"][data-look] .nb-revealing .nb-item {
-    animation: nb-tumble 0.75s ease-in-out var(--beat, 0s) infinite alternate;
-}
-
-[data-look="prize-balls"][data-look] .nb-lit {
-    scale: 1.14;
-    box-shadow: inset 0 0 0 0.6em #24304f;
-}
-
 /* Once it has landed the big display has the name, so its own place only lights up: grown, it could run off the board
    or touch the winner. */
 [data-look]:not([data-look="classic"]) .name-board:not(.nb-revealing) .nb-lit {
     scale: 1;
-}
-
-@keyframes nb-bob {
-    from { translate: 0 -2px; }
-    to { translate: 0 3px; }
-}
-
-@keyframes nb-tumble {
-    from { translate: -9px 9px; rotate: -10deg; }
-    to { translate: 9px -17px; rotate: 11deg; }
-}
-
-/* The machine: a red base with a coin slot, and a glass dome over it. */
-[data-look="prize-balls"][data-look] .nb-decor-1 {
-    left: calc(var(--seen-x) + var(--seen-width) * 0.17);
-    top: calc(var(--seen-y) + var(--seen-height) * 0.72);
-    width: calc(var(--seen-width) * 0.66);
-    height: calc(var(--seen-height) * 0.28 - 6px);
-    box-sizing: border-box;
-    border-radius: 26px 26px 30px 30px;
-    background: #e02d3c;
-    border-bottom: 12px solid #a81b29;
-}
-
-[data-look="prize-balls"][data-look] .nb-decor-2 {
-    left: calc(var(--seen-x) + 14px);
-    top: calc(var(--seen-y) + 10px);
-    width: calc(var(--seen-width) - 28px);
-    height: var(--dome-height);
-    box-sizing: border-box;
-    border: 10px solid #fff;
-    border-radius: var(--dome-top) var(--dome-top) var(--dome-bottom) var(--dome-bottom);
-    background: #e4f7ff;
-    box-shadow: inset 0 -14px 0 #c9ecfb;
-}
-
-[data-look="prize-balls"][data-look] .nb-decor-3 {
-    left: calc(var(--seen-x) + 14px + var(--dome-top) * 0.36);
-    top: calc(var(--seen-y) + 10px + var(--dome-top) * 0.3);
-    width: calc(var(--dome-top) * 0.5);
-    height: calc(var(--dome-top) * 0.2);
-    border-radius: 50%;
-    background: #fff;
-    transform: rotate(-42deg);
-}
-
-/* The coin slot. */
-[data-look="prize-balls"][data-look] .nb-decor-4 {
-    left: calc(var(--seen-x) + var(--seen-width) / 2 - 45px);
-    top: calc(var(--seen-y) + var(--seen-height) - 38px);
-    width: 90px;
-    height: 12px;
-    border-radius: 6px;
-    background: #5d0c16;
 }
 
 /* ── The winner (WinnerCard.razor) ─────────────────────────────────────────────────────────────── */
@@ -858,103 +301,6 @@ body:has(.host-enlarged) .confetti-layer {
     height: 3.6em;
 }
 
-[data-look="name-stickers"][data-look] .winner-card {
-    rotate: -4deg;
-    overflow: hidden;
-    border-radius: 2.6em;
-    background: #fff;
-    color: #23180b;
-    box-shadow: 0 1.3em 0 rgba(35, 24, 11, 0.3);
-}
-
-[data-look="name-stickers"][data-look] .winner-words {
-    padding: 0.9em 0 1em;
-    background: #d7263d;
-    color: #fff;
-}
-
-[data-look="name-stickers"][data-look] .winner-words b {
-    display: block;
-    font-size: 4.4em;
-    line-height: 1;
-    font-weight: 800;
-}
-
-[data-look="name-stickers"][data-look] .winner-words span {
-    font-size: 1.9em;
-    line-height: 1.2;
-    font-weight: 600;
-}
-
-[data-look="name-stickers"][data-look] .winner-name {
-    padding: 0.3em 0.25em 0.42em;
-}
-
-[data-look="game-show"][data-look] .winner-card {
-    padding: 2.4em;
-    border-radius: 3.6em;
-    background: radial-gradient(circle, #fff3b8 0 0.5em, transparent 0.6em) 0 0 / 2.4em 2.4em round, #d7122f;
-    color: #3b0932;
-    box-shadow: 0 1.4em 0 rgba(43, 5, 36, 0.6);
-}
-
-[data-look="game-show"][data-look] .winner-body {
-    padding: 2em 1.2em 2.4em;
-    border-radius: 1.8em;
-    background: #ffe14a;
-}
-
-[data-look="game-show"][data-look] .winner-words {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1em;
-}
-
-[data-look="game-show"][data-look] .winner-words span {
-    font-family: var(--pan-display);
-    font-size: 2.1em;
-    line-height: 1.1;
-}
-
-[data-look="game-show"][data-look] .winner-name {
-    margin-top: 0.2em;
-}
-
-[data-look="prize-balls"][data-look] .winner-card {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 1;
-    border: 1.1em solid #fff;
-    border-radius: 50%;
-    background: #ffcf33;
-    color: #24304f;
-    box-shadow: inset -1.8em -2.2em 0 rgba(36, 48, 79, 0.13), 0 1.3em 0 rgba(36, 48, 79, 0.28);
-}
-
-[data-look="prize-balls"][data-look] .winner-body {
-    width: 84%;
-}
-
-[data-look="prize-balls"][data-look] .winner-words {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2em;
-    font-weight: 600;
-}
-
-[data-look="prize-balls"][data-look] .winner-words span {
-    font-size: 2.1em;
-}
-
-[data-look="prize-balls"][data-look] .winner-name {
-    margin-top: 0.12em;
-    font-weight: 700;
-    line-height: 1;
-}
-
 /* ── Confetti (confetti.js) ────────────────────────────────────────────────────────────────────── */
 /* Over the board, under the rail, the winner and Manage people, and never in the way of a press (CAP-07-BR-09). */
 .confetti-layer {
@@ -995,18 +341,11 @@ body:has(.host-enlarged) .confetti-layer {
     100% { transform: translateY(var(--drop)) rotate(var(--turn)); translate: 0 0; }
 }
 
-.confetti-0 { --confetti: #d7263d; }
-.confetti-1 { --confetti: #1769d2; }
-.confetti-2 { --confetti: #008055; }
-.confetti-3 { --confetti: #7b2fbe; }
-.confetti-4 { --confetti: #ffffff; }
-[data-look="game-show"][data-look] .confetti-0, [data-look="game-show"][data-look] .confetti-3 { --confetti: #ffe14a; }
-[data-look="game-show"][data-look] .confetti-1 { --confetti: #37d0e6; }
-[data-look="game-show"][data-look] .confetti-2 { --confetti: #ff9ac4; }
-[data-look="prize-balls"][data-look] .confetti-0 { --confetti: #e02d3c; }
-[data-look="prize-balls"][data-look] .confetti-1 { --confetti: #7a4fd0; }
-[data-look="prize-balls"][data-look] .confetti-2 { --confetti: #ff8fb8; }
-[data-look="prize-balls"][data-look] .confetti-3 { --confetti: #ffcf33; }
+.confetti-0 { --confetti: var(--confetti-0); }
+.confetti-1 { --confetti: var(--confetti-1); }
+.confetti-2 { --confetti: var(--confetti-2); }
+.confetti-3 { --confetti: var(--confetti-3); }
+.confetti-4 { --confetti: var(--confetti-4); }
 
 /* ── The enlarged QR view's names (CAP-03-BR-14) ───────────────────────────────────────────────── */
 /* Each name on its own label. Colored from the oldest up, so a join never recolors the ones already there. */
@@ -1024,20 +363,10 @@ body:has(.host-enlarged) .confetti-layer {
     background: var(--label-paper);
 }
 
-[data-look="name-stickers"][data-look] .entrant-list { --label-ink: #23180b; --label-paper: #fff; --label-font: var(--pan-display); --label-weight: 400; }
-[data-look="game-show"][data-look] .entrant-list { --label-ink: #3b0932; --label-paper: #fff; --label-weight: 900; }
-[data-look="prize-balls"][data-look] .entrant-list { --label-ink: #24304f; --label-paper: #fff; --label-weight: 600; }
-[data-look="name-stickers"][data-look] .entrant-list-name:nth-last-child(4n + 1) { --label: #d7263d; }
-[data-look="name-stickers"][data-look] .entrant-list-name:nth-last-child(4n + 2) { --label: #1769d2; }
-[data-look="name-stickers"][data-look] .entrant-list-name:nth-last-child(4n + 3) { --label: #008055; }
-[data-look="name-stickers"][data-look] .entrant-list-name:nth-last-child(4n) { --label: #7b2fbe; }
-[data-look="game-show"][data-look] .entrant-list-name { --label: #ffe14a; }
-[data-look="game-show"][data-look] .entrant-list-name:nth-last-child(even) { --label: #37d0e6; }
-[data-look="prize-balls"][data-look] .entrant-list-name { border-radius: 2rem; }
-[data-look="prize-balls"][data-look] .entrant-list-name:nth-last-child(4n + 1) { --label: #ffcf33; }
-[data-look="prize-balls"][data-look] .entrant-list-name:nth-last-child(4n + 2) { --label: #ff8fb8; }
-[data-look="prize-balls"][data-look] .entrant-list-name:nth-last-child(4n + 3) { --label: #8fe0a8; }
-[data-look="prize-balls"][data-look] .entrant-list-name:nth-last-child(4n) { --label: #ffa552; }
+[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n + 1) { --label: var(--label-1); }
+[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n + 2) { --label: var(--label-2); }
+[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n + 3) { --label: var(--label-3); }
+[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n) { --label: var(--label-4); }
 
 /* The newest name, first in the list. */
 [data-look]:not([data-look="classic"]) .entrant-list-name:first-child {
@@ -1045,10 +374,6 @@ body:has(.host-enlarged) .confetti-layer {
     color: var(--newest-ink);
     border-color: var(--newest-paper);
 }
-
-[data-look="name-stickers"][data-look] .entrant-list-name:first-child { --newest-paper: #d7263d; --newest-ink: #fff; }
-[data-look="game-show"][data-look] .entrant-list-name:first-child { --newest-paper: #ffe14a; --newest-ink: #3b0932; }
-[data-look="prize-balls"][data-look] .entrant-list-name:first-child { --newest-paper: #ffcf33; --newest-ink: #24304f; }
 
 /* ── Home and create: a still frame of the scene ───────────────────────────────────────────────── */
 .still-scene {
@@ -1086,95 +411,6 @@ body:has(.host-enlarged) .confetti-layer {
     font-size: 7em;
 }
 
-[data-look="name-stickers"][data-look] .still-star .winner-card { width: 42em; }
-
-.still-board {
-    position: absolute;
-    left: 6%;
-    right: 6%;
-    top: 50%;
-    transform: translateY(-50%);
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.2em;
-    padding: 1.4em;
-    border: 3em solid transparent;
-    border-radius: 3.6em;
-    background:
-        linear-gradient(#2b0524, #2b0524) padding-box,
-        radial-gradient(circle, #ffe98a 0 0.6em, transparent 0.7em) 0 0 / 3em 3em round border-box,
-        #4a0d3f border-box;
-}
-
-.still-board .nb-item {
-    width: auto;
-    height: 9em;
-}
-
-[data-look="game-show"][data-look] .still-star .winner-card { width: 48em; }
-
-.still-machine {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 60em;
-    height: 72em;
-    max-width: 96%;
-    transform: translate(-50%, -48%);
-}
-
-.still-dome,
-.still-base {
-    position: absolute;
-    box-sizing: border-box;
-}
-
-.still-dome {
-    left: 0;
-    top: 0;
-    width: 60em;
-    height: 60em;
-    border: 1.2em solid #fff;
-    border-radius: 50%;
-    background: radial-gradient(ellipse 6em 2.6em at 23% 19%, #fff 97%, transparent), #e4f7ff;
-}
-
-.still-base {
-    left: 8em;
-    right: 8em;
-    bottom: 0;
-    height: 22em;
-    border-radius: 2.6em 2.6em 4em 4em;
-    border-bottom: 1.4em solid #a81b29;
-    background: radial-gradient(circle at 24% 70%, #ffcf33 0 2.4em, #a81b29 2.5em 3em, transparent 3.1em), #e02d3c;
-}
-
-[data-look="prize-balls"][data-look] .still-machine .nb-item {
-    width: 11.4em;
-    height: 11.4em;
-    animation: none;
-}
-
-.still-machine .nb-text {
-    font-size: 2.3em;
-}
-
-.still-machine .still-star {
-    top: 41%;
-}
-
-[data-look="prize-balls"][data-look] .still-star .winner-card { width: 25em; }
-[data-look="prize-balls"][data-look] .still-star .winner-name { font-size: 4.6em; }
-
-[data-look="name-stickers"][data-look] .home-title.mud-typography {
-    font-family: var(--pan-display);
-    font-weight: 400;
-    font-size: clamp(2.9rem, 3.6vw, 4.2rem);
-    white-space: nowrap;
-    rotate: -2deg;
-    color: #d7263d;
-}
-
 [data-look]:not([data-look="classic"]) .page-title.mud-typography {
     line-height: 1.05;
 }
@@ -1184,39 +420,29 @@ body:has(.host-enlarged) .confetti-layer {
     padding: 3rem 1.25rem 2rem;
 }
 
-.message-page[data-look]::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(circle, #ffc60a 0 3px, transparent 3.5px) 0 0 / 26px 26px, #ffd21f;
-}
-
 .message-page[data-look] .message-card {
     max-width: 34rem;
     margin: 0 auto !important;
     padding: 1.75rem;
     border-radius: 22px;
-    background: #fff;
-    box-shadow: 0 8px 0 rgba(35, 24, 11, 0.28);
+    background: var(--pan-box);
+    box-shadow: 0 8px 0 var(--pan-shade);
 }
 
-/* ── The phone (EntrantView.razor) ─────────────────────────────────────────────────────────────── */
-/* The bright background fills the phone, and what is read or filled in sits on a card. */
-:is([data-look="name-stickers"][data-look], [data-look="prize-balls"][data-look]) :is(.entrant-view, .join-message)::before {
+[data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message)::before,
+[data-look]:not([data-look="classic"]).message-page::before {
     content: "";
-    inset: 0;
-}
-
-[data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message)::before {
     position: fixed;
+    inset: 0;
     z-index: -1;
+    background: var(--pan-scene);
 }
 
 [data-look]:not([data-look="classic"]) .phone-sky::before {
     content: none;
 }
 
+body:has([data-look]:not([data-look="classic"]).message-page) .top-bar.mud-appbar,
 body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message)) .top-bar.mud-appbar,
 [data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message),
 [data-look]:not([data-look="classic"]) .phone-sky,
@@ -1230,19 +456,6 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
     background: var(--pan-box);
     color: var(--pan-ink);
     box-shadow: 0 9px 0 rgba(0, 0, 0, 0.26);
-}
-
-[data-look="name-stickers"][data-look] .phone-card {
-    padding-top: 2.4rem;
-    background: linear-gradient(#d7263d 0 16px, #fff 16px);
-}
-
-[data-look="game-show"][data-look] .phone-card {
-    box-shadow: 0 0 0 5px #ffe14a, 0 14px 0 rgba(43, 5, 36, 0.55);
-}
-
-[data-look="prize-balls"][data-look] .phone-card {
-    box-shadow: 0 0 0 6px #fff, 0 14px 0 rgba(36, 48, 79, 0.24);
 }
 
 [data-look]:not([data-look="classic"]) .phone-sky .entrant-session-name.mud-typography {
@@ -1280,91 +493,10 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
 }
 
 [data-look]:not([data-look="classic"]) .name-short.mud-typography { font-size: min(3.75rem, 15vw); }
+
 [data-look]:not([data-look="classic"]) .name-medium.mud-typography { font-size: min(2.6rem, 10.5vw); }
+
 [data-look]:not([data-look="classic"]) .name-long.mud-typography { font-size: min(2rem, 8vw); }
-
-[data-look="name-stickers"][data-look] .name-badge {
-    overflow: hidden;
-    rotate: -4deg;
-    border-radius: 24px;
-    background: #fff;
-    color: #23180b;
-    box-shadow: 0 10px 0 rgba(35, 24, 11, 0.3);
-}
-
-.badge-band {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 12px 0 14px;
-    background: #1769d2;
-    color: #fff;
-    font-weight: 600;
-    font-size: 1.1rem;
-    line-height: 1.25;
-}
-
-.badge-band b {
-    display: block;
-    font-size: 2.3rem;
-    line-height: 1;
-    font-weight: 800;
-}
-
-.phone-won .badge-band {
-    background: #d7263d;
-}
-
-[data-look="name-stickers"][data-look] .entered-name.mud-typography {
-    padding: 1.5rem 0.75rem 1.9rem;
-    font-weight: 400;
-}
-
-[data-look="game-show"][data-look] .name-badge {
-    min-height: 150px;
-    padding: 34px 28px;
-    border: 20px solid transparent;
-    border-radius: 34px;
-    background:
-        linear-gradient(#fff, #fff) padding-box,
-        radial-gradient(circle, #fff3b8 0 4.5px, transparent 5.5px) 0 0 / 20px 20px round border-box,
-        #4a0d3f border-box;
-    color: #3b0932;
-    box-shadow: 0 12px 0 rgba(43, 5, 36, 0.55);
-}
-
-[data-look="game-show"][data-look] .phone-won .name-badge {
-    background:
-        linear-gradient(#ffe14a, #ffe14a) padding-box,
-        radial-gradient(circle, #fff3b8 0 4.5px, transparent 5.5px) 0 0 / 20px 20px round border-box,
-        #d7122f border-box;
-}
-
-[data-look="game-show"][data-look] .name-badge {
-    padding: 26px 10px 30px;
-}
-
-[data-look="game-show"][data-look] .name-short.mud-typography { font-size: min(2.7rem, 11vw); }
-[data-look="game-show"][data-look] .name-medium.mud-typography { font-size: min(1.9rem, 7.6vw); }
-[data-look="game-show"][data-look] .name-long.mud-typography { font-size: min(1.5rem, 6vw); }
-
-[data-look="prize-balls"][data-look] .name-badge {
-    width: min(100%, 300px, 44svh);
-    aspect-ratio: 1;
-    padding: 0 34px;
-    border: 11px solid #fff;
-    border-radius: 50%;
-    background: #ff8fb8;
-    color: #24304f;
-    box-shadow: inset -20px -24px 0 rgba(36, 48, 79, 0.13), 0 12px 0 rgba(36, 48, 79, 0.25);
-}
-
-[data-look="prize-balls"][data-look] .phone-won .name-badge {
-    background: #ffcf33;
-}
-
-[data-look="prize-balls"][data-look] .entered-name.mud-typography {
-    line-height: 1;
-}
 
 [data-look]:not([data-look="classic"]) .phone-won .name-badge {
     animation: winner-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
@@ -1411,13 +543,13 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
         font-size: 6.6px;
     }
 
-    /* No room beside the big sticker. */
-    .home .still-spot:nth-child(n + 4):nth-child(-n + 7) {
-        display: none;
-    }
-
     [data-look]:not([data-look="classic"]) .entrant-list {
         background: none;
+    }
+
+    /* The enlarged QR view shows the scene behind the site's name here. */
+    body:has([data-look]:not([data-look="classic"]) .host-enlarged) .top-bar.mud-appbar {
+        color: var(--pan-on-sky);
     }
 
     body:has([data-look]:not([data-look="classic"]) .host-enlarged) .sky {
@@ -1426,20 +558,20 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
 }
 
 /* ── Reduced motion (CAP-07-BR-10) ─────────────────────────────────────────────────────────────── */
-/* Nothing falls, tumbles, drifts or grows: turns swap in place and the reveal lights names by color. */
+/* Nothing falls, tumbles, drifts, sways or grows: turns swap in place and the reveal lights names by color. !important,
+   because the looks' own rules come later and are as specific. */
 @media (prefers-reduced-motion: reduce) {
-    [data-look]:not([data-look="classic"]) :is(.sky, .entrant-view, .join-message)::before,
-    [data-look]:not([data-look="classic"]) :is(.nb-item, .nb-place, .winner-card, .name-badge),
-    [data-look]:not([data-look="classic"]) .phone-won .name-badge,
-    [data-look]:not([data-look="classic"]) .nb-revealing :is(.nb-item, .nb-decor-1)::before,
-    [data-look]:not([data-look="classic"]) .nb-revealing :is(.nb-item, .nb-decor-1)::after,
-    [data-look]:not([data-look="classic"]) .nb-revealing .nb-item {
-        animation: none;
-        transition: none;
+    [data-look]:not([data-look="classic"]) :is(.sky, .phone-sky, .entrant-view, .join-message, .starfield-winner-overlay, .name-badge),
+    [data-look]:not([data-look="classic"]) :is(.sky, .phone-sky, .starfield-winner-overlay, .name-badge) *,
+    [data-look]:not([data-look="classic"]).message-page::before,
+    [data-look]:not([data-look="classic"]) :is(.sky, .sky *, .entrant-view, .join-message, .starfield-winner-overlay *, .name-badge, .name-badge *)::before,
+    [data-look]:not([data-look="classic"]) :is(.sky, .sky *, .entrant-view, .join-message, .starfield-winner-overlay *, .name-badge, .name-badge *)::after {
+        animation: none !important;
+        transition: none !important;
     }
 
     [data-look]:not([data-look="classic"]) .nb-lit {
-        scale: none;
+        scale: none !important;
     }
 
     body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-filled:active {

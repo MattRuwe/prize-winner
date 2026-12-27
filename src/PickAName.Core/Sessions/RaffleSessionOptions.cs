@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PickAName.Core.Sessions;
 
 /// <summary>
-/// CAP-03-CFG-01 to CFG-03, CAP-04-CFG-01 to CFG-04, CAP-05-CFG-01 and CFG-02, and CAP-07-CFG-01, from the <c>RaffleSessions</c> section. A value outside its range stops
+/// CAP-03-CFG-01 to CFG-03, CAP-04-CFG-01 to CFG-04, CAP-05-CFG-01 and CFG-02, and CAP-07-CFG-01 and CFG-02, from the <c>RaffleSessions</c> section. A value outside its range stops
 /// startup (ValidateOnStart) instead of misbehaving (CAP-03 plan A15).
 /// </summary>
 public sealed class RaffleSessionOptions
@@ -58,4 +58,16 @@ public sealed class RaffleSessionOptions
     /// </summary>
     [Range(20, 300)]
     public int NamesFullTurnSeconds { get; set; } = 60;
+
+    /// <summary>CAP-07-CFG-02: the time zone whose calendar says what day it is for seasonal looks (CAP-07-BR-14).</summary>
+    [Required, KnownTimeZone]
+    public string SeasonTimeZone { get; set; } = "America/Chicago";
+}
+
+/// <summary>A time zone this machine knows by that name.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+internal sealed class KnownTimeZoneAttribute() : ValidationAttribute("{0} must be a known time zone, such as America/Chicago.")
+{
+    public override bool IsValid(object? value) =>
+        value is null || (value is string id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out _));
 }

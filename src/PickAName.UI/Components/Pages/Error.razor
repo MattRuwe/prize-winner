@@ -1,10 +1,11 @@
 @page "/Error"
 @using System.Diagnostics
+@inject LookCalendar Looks
 
 <PageTitle>Error - Pick-a-Name</PageTitle>
 
-@* Name stickers, like every page with no session (CAP-07-BR-03). *@
-<div class="message-page" data-look="@LookNames.Attribute(null)">
+@* The default look, like every page with no session (CAP-07-BR-03). No circuit, so once per request. *@
+<div class="message-page" data-look="@LookRegistry.Attribute(Looks.DefaultLook())">
 <MudPaper Class="pa-6 mt-6 message-card" Elevation="1">
     <MudText Typo="Typo.h4" Color="Color.Error" GutterBottom="true">Something went wrong</MudText>
     <MudText Typo="Typo.body1" Class="mb-4">An unexpected error stopped this request. Try again, or go back to the previous page.</MudText>

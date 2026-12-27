@@ -1,0 +1,335 @@
+/* The Prize balls look (CAP-07): everything that is only this look's. What every look shares is css/looks.css, which loads
+   first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit
+   together: docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="prize-balls"]) {
+    --pan-paper: #fff1f6;
+    --pan-ink: #24304f;
+    --pan-ink-quiet: #4b5878;
+    --pan-sky: #8ed8f8;
+    --pan-quiet: #24304f;
+    --pan-on-sky: #24304f;
+    --pan-win: #ffcf33;
+    --pan-on-win: #24304f;
+    --pan-solid: #24304f;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #6a3fc0;
+    --pan-box: #ffffff;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(36, 48, 79, 0.18);
+    --pan-scrim: rgba(36, 48, 79, 0.55);
+    --pan-edge: #24304f;
+    --pan-press: #961824;
+    --pan-press-main: #45258a;
+    --pan-display: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
+    --pan-body: Fredoka, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
+    --mud-default-borderradius: 16px;
+    --mud-palette-primary: #6a3fc0;
+    --mud-palette-primary-rgb: 106, 63, 192;
+    --mud-palette-primary-text: #ffffff;
+    --mud-palette-primary-darken: #5930a8;
+    --mud-palette-primary-lighten: #9270d8;
+    --mud-palette-primary-hover: rgba(106, 63, 192, 0.1);
+    --mud-palette-secondary: #4b5878;
+    --mud-palette-secondary-rgb: 75, 88, 120;
+    --mud-palette-secondary-text: #ffffff;
+    --mud-palette-secondary-darken: #37425e;
+    --mud-palette-secondary-lighten: #73809f;
+    --mud-palette-secondary-hover: rgba(75, 88, 120, 0.1);
+    --mud-palette-warning: #dc2838;
+    --mud-palette-warning-rgb: 220, 40, 56;
+    --mud-palette-warning-text: #ffffff;
+    --mud-palette-warning-darken: #c21c2b;
+    --mud-palette-warning-lighten: #ea6470;
+    --mud-palette-warning-hover: rgba(220, 40, 56, 0.1);
+    --mud-palette-error: #b3261e;
+    --mud-palette-error-rgb: 179, 38, 30;
+    --mud-palette-error-text: #ffffff;
+    --mud-palette-error-darken: #8f1c16;
+    --mud-palette-error-lighten: #d5564e;
+    --mud-palette-error-hover: rgba(179, 38, 30, 0.08);
+    --mud-palette-info: #6a3fc0;
+    --mud-palette-info-rgb: 106, 63, 192;
+    --mud-palette-info-text: #ffffff;
+    --mud-palette-info-darken: #5930a8;
+    --mud-palette-info-lighten: #9270d8;
+    --mud-palette-info-hover: rgba(106, 63, 192, 0.1);
+    --mud-palette-text-primary: #24304f;
+    --mud-palette-text-primary-rgb: 36, 48, 79;
+    --mud-palette-text-secondary: #4b5878;
+    --mud-palette-text-disabled: #7d879e;
+    --mud-palette-background: #fff1f6;
+    --mud-palette-surface: #ffffff;
+    --mud-palette-appbar-text: #24304f;
+    --mud-palette-action-default: #24304f;
+    --mud-palette-action-default-hover: rgba(36, 48, 79, 0.08);
+    --mud-palette-action-disabled: #6b7590;
+    --mud-palette-action-disabled-background: #f3dbe5;
+    --mud-palette-lines-inputs: #7d879e;
+    --mud-palette-lines-default: #e6c9d5;
+    --mud-palette-divider: #e6c9d5;
+    --mud-palette-overlay-dark: rgba(36, 48, 79, 0.55);
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 700;
+    /* On a phone the clouds float under the white card, not behind it. */
+    --pan-scene:
+        radial-gradient(ellipse 52px 20px at 16% 80%, #fff 98%, transparent),
+        radial-gradient(circle 22px at 19% 77.5%, #fff 98%, transparent),
+        radial-gradient(ellipse 46px 17px at 88% 72%, #fff 98%, transparent),
+        radial-gradient(circle 19px at 85% 69.8%, #fff 98%, transparent),
+        linear-gradient(to top, #f58fb4 0 86px, #8ed8f8 86px);
+    --pan-shade: rgba(36, 48, 79, 0.24);
+    --pan-button-radius: 999px;
+    --label-ink: #24304f;
+    --label-paper: #fff;
+    --label-weight: 600;
+    --label-1: #ffcf33;
+    --label-2: #ff8fb8;
+    --label-3: #8fe0a8;
+    --label-4: #ffa552;
+    --newest-paper: #ffcf33;
+    --newest-ink: #24304f;
+    --confetti-0: #e02d3c;
+    --confetti-1: #7a4fd0;
+    --confetti-2: #ff8fb8;
+    --confetti-3: #ffcf33;
+    --confetti-4: #ffffff;
+}
+
+body:has([data-look="prize-balls"][data-look]) .wordmark {
+    font-weight: 700;
+}
+
+[data-look="prize-balls"][data-look] .entrant-count-number {
+    color: var(--mud-palette-primary);
+}
+
+[data-look="prize-balls"][data-look] .manage-title {
+    font-weight: 700;
+}
+
+[data-look="prize-balls"][data-look] .sky {
+    background:
+        radial-gradient(ellipse 60px 24px at 14% 11%, #fff 98%, transparent),
+        radial-gradient(circle 24px at 11.5% 8.5%, #fff 98%, transparent),
+        radial-gradient(ellipse 52px 20px at 90% 20%, #fff 98%, transparent),
+        radial-gradient(circle 22px at 91.5% 17.5%, #fff 98%, transparent),
+        linear-gradient(to top, #f58fb4 0 86px, #8ed8f8 86px);
+}
+
+/* No clouds behind the machine on the host screen: only their edges would show. */
+[data-look="prize-balls"][data-look] .starfield-container.sky {
+    background: linear-gradient(to top, #f58fb4 0 86px, #8ed8f8 86px);
+}
+
+/* Prize balls */
+[data-look="prize-balls"][data-look] .nb-item {
+    border-radius: 50%;
+    background: var(--ball);
+    color: #24304f;
+    box-shadow: inset -0.8em -1em 0 rgba(36, 48, 79, 0.13);
+    animation: nb-bob 3.2s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="prize-balls"][data-look] .nb-v0 { --ball: #ffcf33; }
+
+[data-look="prize-balls"][data-look] .nb-v1 { --ball: #ff8fb8; }
+
+[data-look="prize-balls"][data-look] .nb-v2 { --ball: #8fe0a8; }
+
+[data-look="prize-balls"][data-look] .nb-v3 { --ball: #ffffff; }
+
+[data-look="prize-balls"][data-look] .nb-v4 { --ball: #ffa552; }
+
+[data-look="prize-balls"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 600;
+    font-stretch: 76%;
+}
+
+[data-look="prize-balls"][data-look] .nb-in {
+    animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), nb-bob 3.2s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="prize-balls"][data-look] .nb-out {
+    animation: nb-out 0.26s ease-in forwards;
+}
+
+[data-look="prize-balls"][data-look] .nb-revealing .nb-item {
+    animation: nb-tumble 0.75s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="prize-balls"][data-look] .nb-lit {
+    scale: 1.14;
+    box-shadow: inset 0 0 0 0.6em #24304f;
+}
+
+@keyframes nb-bob {
+    from { translate: 0 -2px; }
+    to { translate: 0 3px; }
+}
+
+@keyframes nb-tumble {
+    from { translate: -9px 9px; rotate: -10deg; }
+    to { translate: 9px -17px; rotate: 11deg; }
+}
+
+/* The machine: a red base with a coin slot, and a glass dome over it. */
+[data-look="prize-balls"][data-look] .nb-decor-1 {
+    left: calc(var(--seen-x) + var(--seen-width) * 0.17);
+    top: calc(var(--seen-y) + var(--seen-height) * 0.72);
+    width: calc(var(--seen-width) * 0.66);
+    height: calc(var(--seen-height) * 0.28 - 6px);
+    box-sizing: border-box;
+    border-radius: 26px 26px 30px 30px;
+    background: #e02d3c;
+    border-bottom: 12px solid #a81b29;
+}
+
+[data-look="prize-balls"][data-look] .nb-decor-2 {
+    left: calc(var(--seen-x) + 14px);
+    top: calc(var(--seen-y) + 10px);
+    width: calc(var(--seen-width) - 28px);
+    height: var(--dome-height);
+    box-sizing: border-box;
+    border: 10px solid #fff;
+    border-radius: var(--dome-top) var(--dome-top) var(--dome-bottom) var(--dome-bottom);
+    background: #e4f7ff;
+    box-shadow: inset 0 -14px 0 #c9ecfb;
+}
+
+[data-look="prize-balls"][data-look] .nb-decor-3 {
+    left: calc(var(--seen-x) + 14px + var(--dome-top) * 0.36);
+    top: calc(var(--seen-y) + 10px + var(--dome-top) * 0.3);
+    width: calc(var(--dome-top) * 0.5);
+    height: calc(var(--dome-top) * 0.2);
+    border-radius: 50%;
+    background: #fff;
+    transform: rotate(-42deg);
+}
+
+/* The coin slot. */
+[data-look="prize-balls"][data-look] .nb-decor-4 {
+    left: calc(var(--seen-x) + var(--seen-width) / 2 - 45px);
+    top: calc(var(--seen-y) + var(--seen-height) - 38px);
+    width: 90px;
+    height: 12px;
+    border-radius: 6px;
+    background: #5d0c16;
+}
+
+[data-look="prize-balls"][data-look] .winner-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    border: 1.1em solid #fff;
+    border-radius: 50%;
+    background: #ffcf33;
+    color: #24304f;
+    box-shadow: inset -1.8em -2.2em 0 rgba(36, 48, 79, 0.13), 0 1.3em 0 rgba(36, 48, 79, 0.28);
+}
+
+[data-look="prize-balls"][data-look] .winner-body {
+    width: 84%;
+}
+
+[data-look="prize-balls"][data-look] .winner-words {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2em;
+    font-weight: 600;
+}
+
+[data-look="prize-balls"][data-look] .winner-words span {
+    font-size: 2.1em;
+}
+
+[data-look="prize-balls"][data-look] .winner-name {
+    margin-top: 0.12em;
+    font-weight: 700;
+    line-height: 1;
+}
+
+[data-look="prize-balls"][data-look] .entrant-list-name { border-radius: 2rem; }
+
+.still-machine {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 60em;
+    height: 72em;
+    max-width: 96%;
+    transform: translate(-50%, -48%);
+}
+
+.still-dome,
+.still-base {
+    position: absolute;
+    box-sizing: border-box;
+}
+
+.still-dome {
+    left: 0;
+    top: 0;
+    width: 60em;
+    height: 60em;
+    border: 1.2em solid #fff;
+    border-radius: 50%;
+    background: radial-gradient(ellipse 6em 2.6em at 23% 19%, #fff 97%, transparent), #e4f7ff;
+}
+
+.still-base {
+    left: 8em;
+    right: 8em;
+    bottom: 0;
+    height: 22em;
+    border-radius: 2.6em 2.6em 4em 4em;
+    border-bottom: 1.4em solid #a81b29;
+    background: radial-gradient(circle at 24% 70%, #ffcf33 0 2.4em, #a81b29 2.5em 3em, transparent 3.1em), #e02d3c;
+}
+
+[data-look="prize-balls"][data-look] .still-machine .nb-item {
+    width: 11.4em;
+    height: 11.4em;
+    animation: none;
+}
+
+.still-machine .nb-text {
+    font-size: 2.3em;
+}
+
+.still-machine .still-star {
+    top: 41%;
+}
+
+[data-look="prize-balls"][data-look] .still-star .winner-card { width: 25em; }
+
+[data-look="prize-balls"][data-look] .still-star .winner-name { font-size: 4.6em; }
+
+[data-look="prize-balls"][data-look] .phone-card {
+    box-shadow: 0 0 0 6px #fff, 0 14px 0 rgba(36, 48, 79, 0.24);
+}
+
+[data-look="prize-balls"][data-look] .name-badge {
+    width: min(100%, 300px, 44svh);
+    aspect-ratio: 1;
+    padding: 0 34px;
+    border: 11px solid #fff;
+    border-radius: 50%;
+    background: #ff8fb8;
+    color: #24304f;
+    box-shadow: inset -20px -24px 0 rgba(36, 48, 79, 0.13), 0 12px 0 rgba(36, 48, 79, 0.25);
+}
+
+[data-look="prize-balls"][data-look] .phone-won .name-badge {
+    background: #ffcf33;
+}
+
+[data-look="prize-balls"][data-look] .entered-name.mud-typography {
+    line-height: 1;
+}

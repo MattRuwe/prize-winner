@@ -25,12 +25,15 @@ public sealed class SessionFixture
     public SessionFixture(int absenceMinutes = 30, int maxEntrants = 500, int maxNameLength = 60,
         DateTimeOffset? start = null, int? removalDelaySeconds = null, int? maxEntrantNameLength = null,
         int? revealSeconds = null, int? lockoutSeconds = null, IDrawRandom? random = null,
-        int? maxWrongCodes = null, int? wrongCodeWindowSeconds = null, Func<string>? joinCodes = null)
+        int? maxWrongCodes = null, int? wrongCodeWindowSeconds = null, Func<string>? joinCodes = null,
+        DateOnly? seasonDay = null)
     {
         var defaults = new RaffleSessionOptions();
         RevealSeconds = revealSeconds ?? defaults.RevealDurationSeconds;
         LockoutSeconds = lockoutSeconds ?? defaults.PostLandingLockoutSeconds;
         Time = new FakeTimeProvider(start ?? new DateTimeOffset(2026, 12, 21, 18, 0, 0, TimeSpan.Zero));
+        Looks = new LookCalendar(Time, Options.Create(defaults));
+        Looks.PinDay(seasonDay ?? OutOfSeason);
         Service = new RaffleSessionService(
             Store,
             Options.Create(new RaffleSessionOptions
@@ -49,11 +52,18 @@ public sealed class SessionFixture
             Time,
             Activity,
             random ?? Picks,
+            Looks,
             NullLogger<RaffleSessionService>.Instance,
             joinCodes ?? JoinCodes.NewCode);
     }
 
+    /// <summary>The day seasons go by unless a test names one: no look is in season (more-looks plan B4).</summary>
+    public static readonly DateOnly OutOfSeason = new(2026, 3, 15);
+
     public FakeTimeProvider Time { get; }
+
+    /// <summary>Its day is pinned, so it doesn't follow <see cref="Time"/>.</summary>
+    public LookCalendar Looks { get; }
 
     public RaffleSessionStore Store { get; } = new();
 

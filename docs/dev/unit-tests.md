@@ -112,7 +112,8 @@ Tests that need the real app (its middleware, endpoints, cookies) start it in pr
 `WebApplicationFactory<Program>`, one per test class (`[ClassInitialize]`), and put the class in
 `Web/`. Nothing they start needs Docker, so they run with the unit tests in the gate and in CI.
 `HealthEndpointTests` is the example. Set any configuration the app validates at startup in the
-factory's configuration, never in a file the app also reads.
+factory's configuration, never in a file the app also reads. `TestWebApp.Create()` does that, and pins the season day
+to March 15 unless a test names another (CAP-07-BR-14).
 
 ## Guard Tests Can Pass on Nothing
 

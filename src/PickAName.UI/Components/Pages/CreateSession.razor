@@ -4,6 +4,7 @@
 @inject HostBrowser HostBrowser
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject LookCalendar Looks
 
 <PageTitle>Create a session - Pick-a-Name</PageTitle>
 
@@ -13,8 +14,8 @@
    (UC-01 2.alt.1.4). *@
 @* data-interactive: "yes" once the circuit has rendered the form; typing before that is lost. *@
 @* data-look: the page shows in the look that is picked (CAP-07-BR-02). *@
-<div class="create-page" data-look="@LookNames.Attribute(_form.Look)">
-<StillSky Look="_form.Look" />
+<div class="create-page" data-look="@LookRegistry.Attribute(Picked!.Value)">
+<StillSky Look="Picked!.Value" />
 <div data-testid="create-session" class="create-session rail" data-interactive="@(RendererInfo.IsInteractive ? "yes" : "no")">
     <MudText Typo="Typo.h2" HtmlTag="h1" Class="page-title">Create a new session</MudText>
 
@@ -34,7 +35,7 @@
                    Color="Color.Primary" Class="mt-4" data-testid="keep-switch" />
 
         @* CAP-07-UC-01: the picked look stays picked when the session isn't created (4.alt.1). *@
-        <LookPicker @bind-Value="_form.Look" />
+        <LookPicker Offered="Offered!" Value="Picked!.Value" ValueChanged="look => Picked = look" />
 
         @if (_alreadyHostingId is not null)
         {
@@ -62,6 +63,15 @@
     /// <summary>The session CAP-03-WARN-03 named when the host chose End it and start a new one (A22).</summary>
     [SupplyParameterFromQuery(Name = "replace")] public string? Replace { get; set; }
 
+    /// <summary>
+    /// The looks on offer when the form opened, and the one picked, the default look to start with (CAP-07-BR-01).
+    /// Both are settled once and kept through prerender, a reconnect and a resume, so a season that ends meanwhile
+    /// changes nothing here (CAP-07-BR-14, BR-15; more-looks plan B3).
+    /// </summary>
+    [PersistentState] public SessionLook[]? Offered { get; set; }
+
+    [PersistentState] public SessionLook? Picked { get; set; }
+
     private readonly CreateSessionForm _form = new();
     private string? _nameError;
     private string? _alreadyHostingId;
@@ -71,6 +81,9 @@
 
     protected override void OnInitialized()
     {
+        Offered ??= Looks.OnOffer();
+        Picked ??= Offered[0];
+
         // Pre-build review Phase 3, M1: a circuit that never received this browser's credential reloads.
         if (RendererInfo.IsInteractive && !HostBrowser.HasCredential)
         {
@@ -118,7 +131,7 @@
             }
 
             var result = Sessions.Create(HostBrowser.Credential!, _form.Name, _form.KeepDisconnectedEntrants, replace,
-                _form.Look);
+                Picked);
             switch (result.Outcome)
             {
                 case CreateOutcome.Created:
@@ -157,8 +170,5 @@
 
         /// <summary>CAP-03-BR-02: on by default.</summary>
         public bool KeepDisconnectedEntrants { get; set; } = true;
-
-        /// <summary>CAP-07-BR-01: Name stickers each time the form opens.</summary>
-        public SessionLook Look { get; set; } = SessionLook.NameStickers;
     }
 }

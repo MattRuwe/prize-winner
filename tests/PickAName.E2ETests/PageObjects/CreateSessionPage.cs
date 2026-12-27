@@ -12,7 +12,7 @@ public sealed partial class CreateSessionPage(IPage page)
 
     public ILocator KeepSwitch => page.GetByLabel("Keep entrants who disconnect");
 
-    /// <summary>The look picker's four radio buttons, in the order shown (CAP-07-UC-01 step 1).</summary>
+    /// <summary>The look picker's radio buttons, in the order shown (CAP-07-UC-01 step 1).</summary>
     public ILocator LookOptions => LookPicker.GetByRole(AriaRole.Radio);
 
     public ILocator LookPicker => Root.GetByTestId("look-picker");

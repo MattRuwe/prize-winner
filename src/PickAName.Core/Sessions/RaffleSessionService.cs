@@ -23,6 +23,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
     private readonly TimeProvider _time;
     private readonly SessionActivity _activity;
     private readonly IDrawRandom _random;
+    private readonly LookCalendar _looks;
     private readonly Func<string> _newJoinCode;
     private readonly ILogger<RaffleSessionService> _logger;
 
@@ -33,8 +34,9 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         TimeProvider time,
         IActivityRecorder activity,
         IDrawRandom random,
+        LookCalendar looks,
         ILogger<RaffleSessionService> logger)
-        : this(store, options, appOptions, time, activity, random, logger, JoinCodes.NewCode)
+        : this(store, options, appOptions, time, activity, random, looks, logger, JoinCodes.NewCode)
     {
     }
 
@@ -46,6 +48,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         TimeProvider time,
         IActivityRecorder activity,
         IDrawRandom random,
+        LookCalendar looks,
         ILogger<RaffleSessionService> logger,
         Func<string> newJoinCode)
     {
@@ -55,6 +58,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
         _time = time;
         _activity = new SessionActivity(activity);
         _random = random;
+        _looks = looks;
         _newJoinCode = newJoinCode;
         _logger = logger;
     }
@@ -66,10 +70,10 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
     /// <summary>
     /// CAP-03-UC-01. <paramref name="replaceSessionId"/> is the session CAP-03-WARN-03 named when the
     /// host chose End it and start a new one (plan A22). A missing or unknown <paramref name="look"/>
-    /// becomes Name stickers (CAP-07-BR-01, CAP-07-UC-01 4.exc.1).
+    /// becomes today's default look (CAP-07-BR-01, CAP-07-UC-01 4.exc.1); one out of season is as good as any (BR-15).
     /// </summary>
     public CreateSessionResult Create(string hostCredential, string? name, bool keepDisconnectedEntrants = true,
-        string? replaceSessionId = null, SessionLook look = SessionLook.NameStickers)
+        string? replaceSessionId = null, SessionLook? look = null)
     {
         var hostHash = HostCredential.Hash(hostCredential);
 
@@ -117,7 +121,7 @@ public sealed partial class RaffleSessionService : ISessionExpirySweep
                 Name = trimmed,
                 KeepDisconnectedEntrants = keepDisconnectedEntrants,
                 // CAP-07-BR-01, CAP-07-UC-01 4.exc.1.
-                Look = Enum.IsDefined(look) ? look : SessionLook.NameStickers,
+                Look = look is { } known && Enum.IsDefined(known) ? known : _looks.DefaultLook(),
                 HostCredentialHash = hostHash,
                 JoinLink = $"{_baseUrl}/join/{id}",
                 JoinCode = joinCode,

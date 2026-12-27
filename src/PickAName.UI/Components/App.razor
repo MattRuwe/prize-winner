@@ -17,17 +17,21 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Pick-a-Name: free raffle drawings for in-person events" />
     <meta name="twitter:card" content="summary_large_image" />
-    @* Each look's lettering (CAP-07; looks.css), each with a fallback there. Classic: Young Serif for headings,
-       the starfield's names and the winner, and Atkinson Hyperlegible for everything else. Name stickers:
-       Permanent Marker and Rubik. Game show: Bowlby One and Nunito. Prize balls: Fredoka. The browser fetches only
-       the ones the page uses. *@
+    @* Each look's lettering and styles, from its parts in Components/Looks (CAP-07; more-looks plan B1). The browser
+       fetches only the lettering the page uses. looks.css, which the looks other than Classic share, comes before them. *@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wdth,wght@75..125,300..700&family=Nunito:wght@400..900&family=Permanent+Marker&family=Rubik:wght@400..900&display=swap" rel="stylesheet" />
+    @foreach (var fonts in LookRegistry.All.Select(look => look.Fonts).OfType<string>())
+    {
+        <link href="@($"https://fonts.googleapis.com/css2?family={fonts}&display=swap")" rel="stylesheet" />
+    }
     <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" rel="stylesheet" />
     <link href="@Assets["app.css"]" rel="stylesheet" />
     <link href="@Assets["css/looks.css"]" rel="stylesheet" />
+    @foreach (var styles in LookRegistry.All.Select(look => look.Styles).OfType<string>())
+    {
+        <link href="@Assets[styles]" rel="stylesheet" />
+    }
     <ImportMap />
     <HeadOutlet />
 </head>
@@ -38,10 +42,15 @@
     <script src="_framework/blazor.web.js"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
     @* CAP-03 plan A10, A13: the hosted-session helper and the host screen's starfield. CAP-07, session-looks plan A4,
-       A8: the name board of the looks other than Classic, and their confetti. *@
+       A8: the name board of the looks other than Classic, each look's shape for it (which must follow it), and
+       their confetti. *@
     <script src="@Assets["js/app.js"]"></script>
     <script src="@Assets["js/starfield.js"]"></script>
     <script src="@Assets["js/nameboard.js"]"></script>
+    @foreach (var script in LookRegistry.All.Select(look => look.Script).OfType<string>())
+    {
+        <script src="@Assets[script]"></script>
+    }
     <script src="@Assets["js/confetti.js"]"></script>
 </body>
 

@@ -17,20 +17,14 @@ public class SessionLooksTests : SessionLooksTestBase
     [TestMethod]
     [DataRow(1280, 800)]
     [DataRow(375, 667)]
-    public async Task AC_07_01_PickerOffersFourWithNameStickersPicked(int width, int height)
+    public async Task AC_07_01_PickerOffersTheYearRoundLooksWithNameStickersPicked(int width, int height)
     {
         await Page.SetViewportSizeAsync(width, height);
         var form = new CreateSessionPage(Page);
         await form.OpenAsync();
 
-        await Expect(form.LookOptions).ToHaveCountAsync(4);
-        var labels = new[] { "Name stickers", "Game show", "Prize balls", "Classic" };
-        for (var i = 0; i < labels.Length; i++)
-        {
-            await Expect(form.LookOptions.Nth(i)).ToHaveAccessibleNameAsync(labels[i]);
-            await Expect(form.LookOptions.Nth(i)).ToBeCheckedAsync(new() { Checked = i == 0 });
-        }
-
+        await ExpectOfferedAsync(form, Looks.Offered());
+        await Expect(form.Look(Looks.NameStickers)).ToBeCheckedAsync();
         await Looks.ExpectAsync(Page, Looks.NameStickers);
     }
 
@@ -80,14 +74,7 @@ public class SessionLooksTests : SessionLooksTestBase
 
     // Also AC-07-07: nothing on the host screen changes the look.
     [TestMethod]
-    [DataRow(Looks.NameStickers, 1280, 800)]
-    [DataRow(Looks.GameShow, 1280, 800)]
-    [DataRow(Looks.PrizeBalls, 1280, 800)]
-    [DataRow(Looks.Classic, 1280, 800)]
-    [DataRow(Looks.NameStickers, 375, 667)]
-    [DataRow(Looks.GameShow, 375, 667)]
-    [DataRow(Looks.PrizeBalls, 375, 667)]
-    [DataRow(Looks.Classic, 375, 667)]
+    [DynamicData(nameof(Looks.AllRowsAtBothSizes), typeof(Looks))]
     public async Task AC_07_03_HostScreenShowsTheLookInBothViews(string look, int width, int height)
     {
         await Page.SetViewportSizeAsync(width, height);
@@ -186,13 +173,10 @@ public class SessionLooksTests : SessionLooksTestBase
     // What a look doesn't change (CAP-07-BR-05)
     // ---------------------------------------------------------------------------------------------
 
-    // One expected list for all four looks: the same entrants and wins give the same controls, the same draw
+    // One expected list for every look: the same entrants and wins give the same controls, the same draw
     // and the same words.
     [TestMethod]
-    [DataRow(Looks.NameStickers)]
-    [DataRow(Looks.GameShow)]
-    [DataRow(Looks.PrizeBalls)]
-    [DataRow(Looks.Classic)]
+    [DynamicData(nameof(Looks.AllRows), typeof(Looks))]
     public async Task AC_07_10_ControlsAreTheSameInEveryLook(string look)
     {
         var host = await CreateAsync(look, shrink: false);

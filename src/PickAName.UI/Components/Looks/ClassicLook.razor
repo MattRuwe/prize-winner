@@ -1,0 +1,36 @@
+@inherits LookParts
+@* Classic (CAP-07-DEC-07): the starfield. Its styles are app.css, and it has no winner's card and no confetti. *@
+
+@code {
+    public override SessionLook Look => SessionLook.Classic;
+
+    public override string Label => "Classic";
+
+    /// <summary>Young Serif for headings, names and the winner; Atkinson Hyperlegible for everything else.</summary>
+    public override string Fonts => "Atkinson+Hyperlegible:wght@400;700&family=Young+Serif";
+
+    public override RenderFragment StillScene => @<text>
+        @foreach (var (name, x, y, size, alpha, gold) in Names)
+        {
+            <span class="@(gold ? "still-name still-name-won" : "still-name")"
+                  style="--x:@x;--y:@y;font-size:@(size)em;opacity:@alpha">@name</span>
+        }
+    </text>;
+
+    // Name, left %, top %, size in em, opacity, landed.
+    private static readonly (string Name, int X, int Y, double Size, double Alpha, bool Gold)[] Names =
+    [
+        ("Maria", 22, 12, 1.3, 0.4, false),
+        ("Wei", 64, 18, 1.6, 0.5, false),
+        ("Aisha", 32, 30, 1.2, 0.35, false),
+        ("Your name", 48, 48, 3.6, 1, true),
+        ("James", 82, 36, 1.5, 0.45, false),
+        ("Priya", 80, 62, 1.3, 0.4, false),
+        ("Mateo", 24, 68, 1.6, 0.5, false),
+        ("Fatima", 64, 80, 1.2, 0.35, false),
+        ("Kenji", 14, 38, 1.1, 0.3, false),
+        ("Olga", 40, 88, 1.4, 0.45, false),
+        ("Amara", 88, 88, 1.1, 0.3, false),
+        ("Sam", 50, 22, 1, 0.3, false),
+    ];
+}

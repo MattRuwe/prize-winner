@@ -4,6 +4,7 @@
 @inject HostBrowser HostBrowser
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject LookCalendar Looks
 
 <PageTitle>Pick-a-Name</PageTitle>
 
@@ -13,14 +14,14 @@
    (CAP-03-BR-07). Prerender shows only "Connecting…", so no browser sees a flash of the host screen
    (pre-build review Phase 3, m8). data-look: the session's look, "Connecting…" included (CAP-07-BR-03;
    session-looks plan A2, A3). *@
-<div data-testid="join-page" data-look="@LookNames.Attribute(_look)">
+<div data-testid="join-page" data-look="@LookRegistry.Attribute(PageLook!.Value)">
     @switch (_view)
     {
         case JoinView.Host:
-            <HostScreen @key="SessionId" SessionId="@SessionId" Look="_look ?? SessionLook.NameStickers" />
+            <HostScreen @key="SessionId" SessionId="@SessionId" Look="PageLook!.Value" />
             break;
         case JoinView.Entrant:
-            <EntrantView @key="SessionId" SessionId="@SessionId" Look="_look ?? SessionLook.NameStickers" />
+            <EntrantView @key="SessionId" SessionId="@SessionId" Look="PageLook!.Value" />
             break;
         case JoinView.Ended:
             <div class="join-message"><SessionEndedNotice /></div>
@@ -44,18 +45,25 @@
 
     private JoinView _view;
     private string? _resolvedFor;
-    private SessionLook? _look;
-    private string? _lookFor;
+
+    /// <summary>
+    /// The session's look, or the default look when there is no such session, settled once per session id and kept
+    /// through prerender, a reconnect and a resume (CAP-07-BR-03, BR-13, BR-14; more-looks plan B3).
+    /// </summary>
+    [PersistentState] public SessionLook? PageLook { get; set; }
+
+    [PersistentState] public string? LookFor { get; set; }
+
     private bool _checkStoredId;
 
     protected override void OnParametersSet()
     {
         // Before the prerender guard, so the prerendered page has the look too (session-looks plan A3). Read
         // once per session, so an open page keeps its look when the session ends (CAP-07-BR-13).
-        if (_lookFor != SessionId)
+        if (PageLook is null || LookFor != SessionId)
         {
-            _lookFor = SessionId;
-            _look = Sessions.LookOf(SessionId);
+            LookFor = SessionId;
+            PageLook = Sessions.LookOf(SessionId) ?? Looks.DefaultLook();
         }
 
         if (!RendererInfo.IsInteractive || _resolvedFor == SessionId)

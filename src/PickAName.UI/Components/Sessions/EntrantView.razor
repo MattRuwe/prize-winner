@@ -95,16 +95,7 @@
                 <div class="entered-main">
                     <MudText Typo="Typo.body1" Class="entered-label">You've been entered with the name:</MudText>
                     <div class="name-badge">
-                        @switch (Look)
-                        {
-                            case SessionLook.NameStickers:
-                                @* The sticker's printed words, decoration beside the label above. *@
-                                <div class="badge-band" aria-hidden="true"><b>@(_state.HasWon ? "Winner!" : "Hello")</b> <span>my name is</span></div>
-                                break;
-                            case SessionLook.GameShow or SessionLook.PrizeBalls when _state.HasWon:
-                                <Trophy />
-                                break;
-                        }
+                        @LookRegistry.Of(Look).Badge(_state.HasWon)
                         @* CAP-04-BR-12: Razor text, never markup. *@
                         <MudText Typo="Typo.h2" HtmlTag="h2" Class="@($"entered-name {NameLength}")" data-testid="entered-name">@_state.EntrantName</MudText>
                     </div>

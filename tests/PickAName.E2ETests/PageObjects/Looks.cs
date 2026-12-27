@@ -1,18 +1,50 @@
 namespace PickAName.E2ETests.PageObjects;
 
 /// <summary>
-/// The four looks as a page names them in <c>data-look</c> and the picker in its test ids (CAP-07-BR-01).
-/// Constants, so a test can name them in a <c>[DataRow]</c>.
+/// The looks as a page names them in <c>data-look</c> and the picker in its test ids (CAP-07-BR-01), and the one list the
+/// look tests take their rows from (more-looks plan B6): <c>[DynamicData(nameof(Looks.FunRows), typeof(Looks))]</c>.
+/// A new look is a constant and a line in <see cref="Known"/>.
 /// </summary>
 public static class Looks
 {
     public const string NameStickers = "name-stickers";
     public const string GameShow = "game-show";
     public const string PrizeBalls = "prize-balls";
+    public const string WinterHolidays = "winter-holidays";
     public const string Classic = "classic";
 
-    /// <summary>In the order the picker shows them (CAP-07 UI table).</summary>
-    public static readonly string[] All = [NameStickers, GameShow, PrizeBalls, Classic];
+    /// <summary>A look, its label in the picker, and for a seasonal one a day in its season.</summary>
+    public sealed record Look(string Name, string Label, string? InSeason = null);
+
+    /// <summary>In the order the picker shows them (CAP-07 UI table), a seasonal one aside: that comes first.</summary>
+    private static readonly Look[] Known =
+    [
+        new(NameStickers, "Name stickers"),
+        new(GameShow, "Game show"),
+        new(PrizeBalls, "Prize balls"),
+        new(WinterHolidays, "Winter holidays", InSeason: "2026-12-26"),
+        new(Classic, "Classic"),
+    ];
+
+    public static readonly string[] All = Known.Select(l => l.Name).ToArray();
+
+    /// <summary>Every look but Classic: the ones with a name board and confetti (CAP-07, glossary "fun look").</summary>
+    public static readonly string[] Fun = All.Where(l => l != Classic).ToArray();
+
+    public static IEnumerable<object[]> AllRows => All.Select(l => new object[] { l });
+
+    public static IEnumerable<object[]> FunRows => Fun.Select(l => new object[] { l });
+
+    /// <summary>Every look on a desktop screen and on a phone-sized one: look, width, height.</summary>
+    public static IEnumerable<object[]> AllRowsAtBothSizes =>
+        All.Select(l => new object[] { l, 1280, 800 }).Concat(All.Select(l => new object[] { l, 375, 667 }));
+
+    /// <summary>A day in the look's season, or null for a year-round look (CAP-07-BR-14).</summary>
+    public static string? SeasonDayOf(string look) => Known.Single(l => l.Name == look).InSeason;
+
+    /// <summary>What the create form offers while this look is in season, or with nothing in season, in order (CAP-07-BR-01).</summary>
+    public static Look[] Offered(string? seasonal = null) =>
+        Known.Where(l => l.InSeason is not null && l.Name == seasonal).Concat(Known.Where(l => l.InSeason is null)).ToArray();
 
     /// <summary>The page's root, which alone carries its look (session-looks plan A2).</summary>
     public static ILocator Root(IPage page) => page.Locator("[data-look]");

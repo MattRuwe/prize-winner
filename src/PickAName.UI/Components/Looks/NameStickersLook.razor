@@ -1,0 +1,41 @@
+@inherits LookParts
+@* Name stickers (CAP-07): "Hello my name is" stickers on bright yellow. *@
+
+@code {
+    public override SessionLook Look => SessionLook.NameStickers;
+
+    public override string Label => "Name stickers";
+
+    public override string Fonts => "Permanent+Marker&family=Rubik:wght@400..900";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words"><b>Winner!</b> <span>my name is</span></div>;
+
+    /// <summary>The sticker's printed words, decoration beside the label above it.</summary>
+    public override RenderFragment Badge(bool hasWon) =>
+        @<div class="badge-band" aria-hidden="true"><b>@(hasWon ? "Winner!" : "Hello")</b> <span>my name is</span></div>;
+
+    public override RenderFragment StillScene => @<text>
+        @foreach (var (name, x, y, tilt, i) in Stickers)
+        {
+            <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
+                <div class="@($"nb-item nb-v{i}")"><div class="nb-band"><b>Hello</b> my name is</div><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            </div>
+        }
+        <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words"><b>Hello</b> <span>my name is</span></div><div class="winner-name">Your name</div></div></div></div>
+    </text>;
+
+    // Name, left %, top %, tilt in degrees, color.
+    private static readonly (string Name, int X, int Y, int Tilt, int Color)[] Stickers =
+    [
+        ("Maria", 17, 12, -6, 0),
+        ("Wei", 50, 10, 4, 1),
+        ("Aisha", 83, 13, -3, 2),
+        ("James", 13, 35, 5, 3),
+        ("Priya", 87, 37, 6, 0),
+        ("Mateo", 14, 64, -4, 1),
+        ("Fatima", 86, 63, -7, 3),
+        ("Kenji", 18, 88, 3, 2),
+        ("Olga", 50, 89, -5, 0),
+        ("Amara", 82, 88, 4, 1),
+    ];
+}

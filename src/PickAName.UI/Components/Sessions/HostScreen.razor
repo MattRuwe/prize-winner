@@ -266,7 +266,7 @@
             {
                 // CAP-07-CFG-01 comes from the server (session-looks plan A5).
                 await JS.InvokeVoidAsync("nameboard.init", BoardId,
-                    new { look = LookNames.Attribute(Look), overlayId = OverlayId, fullTurnSeconds = Options.Value.NamesFullTurnSeconds });
+                    new { look = LookRegistry.Attribute(Look), overlayId = OverlayId, fullTurnSeconds = Options.Value.NamesFullTurnSeconds });
             }
 
             // M1: a fresh starfield has nothing applied; the draw is replayed from the current snapshot.

@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using PickAName.Core.Sessions;
 using PickAName.Tests.TestHelpers;
 
@@ -90,6 +92,23 @@ public class SessionTestEndpointsTests
         Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync($"/api/test/sessions/{kept.SessionId}")).StatusCode);
         Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync("/api/test/sessions/k7Qm2xVt9LpR")).StatusCode);
         sessions.ResetAll();
+    }
+
+    // more-looks plan B4: the day seasons go by is pinned until the reset. 18:00 UTC on
+    // December 26 is noon in Central.
+    [TestMethod]
+    public async Task TheSeasonDayIsPinnedUntilTheReset()
+    {
+        using var app = TestWebApp.Create().WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 12, 26, 18, 0, 0, TimeSpan.Zero)))));
+        var client = app.CreateClient();
+        var looks = app.Services.GetRequiredService<LookCalendar>();
+
+        Assert.AreEqual(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/test/season-day", new { day = "2026-07-04" })).StatusCode);
+        Assert.AreEqual(new DateOnly(2026, 7, 4), looks.Today);
+
+        Assert.IsTrue((await client.PostAsync("/api/test/reset-sessions", null)).IsSuccessStatusCode);
+        Assert.AreEqual(new DateOnly(2026, 12, 26), looks.Today);
     }
 
     // CAP-04 plan A17, pre-build review m3: the one-name, names and count bodies, through TryEnter.
@@ -277,6 +296,7 @@ public class SessionTestEndpointsTests
         CollectionAssert.Contains(notThere, (await client.PostAsJsonAsync(url + "/entrants", new { name = "Ana" })).StatusCode);
         Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync(url + "/entrants")).StatusCode);
         CollectionAssert.Contains(notThere, (await client.PostAsync(url + "/remove-disconnected", null)).StatusCode);
+        CollectionAssert.Contains(notThere, (await client.PostAsJsonAsync("/api/test/season-day", new { day = "2026-12-26" })).StatusCode);
         Assert.AreEqual(0, app.Services.GetRequiredService<RaffleSessionService>().Find(s.SessionId)!.EntrantCount);
     }
 

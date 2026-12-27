@@ -7,31 +7,50 @@ namespace PickAName.Tests.Sessions;
 [TestClass]
 public class SessionLookTests
 {
-    // AC-07-09, CAP-07-BR-01, CAP-07-UC-01 4.exc.1. 4 and -1 are the values just outside the four looks.
+    private static IEnumerable<object[]> AllLooks => Enum.GetValues<SessionLook>().Select(look => new object[] { look });
+
+    // AC-07-09, CAP-07-BR-01, CAP-07-UC-01 4.exc.1. 100 and -1 are outside the looks.
     [TestMethod]
-    [DataRow(4)]
-    [DataRow(-1)]
-    [DataRow(null)]
-    public void AC_07_09_UnknownOrMissingLookBecomesNameStickers(int? requested)
+    [DataRow(100, "2026-03-15", SessionLook.NameStickers)]
+    [DataRow(-1, "2026-03-15", SessionLook.NameStickers)]
+    [DataRow(null, "2026-03-15", SessionLook.NameStickers)]
+    [DataRow(100, "2026-12-26", SessionLook.WinterHolidays)]
+    [DataRow(-1, "2026-12-26", SessionLook.WinterHolidays)]
+    [DataRow(null, "2026-12-26", SessionLook.WinterHolidays)]
+    public void AC_07_09_UnknownOrMissingLookBecomesTheDefaultLook(int? requested, string day, SessionLook expected)
     {
-        var f = new SessionFixture();
+        var f = new SessionFixture(seasonDay: DateOnly.ParseExact(day, "yyyy-MM-dd"));
 
         var result = requested is { } value
             ? f.Service.Create(SessionFixture.BrowserA, "Holiday Party 2026", look: (SessionLook)value)
             : f.Service.Create(SessionFixture.BrowserA, "Holiday Party 2026");
 
         Assert.AreEqual(CreateOutcome.Created, result.Outcome);
-        Assert.AreEqual(SessionLook.NameStickers, result.Session!.Look);
-        Assert.AreEqual(SessionLook.NameStickers, f.Service.Find(result.Session.SessionId)!.Look);
-        Assert.AreEqual(SessionLook.NameStickers, f.Service.LookOf(result.Session.SessionId));
+        Assert.AreEqual(expected, result.Session!.Look);
+        Assert.AreEqual(expected, f.Service.Find(result.Session.SessionId)!.Look);
+        Assert.AreEqual(expected, f.Service.LookOf(result.Session.SessionId));
+    }
+
+    // AC-07-28, AC-07-27, CAP-07-BR-15: a form opened on January 6 still creates its look on January 7, and a live
+    // session keeps it.
+    [TestMethod]
+    public void AC_07_28_ALookPickedInSeasonIsStillCreatedAfterIt()
+    {
+        var f = new SessionFixture(seasonDay: new DateOnly(2027, 1, 6));
+        var onTheLastDay = f.Create(look: SessionLook.WinterHolidays).SessionId;
+
+        f.Looks.PinDay(new DateOnly(2027, 1, 7));
+        var theDayAfter = f.Create(SessionFixture.BrowserB, look: SessionLook.WinterHolidays).SessionId;
+
+        Assert.AreEqual(SessionLook.NameStickers, f.Looks.DefaultLook());
+        Assert.AreEqual(SessionLook.WinterHolidays, f.Service.LookOf(theDayAfter));
+        Assert.AreEqual(SessionLook.WinterHolidays, f.Service.LookOf(onTheLastDay));
+        Assert.AreEqual(SessionLook.WinterHolidays, f.Service.FindForHost(SessionFixture.BrowserA)!.Look);
     }
 
     // AC-07-03, AC-07-04, CAP-07-BR-03, BR-04
     [TestMethod]
-    [DataRow(SessionLook.NameStickers)]
-    [DataRow(SessionLook.GameShow)]
-    [DataRow(SessionLook.PrizeBalls)]
-    [DataRow(SessionLook.Classic)]
+    [DynamicData(nameof(AllLooks))]
     public void AC_07_03_SessionKeepsThePickedLook(SessionLook look)
     {
         var f = new SessionFixture();
@@ -62,10 +81,7 @@ public class SessionLookTests
     // AC-07-10, CAP-07-BR-05: the same people, wins and expected values for every look. The reveal lasts
     // CAP-05-CFG-01 (3 seconds) and the button is held CFG-02 (2 seconds) more.
     [TestMethod]
-    [DataRow(SessionLook.NameStickers)]
-    [DataRow(SessionLook.GameShow)]
-    [DataRow(SessionLook.PrizeBalls)]
-    [DataRow(SessionLook.Classic)]
+    [DynamicData(nameof(AllLooks))]
     public void AC_07_10_LookChangesNoEligibilityOrRevealLength(SessionLook look)
     {
         var f = new SessionFixture();
