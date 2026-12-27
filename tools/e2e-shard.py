@@ -6,14 +6,14 @@ Every E2E test resets its stack's live sessions in TestInitialize, so nothing in
 parallel, and the suite's time grows with every test (TurfHand's took 70-75 minutes on one
 stack). The way to make it faster is more stacks: this script creates N git worktrees, starts
 an isolated Aspire instance in each (own port block, own web app process), splits the
-test classes between them, and runs them concurrently. Six shards took TurfHand's 341 tests from 75 to 20 minutes.
+tests between them, and runs them concurrently. Six shards took TurfHand's 341 tests from 75 to 20 minutes.
 
-Shard stacks take their port slots from SHARD_SLOTS in tools/project.conf (10-15 by default), so a
+Shard stacks take their port slots from SHARD_SLOTS in tools/project.conf (10-19 by default), so a
 full run never takes a slot a worktree would want, and -n can't exceed the number of shard slots.
 
-Six shards is the standard full-suite run and the default, so no -n is needed:
+One shard per slot is the standard full-suite run and the default, so no -n is needed:
 
-    ./tools/e2e-shard.py                       # 6 hosts, the whole suite
+    ./tools/e2e-shard.py                       # 10 hosts, the whole suite
     ./tools/e2e-shard.py -n 4                  # fewer, when the box is busy
     ./tools/e2e-shard.py --filter "TestCategory=Critical"
     ./tools/e2e-shard.py --dry-run             # just show the split
@@ -27,9 +27,9 @@ Uncommitted work is carried into each worktree (tracked changes as a patch, untr
 non-ignored files by copy), so you are testing what is in your tree, not what is at HEAD.
 
 Balancing uses per-test durations recorded from the previous run (tools/e2e-timings.json),
-falling back to a flat estimate the first time. Classes are the unit of work — a class cannot
-be split across shards, so the longest class sets the floor on the whole run. At 6 shards over
-~50 classes each host carries about eight, and going wider buys progressively less.
+falling back to a flat estimate the first time. Test methods are the unit of work: every test
+resets its own stack, so a class can be split across shards. A method's data rows stay together,
+so the longest method sets the floor on the whole run.
 
 Agents: a full run outlives a tool call. Start it detached and watch the log for the summary line
 ("E2E shard run: ... passed"), never the process table (pgrep -f matches its own watcher):
@@ -60,10 +60,10 @@ PROJECT_CONF = Path("tools/project.conf")
 TIMINGS_FILE = Path("tools/e2e-timings.json")
 DEFAULT_TEST_SECONDS = 12.0          # rough per-test cost before any timings exist
 INSTANCE_START_TIMEOUT = 2100        # first start in a fresh worktree builds everything
-START_STAGGER_SECONDS = 20           # keep N cold `dotnet build`s from thrashing the box at once
+START_STAGGER_SECONDS = 4            # keep N cold `dotnet build`s from starting in the same instant
 TEST_RUN_TIMEOUT = 5400
 
-SLOTS = "10-15"                      # overwritten from tools/project.conf in main()
+SLOTS = "10-19"                      # overwritten from tools/project.conf in main()
 
 
 def read_conf(repo, key, default):
@@ -134,34 +134,32 @@ def load_timings(repo):
         return {}
 
 
-def class_weights(classes, timings):
-    weights = {}
-    for cls, tests in classes.items():
-        weights[cls] = sum(timings.get(t, DEFAULT_TEST_SECONDS) for t in tests)
-    return weights
+def test_weights(tests, timings):
+    """Seconds per test method. Timings are recorded per data row (`Method ("a",1)`), so a method's
+    weight is the sum of its rows."""
+    recorded = {}
+    for name, seconds in timings.items():
+        method = name.split("(", 1)[0].strip()
+        recorded[method] = recorded.get(method, 0.0) + seconds
+    return {t: recorded.get(t, DEFAULT_TEST_SECONDS) for t in tests}
 
 
-def partition(classes, weights, n):
+def partition(tests, weights, n):
     """Longest-processing-time-first greedy bin packing. Optimal enough at this scale, and it
-    keeps the slowest class from landing on an already-loaded shard."""
+    keeps the slowest test from landing on an already-loaded shard."""
     bins = [[] for _ in range(n)]
     loads = [0.0] * n
-    for cls in sorted(classes, key=lambda c: -weights[c]):
+    for test in sorted(tests, key=lambda t: -weights[t]):
         i = loads.index(min(loads))
-        bins[i].append(cls)
-        loads[i] += weights[cls]
+        bins[i].append(test)
+        loads[i] += weights[test]
     return bins, loads
 
 
-def shard_filter(class_names, user_filter):
-    # `~` is "contains", so append the dot that separates class from method — without it
-    # FooTests would also select FooTestsExtended.
-    expr = "|".join(f"FullyQualifiedName~{c}." for c in class_names)
-    if not user_filter:
-        return expr
-    # Sharding is class-level, but the caller's filter may select only some tests within a
-    # class. AND them together or the shard quietly runs the tests the filter excluded.
-    return f"({expr})&({user_filter})"
+def shard_filter(tests):
+    # `=` and not `~` ("contains"), which would let one method's name also select a longer one. The
+    # caller's filter was already applied when the tests were listed.
+    return "|".join(f"FullyQualifiedName={t}" for t in tests)
 
 
 # --------------------------------------------------------------------------- worktrees
@@ -318,7 +316,7 @@ def parse_trx(path):
 
 def main():
     ap = argparse.ArgumentParser(description="Run the E2E suite across several Aspire instances.")
-    ap.add_argument("-n", "--shards", type=int, default=6, help="number of parallel shards (default 6)")
+    ap.add_argument("-n", "--shards", type=int, default=0, help="number of parallel shards (default: one per slot)")
     ap.add_argument("--filter", default="", help="VSTest filter applied before sharding, e.g. TestCategory=Critical")
     ap.add_argument("--worktree-root", default="", help="where shard worktrees live (default: alongside the repo)")
     ap.add_argument("--keep", action="store_true", help="leave the instances running afterwards")
@@ -352,6 +350,7 @@ def main():
             C_GREEN)
         return 0
 
+    args.shards = args.shards or max_shards
     if args.shards < 1:
         sys.exit("--shards must be at least 1")
     if args.shards > max_shards:
@@ -359,30 +358,33 @@ def main():
                  f"(SHARD_SLOTS={SLOTS} in tools/project.conf)")
     if args.shards > 4:
         log(f"[WARN] {args.shards} shards means {args.shards} full stacks — roughly "
-            f"{args.shards * 3} GB of RAM. Ctrl+C now if that is more than this box has.", C_YELLOW)
+            f"{args.shards} GB of RAM. Ctrl+C now if that is more than this box has.", C_YELLOW)
 
     build_e2e(repo)
     log("[2/6] Enumerating tests...", C_CYAN)
     tests = discover_tests(repo, args.filter)
     classes = group_by_class(tests)
     log(f"       {len(tests)} tests across {len(classes)} classes")
+    if not tests:
+        sys.exit("No tests match.")
+    # A shard with nothing to run would get an empty filter, which runs everything.
+    args.shards = min(args.shards, len(tests))
 
     timings = load_timings(repo)
-    weights = class_weights(classes, timings)
+    weights = test_weights(tests, timings)
     source = "recorded durations" if timings else f"a flat {DEFAULT_TEST_SECONDS:.0f}s/test estimate"
-    bins, loads = partition(classes, weights, args.shards)
+    bins, loads = partition(tests, weights, args.shards)
 
     log(f"[3/6] Split across {args.shards} shards (balanced on {source}):", C_CYAN)
     for i, (b, load) in enumerate(zip(bins, loads)):
-        count = sum(len(classes[c]) for c in b)
-        log(f"       shard {i}: {len(b):>2} classes, {count:>3} tests, ~{load/60:.0f} min")
+        log(f"       shard {i}: {len(b):>3} tests, ~{load/60:.1f} min")
     if not timings:
         log("       (first run — the split evens out once tools/e2e-timings.json exists)", C_DIM)
     if args.dry_run:
         for i, b in enumerate(bins):
             log(f"\nshard {i}:")
-            for c in sorted(b):
-                log(f"  {c.rsplit('.', 1)[-1]} ({len(classes[c])})", C_DIM)
+            for t in sorted(b):
+                log(f"  {'.'.join(t.rsplit('.', 2)[-2:])} (~{weights[t]:.0f}s)", C_DIM)
         return 0
 
     results_dir = repo / "TestResults" / "shards"
@@ -413,8 +415,7 @@ def main():
             worktrees.append(wt)
 
         def bring_up(i):
-            # Four cold restores plus four Docker builds starting in the same instant just
-            # queue behind each other on disk. Staggering costs nothing and steadies startup.
+            # Cold restores and builds starting in the same instant just queue behind each other on disk.
             time.sleep(i * START_STAGGER_SECONDS)
             path = results_dir / f"instance-{i}.log"
             proc, url = start_instance(worktrees[i], path)
@@ -432,16 +433,15 @@ def main():
 
         with ThreadPoolExecutor(max_workers=args.shards) as ex:
             futures = [ex.submit(run_shard, worktrees[i], urls[i],
-                                 shard_filter(bins[i], args.filter), results_dir, test_logs[i], i)
+                                 shard_filter(bins[i]), results_dir, test_logs[i], i)
                        for i in range(args.shards)]
             while not all(f.done() for f in futures):
                 time.sleep(30)
                 parts = []
                 for i, p in enumerate(test_logs):
                     done, failed = count_progress(p)
-                    total = sum(len(classes[c]) for c in bins[i])
                     mark = f" {C_RED}({failed} failed){C_OFF}" if failed else ""
-                    parts.append(f"s{i} {done}/{total}{mark}")
+                    parts.append(f"s{i} {done}{mark}")
                 log(f"       [{int(time.time() - started_at) // 60:>3}m] " + "  ".join(parts), C_DIM)
             outcomes = [f.result() for f in futures]
 

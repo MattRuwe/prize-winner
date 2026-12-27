@@ -14,7 +14,7 @@ test passes, and after a fix rerun only the class that failed (PR-TEST-15).
 ./tools/worktree.sh verify --e2e "ClassName~HomePageTests"            # the final run: the gate, then this
 ./tools/worktree.sh verify --no-unit --e2e "ClassName~HomePageTests"  # rerun after a fix
 dotnet test --filter "ClassName~HomePageTests" --logger "console;verbosity=normal"
-setsid nohup ./tools/e2e-shard.py -n 6 > <scratchpad>/e2e.log 2>&1 < /dev/null & disown   # the full suite
+setsid nohup ./tools/e2e-shard.py > <scratchpad>/e2e.log 2>&1 < /dev/null & disown   # the full suite
 ```
 
 Launch anything longer than a few minutes detached, as above, and watch its log: the agent's shell

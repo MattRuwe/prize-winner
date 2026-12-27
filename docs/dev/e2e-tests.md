@@ -50,7 +50,7 @@ build output folder, and it builds a stray copy of the solution at the repo root
 **The full suite runs sharded and detached:**
 
 ```bash
-setsid nohup ./tools/e2e-shard.py -n 6 > <scratchpad>/e2e-run.log 2>&1 < /dev/null & disown
+setsid nohup ./tools/e2e-shard.py > <scratchpad>/e2e-run.log 2>&1 < /dev/null & disown
 ```
 
 The agent's shell kills commands at ten minutes, background ones included, which takes every shard's

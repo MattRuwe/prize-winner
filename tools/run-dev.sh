@@ -10,7 +10,7 @@
 #   ./tools/run-dev.sh --reset           Kill this instance and start fresh
 #   ./tools/run-dev.sh --stop            Kill this instance (don't start)
 #   ./tools/run-dev.sh --instance NAME   Override the instance name (default: checkout folder name)
-#   ./tools/run-dev.sh --slot N          Pin the port block instead of auto-allocating (0-15)
+#   ./tools/run-dev.sh --slot N          Pin the port block instead of auto-allocating (0-19)
 #   ./tools/run-dev.sh --slots A-B       Auto-allocate only from slots A..B (the shard runner uses
 #                                        SHARD_SLOTS so it never takes a worktree's slot)
 #   ./tools/run-dev.sh --list            Show every instance recorded next to this checkout
@@ -81,7 +81,7 @@ done
 # Validate arguments BEFORE any cleanup runs. Cleanup kills this checkout's stack, so a typo that
 # ends in an error message must not take the app down on its way there. Bash arithmetic also treats
 # a non-numeric word as 0, which would quietly land --slot on the busiest block.
-MAX_SLOT=15
+MAX_SLOT=19
 valid_slot() { [[ "$1" =~ ^[0-9]{1,2}$ ]] && [ "$1" -le "$MAX_SLOT" ]; }
 if [ -n "$FORCED_SLOT" ] && ! valid_slot "$FORCED_SLOT"; then
     echo "Error: --slot must be a number 0-$MAX_SLOT (got '$FORCED_SLOT')."
