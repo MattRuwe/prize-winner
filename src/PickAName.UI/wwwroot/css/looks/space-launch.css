@@ -1,0 +1,412 @@
+/* The Space launch look (CAP-07): small planets in a deep starry sky, and a rocket for the winner. What every look shares is css/looks.css, which loads first; a rule here
+   carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit together:
+   docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="space-launch"]) {
+    --pan-paper: #151b42;
+    --pan-ink: #ffffff;
+    --pan-ink-quiet: #c9d1f5;
+    --pan-sky: #0c1030;
+    --pan-quiet: #dfe5ff;
+    --pan-on-sky: #ffffff;
+    --pan-win: #ffd54a;
+    --pan-on-win: #1a1f3d;
+    --pan-solid: #070a22;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #8df0ff;
+    --pan-box: #1f2759;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(255, 255, 255, 0.25);
+    --pan-scrim: rgba(4, 6, 24, 0.72);
+    --pan-edge: #8df0ff;
+    --pan-press: #a3431a;
+    --pan-press-main: #a07800;
+    --pan-display: "Saira Condensed", "Arial Narrow", Arial, sans-serif;
+    --pan-body: "Exo 2", "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: Audiowide, "Trebuchet MS", Arial, sans-serif;
+    --pan-heading-weight: 400;
+    --pan-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Ccircle cx='0' cy='46' r='0.9' fill='%23fff' opacity='0.24'/%3E%3Ccircle cx='310' cy='224' r='1.1' fill='%23fff' opacity='0.41'/%3E%3Ccircle cx='191' cy='358' r='2.0' fill='%23cfe0ff' opacity='0.25'/%3E%3Ccircle cx='283' cy='244' r='1.5' fill='%23cfe0ff' opacity='0.26'/%3E%3Ccircle cx='53' cy='317' r='1.2' fill='%23cfe0ff' opacity='0.26'/%3E%3Ccircle cx='206' cy='29' r='1.2' fill='%23fff' opacity='0.42'/%3E%3Ccircle cx='34' cy='248' r='1.0' fill='%23cfe0ff' opacity='0.36'/%3E%3Ccircle cx='99' cy='257' r='1.0' fill='%23fff' opacity='0.26'/%3E%3Ccircle cx='8' cy='236' r='1.5' fill='%23fff' opacity='0.26'/%3E%3Ccircle cx='215' cy='229' r='0.9' fill='%23ffe9b8' opacity='0.35'/%3E%3Ccircle cx='7' cy='283' r='1.1' fill='%23fff' opacity='0.36'/%3E%3Ccircle cx='296' cy='166' r='0.9' fill='%23fff' opacity='0.36'/%3E%3Ccircle cx='237' cy='305' r='1.7' fill='%23cfe0ff' opacity='0.41'/%3E%3Ccircle cx='13' cy='178' r='2.0' fill='%23ffe9b8' opacity='0.36'/%3E%3Ccircle cx='200' cy='208' r='1.1' fill='%23cfe0ff' opacity='0.38'/%3E%3Ccircle cx='274' cy='164' r='1.8' fill='%23cfe0ff' opacity='0.29'/%3E%3Ccircle cx='267' cy='235' r='1.0' fill='%23fff' opacity='0.39'/%3E%3Ccircle cx='171' cy='248' r='1.8' fill='%23ffe9b8' opacity='0.31'/%3E%3Ccircle cx='344' cy='211' r='0.7' fill='%23cfe0ff' opacity='0.33'/%3E%3Ccircle cx='51' cy='263' r='1.7' fill='%23ffe9b8' opacity='0.42'/%3E%3Ccircle cx='134' cy='11' r='0.8' fill='%23ffe9b8' opacity='0.39'/%3E%3Ccircle cx='6' cy='283' r='1.4' fill='%23fff' opacity='0.30'/%3E%3Ccircle cx='203' cy='223' r='1.6' fill='%23cfe0ff' opacity='0.25'/%3E%3Ccircle cx='301' cy='109' r='1.2' fill='%23fff' opacity='0.24'/%3E%3Ccircle cx='2' cy='52' r='1.0' fill='%23ffe9b8' opacity='0.24'/%3E%3Ccircle cx='236' cy='79' r='1.3' fill='%23ffe9b8' opacity='0.32'/%3E%3Ccircle cx='107' cy='75' r='1.4' fill='%23cfe0ff' opacity='0.36'/%3E%3Ccircle cx='308' cy='173' r='1.2' fill='%23fff' opacity='0.25'/%3E%3Ccircle cx='158' cy='204' r='1.8' fill='%23cfe0ff' opacity='0.37'/%3E%3Ccircle cx='171' cy='331' r='1.3' fill='%23cfe0ff' opacity='0.35'/%3E%3Ccircle cx='263' cy='2' r='1.6' fill='%23cfe0ff' opacity='0.34'/%3E%3Ccircle cx='163' cy='272' r='0.9' fill='%23ffe9b8' opacity='0.39'/%3E%3Ccircle cx='30' cy='247' r='2.0' fill='%23cfe0ff' opacity='0.27'/%3E%3Ccircle cx='154' cy='303' r='1.9' fill='%23ffe9b8' opacity='0.34'/%3E%3C/svg%3E") 0 0 / 360px 360px,
+        radial-gradient(ellipse 90% 60% at 80% 15%, #2a2168, transparent),
+        linear-gradient(#0c1030, #17194f);
+    --pan-shade: rgba(2, 4, 18, 0.6);
+    --pan-button-radius: 999px;
+    --label-ink: #1a1f3d;
+    --label-paper: #ffffff;
+    --label-weight: 700;
+    --label-1: #e2334f;
+    --label-2: #2a5fc4;
+    --label-3: #ffb51f;
+    --label-4: #0c9a86;
+    --newest-paper: #ffd54a;
+    --newest-ink: #1a1f3d;
+    --confetti-0: #ffd54a;
+    --confetti-1: #ffffff;
+    --confetti-2: #8df0ff;
+    --confetti-3: #ff8a5c;
+    --confetti-4: #c9a6ff;
+    --mud-default-borderradius: 14px;
+    --mud-palette-primary: #ffd54a;
+    --mud-palette-primary-rgb: 255, 213, 74;
+    --mud-palette-primary-text: #1a1f3d;
+    --mud-palette-primary-darken: #d9b53f;
+    --mud-palette-primary-lighten: #ffde72;
+    --mud-palette-primary-hover: rgba(255, 213, 74, 0.1);
+    --mud-palette-secondary: #c9d1f5;
+    --mud-palette-secondary-rgb: 201, 209, 245;
+    --mud-palette-secondary-text: #1a1f3d;
+    --mud-palette-secondary-darken: #abb2d0;
+    --mud-palette-secondary-lighten: #d5dbf7;
+    --mud-palette-secondary-hover: rgba(201, 209, 245, 0.1);
+    --mud-palette-warning: #ff9a5c;
+    --mud-palette-warning-rgb: 255, 154, 92;
+    --mud-palette-warning-text: #1a1f3d;
+    --mud-palette-warning-darken: #d9834e;
+    --mud-palette-warning-lighten: #ffb080;
+    --mud-palette-warning-hover: rgba(255, 154, 92, 0.1);
+    --mud-palette-error: #ffb4ab;
+    --mud-palette-error-rgb: 255, 180, 171;
+    --mud-palette-error-text: #1a1f3d;
+    --mud-palette-error-darken: #d99991;
+    --mud-palette-error-lighten: #ffc5bd;
+    --mud-palette-error-hover: rgba(255, 180, 171, 0.1);
+    --mud-palette-info: #8df0ff;
+    --mud-palette-info-rgb: 141, 240, 255;
+    --mud-palette-info-text: #1a1f3d;
+    --mud-palette-info-darken: #78ccd9;
+    --mud-palette-info-lighten: #a6f3ff;
+    --mud-palette-info-hover: rgba(141, 240, 255, 0.1);
+    --mud-palette-text-primary: #ffffff;
+    --mud-palette-text-primary-rgb: 255, 255, 255;
+    --mud-palette-text-secondary: #c9d1f5;
+    --mud-palette-text-disabled: #939abf;
+    --mud-palette-background: #151b42;
+    --mud-palette-surface: #1f2759;
+    --mud-palette-appbar-text: #ffffff;
+    --mud-palette-action-default: #ffffff;
+    --mud-palette-action-default-hover: rgba(255, 255, 255, 0.08);
+    --mud-palette-action-disabled: #aab3dd;
+    --mud-palette-action-disabled-background: #333b70;
+    --mud-palette-lines-inputs: #9ba6de;
+    --mud-palette-lines-default: #4a5494;
+    --mud-palette-divider: #4a5494;
+    --mud-palette-overlay-dark: rgba(4, 6, 24, 0.72);
+}
+
+/* ── The sky ───────────────────────────────────────────────────────────────────────────────────── */
+[data-look="space-launch"][data-look] .sky {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Ccircle cx='14' cy='413' r='1.1' fill='%23cfe0ff' opacity='1.00'/%3E%3Ccircle cx='346' cy='237' r='1.7' fill='%23cfe0ff' opacity='0.99'/%3E%3Ccircle cx='343' cy='153' r='1.9' fill='%23cfe0ff' opacity='0.90'/%3E%3Ccircle cx='415' cy='7' r='1.6' fill='%23cfe0ff' opacity='0.80'/%3E%3Ccircle cx='410' cy='122' r='1.3' fill='%23ffe9b8' opacity='0.75'/%3E%3Ccircle cx='97' cy='48' r='1.9' fill='%23ffe9b8' opacity='0.75'/%3E%3Ccircle cx='244' cy='103' r='1.1' fill='%23cfe0ff' opacity='0.76'/%3E%3Ccircle cx='155' cy='274' r='1.6' fill='%23ffe9b8' opacity='0.89'/%3E%3Ccircle cx='394' cy='411' r='1.4' fill='%23ffe9b8' opacity='0.88'/%3E%3Ccircle cx='140' cy='166' r='1.9' fill='%23ffe9b8' opacity='0.67'/%3E%3Ccircle cx='198' cy='226' r='1.5' fill='%23fff' opacity='0.55'/%3E%3Ccircle cx='136' cy='339' r='1.8' fill='%23ffe9b8' opacity='0.96'/%3E%3Ccircle cx='226' cy='78' r='0.8' fill='%23cfe0ff' opacity='0.70'/%3E%3Ccircle cx='189' cy='414' r='1.9' fill='%23cfe0ff' opacity='0.93'/%3E%3Ccircle cx='420' cy='223' r='1.2' fill='%23cfe0ff' opacity='0.63'/%3E%3Ccircle cx='75' cy='268' r='1.3' fill='%23cfe0ff' opacity='0.64'/%3E%3Ccircle cx='252' cy='336' r='1.1' fill='%23cfe0ff' opacity='0.60'/%3E%3Ccircle cx='220' cy='27' r='1.0' fill='%23ffe9b8' opacity='0.70'/%3E%3Ccircle cx='89' cy='175' r='0.7' fill='%23fff' opacity='0.78'/%3E%3Ccircle cx='275' cy='20' r='1.6' fill='%23cfe0ff' opacity='0.60'/%3E%3Ccircle cx='102' cy='380' r='1.2' fill='%23cfe0ff' opacity='0.59'/%3E%3Ccircle cx='403' cy='338' r='1.0' fill='%23fff' opacity='0.80'/%3E%3Ccircle cx='269' cy='108' r='1.4' fill='%23cfe0ff' opacity='0.82'/%3E%3Ccircle cx='391' cy='308' r='1.3' fill='%23ffe9b8' opacity='0.67'/%3E%3Ccircle cx='412' cy='337' r='1.6' fill='%23cfe0ff' opacity='0.55'/%3E%3Ccircle cx='23' cy='235' r='1.6' fill='%23cfe0ff' opacity='0.55'/%3E%3Ccircle cx='258' cy='14' r='1.6' fill='%23fff' opacity='0.83'/%3E%3Ccircle cx='307' cy='379' r='1.8' fill='%23ffe9b8' opacity='0.97'/%3E%3Ccircle cx='101' cy='355' r='0.9' fill='%23cfe0ff' opacity='0.63'/%3E%3Ccircle cx='415' cy='252' r='1.1' fill='%23cfe0ff' opacity='0.68'/%3E%3Ccircle cx='175' cy='406' r='1.5' fill='%23cfe0ff' opacity='0.67'/%3E%3Ccircle cx='151' cy='215' r='1.5' fill='%23ffe9b8' opacity='0.84'/%3E%3Ccircle cx='145' cy='10' r='1.3' fill='%23fff' opacity='0.72'/%3E%3Ccircle cx='378' cy='85' r='1.3' fill='%23fff' opacity='0.80'/%3E%3Ccircle cx='211' cy='387' r='0.7' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='323' cy='197' r='0.9' fill='%23fff' opacity='0.74'/%3E%3Ccircle cx='286' cy='276' r='1.4' fill='%23fff' opacity='0.68'/%3E%3Ccircle cx='35' cy='349' r='1.5' fill='%23fff' opacity='0.90'/%3E%3Ccircle cx='40' cy='111' r='1.8' fill='%23fff' opacity='0.68'/%3E%3Ccircle cx='354' cy='294' r='0.8' fill='%23cfe0ff' opacity='0.71'/%3E%3Ccircle cx='276' cy='319' r='1.3' fill='%23cfe0ff' opacity='0.59'/%3E%3Ccircle cx='117' cy='319' r='1.0' fill='%23ffe9b8' opacity='0.69'/%3E%3Ccircle cx='181' cy='165' r='1.5' fill='%23cfe0ff' opacity='0.74'/%3E%3Ccircle cx='317' cy='275' r='0.9' fill='%23cfe0ff' opacity='1.00'/%3E%3Ccircle cx='228' cy='419' r='1.2' fill='%23cfe0ff' opacity='0.70'/%3E%3Ccircle cx='41' cy='124' r='1.0' fill='%23cfe0ff' opacity='0.71'/%3E%3Ccircle cx='31' cy='193' r='1.3' fill='%23cfe0ff' opacity='0.72'/%3E%3Ccircle cx='368' cy='120' r='0.7' fill='%23cfe0ff' opacity='0.63'/%3E%3Ccircle cx='143' cy='133' r='1.1' fill='%23ffe9b8' opacity='0.55'/%3E%3Ccircle cx='111' cy='106' r='1.5' fill='%23cfe0ff' opacity='0.80'/%3E%3Ccircle cx='220' cy='306' r='1.4' fill='%23cfe0ff' opacity='0.98'/%3E%3Ccircle cx='413' cy='59' r='1.9' fill='%23ffe9b8' opacity='0.59'/%3E%3Ccircle cx='101' cy='159' r='0.8' fill='%23ffe9b8' opacity='0.96'/%3E%3Ccircle cx='270' cy='68' r='1.8' fill='%23ffe9b8' opacity='0.72'/%3E%3Ccircle cx='26' cy='204' r='1.7' fill='%23fff' opacity='0.63'/%3E%3Ccircle cx='368' cy='195' r='0.9' fill='%23fff' opacity='0.96'/%3E%3Ccircle cx='340' cy='1' r='1.6' fill='%23ffe9b8' opacity='0.68'/%3E%3Ccircle cx='117' cy='354' r='1.9' fill='%23cfe0ff' opacity='0.70'/%3E%3Ccircle cx='370' cy='40' r='1.8' fill='%23ffe9b8' opacity='0.97'/%3E%3Ccircle cx='61' cy='311' r='1.3' fill='%23cfe0ff' opacity='0.74'/%3E%3C/svg%3E") 0 0 / 420px 420px,
+        radial-gradient(ellipse 55% 45% at 82% 18%, rgba(122, 62, 190, 0.55), transparent),
+        radial-gradient(ellipse 60% 50% at 18% 78%, rgba(28, 96, 170, 0.5), transparent),
+        linear-gradient(#090c28, #181a52);
+}
+
+/* A few bright stars that twinkle, slowly. */
+[data-look="space-launch"][data-look] :is(.nb-decor-1, .space-stars) {
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='400' viewBox='0 0 520 400'%3E%3Cpath d='M60 61Q60 70 69 70Q60 70 60 79Q60 70 51 70Q60 70 60 61z' fill='%23fff'/%3E%3Cpath d='M250 34Q250 40 256 40Q250 40 250 46Q250 40 244 40Q250 40 250 34z' fill='%23fff'/%3E%3Cpath d='M430 112Q430 120 438 120Q430 120 430 128Q430 120 422 120Q430 120 430 112z' fill='%23fff'/%3E%3Cpath d='M150 204Q150 210 156 210Q150 210 150 216Q150 210 144 210Q150 210 150 204z' fill='%23fff'/%3E%3Cpath d='M350 251Q350 260 359 260Q350 260 350 269Q350 260 341 260Q350 260 350 251z' fill='%23fff'/%3E%3Cpath d='M80 333Q80 340 87 340Q80 340 80 347Q80 340 73 340Q80 340 80 333z' fill='%23fff'/%3E%3Cpath d='M480 344Q480 350 486 350Q480 350 480 356Q480 350 474 350Q480 350 480 344z' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 520px 400px;
+    animation: space-twinkle 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes space-twinkle {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+}
+
+/* The moon's edge along the bottom. */
+[data-look="space-launch"][data-look] :is(.nb-decor-2, .space-moon) {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: calc(100% - 34px);
+    height: 400px;
+    border-radius: 50% 50% 0 0 / 60px 60px 0 0;
+    background:
+        radial-gradient(ellipse 60px 9px at 24% 22px, #7f86b4 98%, transparent),
+        radial-gradient(ellipse 40px 6px at 47% 14px, #7f86b4 98%, transparent),
+        radial-gradient(ellipse 80px 9px at 72% 24px, #7f86b4 98%, transparent),
+        #a3a9d0;
+}
+
+/* ── The planets ───────────────────────────────────────────────────────────────────────────────── */
+/* The planet is the box, so a ring can go behind it. White is at least 5.4:1 on the first four, bands included; the moon
+   has dark lettering. */
+[data-look="space-launch"][data-look] .nb-item {
+    color: var(--on-planet, #fff);
+    animation: space-float 3.8s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="space-launch"][data-look] .nb-box {
+    position: relative;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 24% 17%, rgba(255, 255, 255, 0.55) 0 0.35em, rgba(255, 255, 255, 0.12) 0.45em 0.9em, transparent 1em),
+        linear-gradient(-18deg, transparent 0 16%, var(--band) 16% 27%, transparent 27% 62%, var(--band) 62% 69%, transparent 69% 80%, var(--band) 80% 90%, transparent 90%),
+        var(--planet);
+    box-shadow: inset -0.8em -0.8em 0 rgba(4, 6, 24, 0.22), 0 0 1.8em rgba(150, 175, 255, 0.35);
+    transition: background-color 0.2s;
+}
+
+[data-look="space-launch"][data-look] .nb-v0 { --planet: #b5402c; --band: #8f2f1f; }
+[data-look="space-launch"][data-look] .nb-v1 { --planet: #2a5fc4; --band: #1f489b; }
+[data-look="space-launch"][data-look] .nb-v2 { --planet: #7b41b0; --band: #5f2f8c; }
+[data-look="space-launch"][data-look] .nb-v3 { --planet: #0c7568; --band: #085a50; }
+[data-look="space-launch"][data-look] .nb-v4 { --planet: #d9dce8; --band: #bfc3d4; --on-planet: #1a1f3d; }
+
+/* The moon has craters instead of bands. */
+[data-look="space-launch"][data-look] .nb-v4 .nb-box {
+    background:
+        radial-gradient(circle at 74% 20%, var(--band) 0 1.1em, transparent 1.15em),
+        radial-gradient(circle at 20% 70%, var(--band) 0 0.9em, transparent 0.95em),
+        radial-gradient(circle at 62% 86%, var(--band) 0 1.3em, transparent 1.35em),
+        radial-gradient(circle at 30% 18%, var(--band) 0 0.6em, transparent 0.65em),
+        var(--planet);
+}
+
+/* Rings around two of them, and a little moon beside two more. */
+[data-look="space-launch"][data-look] :is(.nb-v1, .nb-v2)::before {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+    left: -9%;
+    top: 34%;
+    width: 118%;
+    height: 32%;
+    border: 0.55em solid #f3c969;
+    border-radius: 50%;
+    rotate: -20deg;
+}
+
+[data-look="space-launch"][data-look] .nb-v2::before {
+    border-color: #8fe3f5;
+    rotate: 20deg;
+}
+
+[data-look="space-launch"][data-look] :is(.nb-v0, .nb-v3)::after {
+    content: "";
+    position: absolute;
+    right: -0.3em;
+    top: 0.6em;
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 50%;
+    background: #e6e9f7;
+    box-shadow: inset -0.4em -0.4em 0 #aab0cf;
+}
+
+[data-look="space-launch"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 700;
+}
+
+[data-look="space-launch"][data-look] .nb-in {
+    animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), space-float 3.8s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="space-launch"][data-look] .nb-out {
+    animation: nb-out 0.26s ease-in forwards;
+}
+
+[data-look="space-launch"][data-look] .nb-lit {
+    --on-planet: #1a1f3d;
+    scale: 1.08;
+}
+
+[data-look="space-launch"][data-look] .nb-lit .nb-box {
+    background: #fff3b0;
+    box-shadow: 0 0 0 0.35em #ffd54a, 0 0 3.2em 1.1em rgba(255, 226, 120, 0.75);
+}
+
+@keyframes space-float {
+    from { translate: 0 -3px; }
+    to { translate: 0 3px; }
+}
+
+/* ── The beam of light, from a little saucer (nameboard.js moves it) ───────────────────────────── */
+[data-look="space-launch"][data-look] .nb-pointer::before {
+    content: "";
+    position: absolute;
+    left: -4%;
+    top: 0;
+    width: 108%;
+    height: 104%;
+    background: linear-gradient(rgba(150, 255, 225, 0.6), rgba(150, 255, 225, 0.2) 40%, rgba(150, 255, 225, 0.12));
+    clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+}
+
+[data-look="space-launch"][data-look] .nb-pointer::after {
+    content: "";
+    position: absolute;
+    left: 24%;
+    top: -14%;
+    width: 52%;
+    aspect-ratio: 120 / 56;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='56' viewBox='0 0 120 56'%3E%3Cpath d='M36 30a24 26 0 0 1 48 0z' fill='%23a8f5ff' opacity='.92'/%3E%3Cpath d='M46 24a14 15 0 0 1 10-11' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cellipse cx='60' cy='36' rx='58' ry='15' fill='%238d97c9'/%3E%3Cellipse cx='60' cy='32' rx='58' ry='13' fill='%23dfe4fb'/%3E%3Cg fill='%23ff7a3d'%3E%3Ccircle cx='18' cy='34' r='4'/%3E%3Ccircle cx='60' cy='40' r='4'/%3E%3Ccircle cx='102' cy='34' r='4'/%3E%3C/g%3E%3Cg fill='%23ffd54a'%3E%3Ccircle cx='38' cy='38.500' r='4'/%3E%3Ccircle cx='82' cy='38.500' r='4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ── The countdown (nameboard.js says 3, 2, 1) ─────────────────────────────────────────────────── */
+/* In room the planets leave for it, a strip above them or the last winner's place, so it covers no name. */
+[data-look="space-launch"][data-look] .nb-count {
+    left: var(--count-x);
+    top: var(--count-y);
+    box-sizing: border-box;
+    min-width: 2.1em;
+    padding: 0 0.4em;
+    border: 4px solid #ffd54a;
+    border-radius: 999px;
+    background: #0a0d2c;
+    color: #ffd54a;
+    font-family: var(--pan-heading);
+    font-size: calc(var(--count) * 0.8);
+    line-height: calc(var(--count) - 8px);
+    text-align: center;
+    translate: -50% 0;
+    box-shadow: 0 0 34px 6px rgba(255, 213, 74, 0.45);
+}
+
+/* ── The winner: a rocket with the name on its banner ──────────────────────────────────────────── */
+/* The banner is there from the start and doesn't move, so the name can always be read; only the rocket lifts off, up
+   from under the screen to its place at the banner's end. */
+[data-look="space-launch"][data-look] .winner-card {
+    position: relative;
+    padding: 0.5em 0 0.5em 6.4em;
+    color: #fff;
+    animation: none;
+}
+
+[data-look="space-launch"][data-look] .winner-body {
+    padding: 2em 2em 2.2em 7em;
+    border: 0.5em solid #ffd54a;
+    border-radius: 2.6em;
+    background: #1b2258;
+    box-shadow: 0 0 4em rgba(255, 213, 74, 0.45);
+}
+
+[data-look="space-launch"][data-look] .winner-words {
+    color: #ffd54a;
+    font-family: var(--pan-heading);
+}
+
+[data-look="space-launch"][data-look] .winner-words span {
+    display: block;
+    font-size: 2.3em;
+    line-height: 1.15;
+}
+
+[data-look="space-launch"][data-look] .winner-name {
+    margin-top: 0.1em;
+    font-weight: 800;
+}
+
+[data-look="space-launch"][data-look] .space-rocket {
+    position: absolute;
+    left: 0.4em;
+    top: 50%;
+    width: 12em;
+    height: 22.8em;
+    margin-top: -11em;
+    overflow: visible;
+    animation: space-liftoff 1.7s cubic-bezier(0.25, 0.6, 0.3, 1);
+}
+
+@keyframes space-liftoff {
+    from { translate: 0 75vh; }
+}
+
+[data-look="space-launch"][data-look] .space-flame {
+    transform-origin: 50px 128px;
+    animation: space-flame 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes space-flame {
+    from { transform: scaleY(0.82); }
+    to { transform: scaleY(1.06); }
+}
+
+/* On a phone the banner is over the page, so all of it is solid, with the rocket inside. */
+@media (max-width: 760px) {
+    [data-look="space-launch"][data-look] .starfield-winner-overlay .winner-card {
+        padding: 0;
+    }
+
+    [data-look="space-launch"][data-look] .starfield-winner-overlay .winner-body {
+        padding-left: 11.5em;
+    }
+
+    [data-look="space-launch"][data-look] .starfield-winner-overlay .space-rocket {
+        left: 1.4em;
+        width: 9em;
+        height: 17.1em;
+        margin-top: -8.2em;
+    }
+}
+
+/* Confetti in the shape of stars. */
+[data-look="space-launch"][data-look] .confetti-piece {
+    width: calc(20px * var(--size));
+    height: calc(20px * var(--size));
+    border-radius: 0;
+    clip-path: polygon(50% 0%, 63% 32%, 98% 35%, 71% 57%, 79% 91%, 50% 73%, 21% 91%, 29% 57%, 2% 35%, 37% 32%);
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="space-launch"][data-look] .still-scene .nb-item {
+    width: 11.6em;
+    height: 11.6em;
+    animation: none;
+}
+
+[data-look="space-launch"][data-look] .still-scene .nb-text {
+    font-size: 2.6em;
+}
+
+[data-look="space-launch"][data-look] .still-scene .space-stars,
+[data-look="space-launch"][data-look] .still-scene :is(.space-rocket, .space-flame) {
+    animation: none;
+}
+
+[data-look="space-launch"][data-look] .still-star .winner-card { width: 44em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="space-launch"][data-look] .phone-card {
+    border: 3px solid #8df0ff;
+}
+
+/* The entrant's name on their own planet. */
+[data-look="space-launch"][data-look] .name-badge {
+    position: relative;
+    width: min(100%, 290px, 42svh);
+    aspect-ratio: 1;
+    padding: 0 30px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 24% 17%, rgba(255, 255, 255, 0.55) 0 8px, rgba(255, 255, 255, 0.12) 10px 20px, transparent 22px),
+        linear-gradient(-18deg, transparent 0 16%, #1f489b 16% 27%, transparent 27% 62%, #1f489b 62% 69%, transparent 69% 80%, #1f489b 80% 90%, transparent 90%),
+        #2a5fc4;
+    color: #fff;
+    box-shadow: inset -18px -18px 0 rgba(4, 6, 24, 0.22), 0 0 40px rgba(150, 175, 255, 0.4);
+}
+
+[data-look="space-launch"][data-look] .phone-won .name-badge {
+    background: #ffe27a;
+    color: #1a1f3d;
+    box-shadow: inset -18px -18px 0 rgba(160, 90, 0, 0.16), 0 0 0 6px #ffd54a, 0 0 54px 18px rgba(255, 213, 74, 0.5);
+}
+
+[data-look="space-launch"][data-look] .name-badge .space-rocket {
+    position: static;
+    flex: none;
+    width: 46px;
+    height: 87px;
+    margin: 0 0 4px;
+}
+
+[data-look="space-launch"][data-look] .entered-name.mud-typography {
+    position: relative;
+    font-weight: 800;
+    line-height: 1.05;
+}

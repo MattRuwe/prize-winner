@@ -47,9 +47,10 @@ window.nameboard = (function () {
      *                   time that is left, so it is right in a tab opened late (CAP-05-BR-07).
      *   tilt            degrees the winner's card is turned.
      *   adorn(item, make)  adds the look's own elements to a name's item, before its text.
-     *   region(area)    where places may go: { x, y, width, height, top, bottom }, the last two the radius of round top
-     *                   and bottom corners. The board with a small margin unless set.
-     *   scene(area)     more sizes for the look's styles: { '--name': pixels }, set on the board.
+     *   region(area, winner)  where places may go: { x, y, width, height, top, bottom }, the last two the radius of round
+     *                   top and bottom corners. The board with a small margin unless set. winner is the room the
+     *                   winner's card takes, or null.
+     *   scene(area, winner)  more sizes for the look's styles: { '--name': pixels }, set on the board.
      */
     const shapes = {};
     const plainRegion = area => ({ x: area.x + 12, y: area.y + 12, width: area.width - 24, height: area.height - 26, top: 0, bottom: 0 });
@@ -485,7 +486,7 @@ window.nameboard = (function () {
         const large = (window.screen.width >= 1280 && window.screen.height >= 720) || (window.innerWidth >= 1280 && window.innerHeight >= 720);
         const minFont = large ? 20 : 16;
         const base = large ? Math.max(1, Math.min(1.8, 1 + (Math.min(area.width / 845, area.height / 720) - 1) * 0.5)) : 0.8;
-        const region = (shape.region || plainRegion)(area);
+        const region = (shape.region || plainRegion)(area, winner);
         const sizes = SCALES.map(s => [shape.width, s * base]);
         if (shape.narrow < shape.width) sizes.push([shape.narrow, base]);
 
@@ -561,11 +562,21 @@ window.nameboard = (function () {
     function point() {
         if (!pointer) return;
         const slot = shown !== null && shown.kind === 'cycle' ? slots.find(s => s.name === shown.name) : undefined;
-        pointer.classList.toggle('nb-pointing', slot !== undefined);
-        if (slot === undefined) return;
+        if (slot === undefined) {
+            pointer.classList.remove('nb-pointing');
+            return;
+        }
+        // It appears on the first name instead of crossing the board from where it last was.
+        const appears = !pointer.classList.contains('nb-pointing');
+        if (appears) pointer.style.transition = 'none';
         for (const [name, value] of [['--at-x', slot.x], ['--at-y', slot.y], ['--place-w', plan.width], ['--place-h', plan.height]]) {
             pointer.style.setProperty(name, value + 'px');
         }
+        if (appears) {
+            pointer.getBoundingClientRect();
+            pointer.style.transition = '';
+        }
+        pointer.classList.add('nb-pointing');
     }
 
     function put(slot, name) {
@@ -628,14 +639,14 @@ window.nameboard = (function () {
             if (next[i].name !== null) dress(next[i]);
         }
         slots = next;
-        drawScene(area);
+        drawScene(area, winner);
     }
 
     // What the look draws around the names: its styles place it by these.
-    function drawScene(area) {
+    function drawScene(area, winner) {
         const sizes = {
             '--seen-x': area.x, '--seen-y': area.y, '--seen-width': area.width, '--seen-height': area.height,
-            ...(shape.scene ? shape.scene(area) : {}),
+            ...(shape.scene ? shape.scene(area, winner) : {}),
         };
         for (const key of Object.keys(sizes)) board.style.setProperty(key, sizes[key] + 'px');
         board.classList.toggle('nb-tiny', area.width < 150 || area.height < 150);
@@ -780,9 +791,14 @@ window.nameboard = (function () {
         const end = start + Math.max(0, durationMs);
         const earliest = Math.max(start, lastChangeAt + SPACING_MS) + SPACING_MS;
         for (let at = end - SPACING_MS; at >= earliest; at -= SPACING_MS) revealTimers.push(setTimeout(step, at - start));
-        for (let left = 3; countdown && left > 0; left--) {
-            const at = end - left * 1000;
-            if (at >= start) revealTimers.push(setTimeout(() => { countdown.textContent = String(left); }, at - start));
+        if (countdown) {
+            // The call comes a little after the reveal starts, so a 3-second one has a hair under 3 seconds left: the
+            // number that is due shows at once, and each one after it on its second.
+            const due = Math.ceil((end - start) / 1000);
+            if (due >= 1 && due <= 3) countdown.textContent = String(due);
+            for (let left = Math.min(3, due - 1); left > 0; left--) {
+                revealTimers.push(setTimeout(() => { countdown.textContent = String(left); }, end - left * 1000 - start));
+            }
         }
         revealTimers.push(setTimeout(function () {
             endReveal();
@@ -858,6 +874,8 @@ window.nameboard = (function () {
             const changed = current.size !== names.length || names.some(name => !current.has(name));
             names = Array.from(current);
             measureNames(names);
+            // A name that goes during a reveal takes the pointer with it.
+            if (revealing) point();
             // In a reveal the board holds still; it is laid out for the new names when turns go on.
             if (changed && !revealing) refresh(true);
             tick();

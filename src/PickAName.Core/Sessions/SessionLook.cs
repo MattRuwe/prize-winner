@@ -16,15 +16,15 @@ public enum SessionLook
 
     Arcade,
 
-    // SpaceLaunch
+    SpaceLaunch,
 
-    // Carnival
+    Carnival,
 
     MovieNight,
 
     Campfire,
 
-    // Corkboard
+    Corkboard,
 
     [Season(10, 1, 10, 31)]
     Halloween,

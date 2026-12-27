@@ -1,0 +1,58 @@
+@inherits LookParts
+@* Space launch (CAP-07): planets in a starry sky. The winner is on the banner of a rocket that lifts off once. *@
+
+@code {
+    public override SessionLook Look => SessionLook.SpaceLaunch;
+
+    public override string Label => "Space launch";
+
+    public override string Fonts => "Audiowide&family=Exo+2:wght@400..900&family=Saira+Condensed:wght@700;800";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words">@Rocket<span>We have liftoff!</span></div>;
+
+    /// <summary>A rocket on a win.</summary>
+    public override RenderFragment? Badge(bool hasWon) => hasWon ? Rocket : null;
+
+    public override RenderFragment StillScene => @<text>
+        <div class="space-stars"></div>
+        <div class="space-moon"></div>
+        @foreach (var (name, x, y, i) in Planets)
+        {
+            <div class="still-spot" style="--x:@x;--y:@y">
+                <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            </div>
+        }
+        <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words">@Rocket<span>We have liftoff!</span></div><div class="winner-name">Your name</div></div></div></div>
+    </text>;
+
+    private static readonly RenderFragment Rocket =
+        @<svg class="space-rocket" aria-hidden="true" viewBox="0 0 100 190">
+            <g class="space-flame">
+            <path d="M30 128q20 62 20 62t20-62z" fill="#ff7a3d"/>
+            <path d="M38 128q12 40 12 40t12-40z" fill="#ffe14a"/>
+            </g>
+            <path d="M26 86Q4 104 6 136l24-14zM74 86q22 18 20 50l-24-14z" fill="#e2334f"/>
+            <path d="M50 2q32 34 28 86-2 24-10 40H32Q24 112 22 88 18 36 50 2z" fill="#f4f6ff"/>
+            <path d="M50 2q32 34 28 86-2 24-10 40H54Q66 60 50 2z" fill="#cdd4f2"/>
+            <path d="M50 2q14 15 21 34H29Q36 17 50 2z" fill="#e2334f"/>
+            <circle cx="50" cy="62" r="13" fill="#ffd54a"/>
+            <circle cx="50" cy="62" r="9" fill="#2a5fc4"/>
+            <path d="M44 60a7 7 0 0 1 6-5" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/>
+            <path d="M46 100h8l2 36H44z" fill="#e2334f"/>
+        </svg>;
+
+    // Name, left %, top %, color.
+    private static readonly (string Name, int X, int Y, int Color)[] Planets =
+    [
+        ("Maria", 13, 17, 0),
+        ("Wei", 38, 14, 1),
+        ("Aisha", 63, 18, 4),
+        ("James", 87, 15, 3),
+        ("Priya", 8, 48, 2),
+        ("Mateo", 92, 49, 1),
+        ("Fatima", 15, 79, 4),
+        ("Kenji", 39, 84, 3),
+        ("Olga", 63, 81, 0),
+        ("Amara", 87, 80, 2),
+    ];
+}

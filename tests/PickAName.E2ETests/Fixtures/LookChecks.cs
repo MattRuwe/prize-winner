@@ -420,6 +420,77 @@ public static class LookChecks
 
     public static Task<Watched> StopWatchingAsync(IPage page) => AskAsync<Watched>(page, StopWatching);
 
+    // From now until StopWatchingEffects, frame by frame in a reveal: which name is lit, which name the pointer is sent to
+    // and whether it got there, and the names under the countdown; and everything the countdown says, with the time.
+    private const string StartWatchingEffects = """
+        () => {
+          const watch = window.__effects = { frames: 0, lit: new Set(), visited: new Set(), arrived: new Set(), wrong: new Set(), covered: new Set(), counts: [], on: true };
+          const pointer = document.querySelector('.nb-pointer'), count = document.querySelector('.nb-count');
+          if (count) {
+            new MutationObserver(() => watch.counts.push({ text: count.textContent, at: performance.now() }))
+              .observe(count, { childList: true, characterData: true, subtree: true });
+          }
+          const look = () => {
+            if (!watch.on) return;
+            if (window.nameboard.isRevealing()) {
+              watch.frames++;
+              const lit = document.querySelector('.nb-places .nb-lit .nb-text')?.textContent ?? null;
+              const places = window.nameboard.places();
+              if (lit !== null) watch.lit.add(lit);
+              if (pointer && pointer.classList.contains('nb-pointing') && pointer.checkVisibility({ visibilityProperty: true })) {
+                const board = pointer.offsetParent.getBoundingClientRect(), to = getComputedStyle(pointer);
+                const x = board.left + parseFloat(to.getPropertyValue('--at-x')), y = board.top + parseFloat(to.getPropertyValue('--at-y'));
+                const place = places.find(p => Math.abs(p.left - x) < 1 && Math.abs(p.top - y) < 1);
+                if (!place || place.name !== lit) {
+                  watch.wrong.add((place ? place.name : 'nowhere') + ' while ' + lit + ' was lit');
+                } else {
+                  watch.visited.add(place.name);
+                  const at = pointer.getBoundingClientRect();
+                  if (Math.abs(at.left - place.left) < 1 && Math.abs(at.top - place.top) < 1) watch.arrived.add(place.name);
+                }
+              }
+              if (count && count.textContent !== '') {
+                const c = count.getBoundingClientRect();
+                for (const p of places) {
+                  if (p.name !== null && p.left < c.right && p.left + p.width > c.left && p.top < c.bottom && p.top + p.height > c.top) watch.covered.add(p.name);
+                }
+              }
+            }
+            requestAnimationFrame(look);
+          };
+          look();
+        }
+        """;
+
+    private const string StopWatchingEffects = """
+        () => {
+          const watch = window.__effects;
+          watch.on = false;
+          return {
+            frames: watch.frames, counts: watch.counts,
+            ...Object.fromEntries(['lit', 'visited', 'arrived', 'wrong', 'covered'].map(key => [key, Array.from(watch[key])])),
+          };
+        }
+        """;
+
+    /// <summary>What the countdown said, and when on the page's clock in ms. Empty text: it stopped showing.</summary>
+    public sealed record Count(string Text, double At);
+
+    /// <summary>
+    /// What <see cref="WatchEffectsAsync"/> saw in the reveals: the names lit, the ones the pointer was sent to and the ones it
+    /// reached, every time it was somewhere else, the names under the countdown, and what the countdown said.
+    /// </summary>
+    public sealed record Effects(int Frames, string[] Lit, string[] Visited, string[] Arrived, string[] Wrong, string[] Covered, Count[] Counts);
+
+    /// <summary>Starts recording the look's pointer and countdown (more-looks plan B5).</summary>
+    public static Task WatchEffectsAsync(IPage page) => page.EvaluateAsync(StartWatchingEffects);
+
+    public static Task<Effects> StopWatchingEffectsAsync(IPage page) => AskAsync<Effects>(page, StopWatchingEffects);
+
+    /// <summary>Waits until the look's pointer doesn't show, faded out or not drawn at all.</summary>
+    public static Task ExpectPointerHiddenAsync(IPage page) => page.WaitForFunctionAsync(
+        "() => { const p = document.querySelector('.nb-pointer'); return p !== null && !p.checkVisibility({ visibilityProperty: true }); }");
+
     // Every line of the winner's name is inside its display (inside the ball, in Prize balls), and the display
     // is inside the window.
     private const string WinnerShowsInFull = """

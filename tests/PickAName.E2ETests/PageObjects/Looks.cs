@@ -11,8 +11,11 @@ public static class Looks
     public const string GameShow = "game-show";
     public const string PrizeBalls = "prize-balls";
     public const string Arcade = "arcade";
+    public const string SpaceLaunch = "space-launch";
+    public const string Carnival = "carnival";
     public const string MovieNight = "movie-night";
     public const string Campfire = "campfire";
+    public const string Corkboard = "corkboard";
     public const string Halloween = "halloween";
     public const string WinterHolidays = "winter-holidays";
     public const string Summer = "summer";
@@ -28,8 +31,11 @@ public static class Looks
         new(GameShow, "Game show"),
         new(PrizeBalls, "Prize balls"),
         new(Arcade, "Arcade"),
+        new(SpaceLaunch, "Space launch"),
+        new(Carnival, "Carnival"),
         new(MovieNight, "Movie night"),
         new(Campfire, "Campfire"),
+        new(Corkboard, "Corkboard"),
         new(Halloween, "Halloween", InSeason: "2026-10-15"),
         new(WinterHolidays, "Winter holidays", InSeason: "2026-12-26"),
         new(Summer, "Summer", InSeason: "2026-07-15"),

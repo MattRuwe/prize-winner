@@ -87,14 +87,14 @@ home page and a session in Winter holidays, with a phone and a winner.
 
 Three builders work at once, each in its own worktree, after Phase 1 lands.
 
-- [ ] The pointer — B5
-- [ ] Space launch's countdown runs on the time left in the reveal, so it is right for any CAP-05-CFG-01 and in a tab opened mid-reveal — CAP-05-BR-07
-- [ ] Arcade, Corkboard, Halloween
-- [ ] Movie night, Campfire, Summer
-- [ ] Carnival, Space launch
-- [ ] All thirteen in the shared test list; the ten year-round looks in order — AC-07-01
-- [ ] Halloween and Summer offered on their dates — AC-07-25
-- [ ] Take the interim sentence out of CAP-07-BR-01
+- [x] The pointer — B5
+- [x] Space launch's countdown runs on the time left in the reveal, so it is right for any CAP-05-CFG-01 and in a tab opened mid-reveal — CAP-05-BR-07
+- [x] Arcade, Corkboard, Halloween
+- [x] Movie night, Campfire, Summer
+- [x] Carnival, Space launch
+- [x] All thirteen in the shared test list; the ten year-round looks in order — AC-07-01
+- [x] Halloween and Summer offered on their dates — AC-07-25
+- [x] Take the interim sentence out of CAP-07-BR-01
 
 **Unit tests:** the guard and season tests cover the new looks by their enum values.
 

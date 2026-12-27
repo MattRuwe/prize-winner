@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | ◐ Partial — four looks implemented 2026-12-26; the nine added by CAP-07-DEC-14 not built yet |
+| Status | ✓ Implemented — 2026-12-27 |
 | Last Updated | 2026-12-26 (nine more looks and seasons: BR-14, BR-15, CFG-02, DEC-14 to DEC-19) |
 | Implementation Plan | [session-looks-implementation.md](../plans/session-looks-implementation.md); nine more looks: [more-looks-implementation.md](../plans/more-looks-implementation.md) |
 
@@ -114,7 +114,7 @@ Attribute this capability adds:
 
 | Rule ID | Rule Statement | Type | Enforcement Point |
 |---------|----------------|------|-------------------|
-| CAP-07-BR-01 | The create form MUST offer the ten year-round looks (Name stickers, Game show, Prize balls, Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Classic) and the seasonal look that is in season, if any, with the default look picked each time the form opens. IF a create request names no look or an unknown one THEN the session MUST get the default look. Until the looks in CAP-07-DEC-14 are all built, the form offers the ones that are, in the UI table's order | Validation | CAP-07-UC-01 steps 1 and 4 |
+| CAP-07-BR-01 | The create form MUST offer the ten year-round looks (Name stickers, Game show, Prize balls, Arcade, Space launch, Carnival, Movie night, Campfire, Corkboard, Classic) and the seasonal look that is in season, if any, with the default look picked each time the form opens. IF a create request names no look or an unknown one THEN the session MUST get the default look. | Validation | CAP-07-UC-01 steps 1 and 4 |
 | CAP-07-BR-02 | WHEN the host picks a look on the create form THEN the create page MUST show in that look within 1 second, and everything already typed or switched on the form MUST be kept | Constraint | CAP-07-UC-01 step 3 |
 | CAP-07-BR-03 | Every host tab of a session, in both views, and every entrant's phone showing that session's entry form or entered view MUST show the session's look, including after a refresh or reconnect. The home page, a page for a session that doesn't exist, and the error and not-found pages MUST show the default look | Constraint | CAP-03-UC-01 step 5; CAP-04-UC-01; CAP-04-UC-02 |
 | CAP-07-BR-04 | A session's look MUST NOT change while the session is live, and the host screen MUST NOT offer a way to change it | Constraint | After CAP-07-UC-01 step 4 |

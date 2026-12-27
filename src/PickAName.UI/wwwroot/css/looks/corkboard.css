@@ -1,0 +1,312 @@
+/* The Corkboard look (CAP-07): snapshots and paper notes pinned to a corkboard. What every look shares is css/looks.css, which loads first; a rule here
+   carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit together:
+   docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="corkboard"]) {
+    --pan-paper: #fffaf0;
+    --pan-ink: #33241a;
+    --pan-ink-quiet: #68513f;
+    --pan-sky: #c8965a;
+    --pan-quiet: #2b1708;
+    --pan-on-sky: #2b1708;
+    --pan-win: #a8261c;
+    --pan-on-win: #ffffff;
+    --pan-solid: #33241a;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #1450b8;
+    --pan-box: #ffffff;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(51, 36, 26, 0.18);
+    --pan-scrim: rgba(36, 22, 10, 0.65);
+    --pan-edge: #8a5526;
+    --pan-press: #7c1a12;
+    --pan-press-main: #113f5e;
+    --pan-display: Kalam, "Comic Sans MS", "Trebuchet MS", sans-serif;
+    --pan-body: Nunito, "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 700;
+    --pan-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cellipse cx='2' cy='78' rx='3.1' ry='1.5' fill='%23d4a56b'/%3E%3Cellipse cx='214' cy='217' rx='2.6' ry='1.9' fill='%23bd8b50'/%3E%3Cellipse cx='40' cy='62' rx='1.1' ry='1.8' fill='%23bd8b50'/%3E%3Cellipse cx='107' cy='57' rx='3.5' ry='2.1' fill='%23d4a56b'/%3E%3Cellipse cx='24' cy='138' rx='3.5' ry='1.1' fill='%23bd8b50'/%3E%3Cellipse cx='160' cy='130' rx='2.8' ry='0.9' fill='%23bd8b50'/%3E%3Cellipse cx='121' cy='41' rx='1.4' ry='0.8' fill='%23d4a56b'/%3E%3Cellipse cx='56' cy='194' rx='1.3' ry='1.3' fill='%23bd8b50'/%3E%3Cellipse cx='20' cy='8' rx='2.2' ry='1.2' fill='%23bd8b50'/%3E%3Cellipse cx='208' cy='133' rx='1.3' ry='0.9' fill='%23d4a56b'/%3E%3Cellipse cx='179' cy='156' rx='1.4' ry='1.6' fill='%23bd8b50'/%3E%3Cellipse cx='144' cy='7' rx='3.5' ry='1.8' fill='%23bd8b50'/%3E%3Cellipse cx='56' cy='106' rx='2.6' ry='1.4' fill='%23d4a56b'/%3E%3Cellipse cx='140' cy='95' rx='1.1' ry='0.8' fill='%23bd8b50'/%3E%3Cellipse cx='31' cy='127' rx='1.1' ry='0.8' fill='%23bd8b50'/%3E%3Cellipse cx='112' cy='216' rx='2.7' ry='1.0' fill='%23d4a56b'/%3E%3Cellipse cx='168' cy='117' rx='2.9' ry='2.1' fill='%23bd8b50'/%3E%3Cellipse cx='52' cy='19' rx='1.5' ry='1.8' fill='%23bd8b50'/%3E%3Cellipse cx='129' cy='130' rx='3.5' ry='1.2' fill='%23d4a56b'/%3E%3Cellipse cx='112' cy='139' rx='2.7' ry='1.2' fill='%23bd8b50'/%3E%3Cellipse cx='81' cy='52' rx='2.9' ry='1.2' fill='%23bd8b50'/%3E%3Cellipse cx='95' cy='193' rx='2.6' ry='2.0' fill='%23d4a56b'/%3E%3Cellipse cx='102' cy='127' rx='1.2' ry='1.6' fill='%23bd8b50'/%3E%3Cellipse cx='188' cy='144' rx='3.1' ry='1.3' fill='%23bd8b50'/%3E%3Cellipse cx='82' cy='206' rx='3.3' ry='1.7' fill='%23d4a56b'/%3E%3Cellipse cx='103' cy='155' rx='2.6' ry='1.8' fill='%23bd8b50'/%3E%3Cellipse cx='74' cy='112' rx='1.5' ry='1.9' fill='%23bd8b50'/%3E%3Cellipse cx='141' cy='219' rx='3.0' ry='1.6' fill='%23d4a56b'/%3E%3Cellipse cx='130' cy='159' rx='1.6' ry='1.4' fill='%23bd8b50'/%3E%3Cellipse cx='73' cy='184' rx='1.7' ry='1.2' fill='%23bd8b50'/%3E%3Cellipse cx='38' cy='26' rx='3.5' ry='1.6' fill='%23d4a56b'/%3E%3Cellipse cx='140' cy='95' rx='2.2' ry='1.9' fill='%23bd8b50'/%3E%3Cellipse cx='59' cy='150' rx='1.0' ry='1.1' fill='%23bd8b50'/%3E%3Cellipse cx='216' cy='47' rx='1.9' ry='1.1' fill='%23d4a56b'/%3E%3Cellipse cx='54' cy='45' rx='3.3' ry='2.2' fill='%23bd8b50'/%3E%3Cellipse cx='175' cy='178' rx='1.4' ry='1.9' fill='%23bd8b50'/%3E%3Cellipse cx='100' cy='19' rx='2.4' ry='1.9' fill='%23d4a56b'/%3E%3Cellipse cx='189' cy='26' rx='3.2' ry='1.4' fill='%23bd8b50'/%3E%3Cellipse cx='197' cy='211' rx='2.0' ry='1.6' fill='%23bd8b50'/%3E%3Cellipse cx='126' cy='86' rx='1.1' ry='2.0' fill='%23d4a56b'/%3E%3Cellipse cx='134' cy='32' rx='3.1' ry='1.4' fill='%23bd8b50'/%3E%3Cellipse cx='26' cy='123' rx='2.7' ry='1.8' fill='%23bd8b50'/%3E%3Cellipse cx='211' cy='136' rx='1.0' ry='1.7' fill='%23d4a56b'/%3E%3Cellipse cx='76' cy='163' rx='2.1' ry='0.9' fill='%23bd8b50'/%3E%3Cellipse cx='172' cy='197' rx='1.3' ry='1.1' fill='%23bd8b50'/%3E%3Cellipse cx='83' cy='50' rx='2.7' ry='1.2' fill='%23d4a56b'/%3E%3Cellipse cx='172' cy='68' rx='2.2' ry='1.8' fill='%23bd8b50'/%3E%3Cellipse cx='192' cy='25' rx='1.1' ry='1.4' fill='%23bd8b50'/%3E%3Cellipse cx='218' cy='45' rx='1.1' ry='0.9' fill='%23d4a56b'/%3E%3Cellipse cx='177' cy='10' rx='2.0' ry='1.2' fill='%23bd8b50'/%3E%3Cellipse cx='172' cy='195' rx='1.7' ry='2.0' fill='%23bd8b50'/%3E%3Cellipse cx='134' cy='157' rx='2.5' ry='1.9' fill='%23d4a56b'/%3E%3Cellipse cx='111' cy='66' rx='2.4' ry='1.7' fill='%23bd8b50'/%3E%3Cellipse cx='17' cy='40' rx='2.1' ry='1.1' fill='%23bd8b50'/%3E%3Cellipse cx='113' cy='39' rx='1.1' ry='2.1' fill='%23d4a56b'/%3E%3Cellipse cx='13' cy='58' rx='1.4' ry='1.6' fill='%23bd8b50'/%3E%3Cellipse cx='0' cy='119' rx='2.7' ry='2.1' fill='%23bd8b50'/%3E%3Cellipse cx='167' cy='85' rx='1.2' ry='0.8' fill='%23d4a56b'/%3E%3Cellipse cx='12' cy='207' rx='1.8' ry='1.4' fill='%23bd8b50'/%3E%3Cellipse cx='130' cy='2' rx='3.3' ry='0.8' fill='%23bd8b50'/%3E%3Cellipse cx='126' cy='169' rx='1.8' ry='1.3' fill='%23d4a56b'/%3E%3Cellipse cx='192' cy='135' rx='1.3' ry='1.1' fill='%23bd8b50'/%3E%3Cellipse cx='179' cy='177' rx='2.5' ry='2.0' fill='%23bd8b50'/%3E%3Cellipse cx='86' cy='174' rx='1.8' ry='2.1' fill='%23d4a56b'/%3E%3Cellipse cx='77' cy='96' rx='2.1' ry='2.0' fill='%23bd8b50'/%3E%3Cellipse cx='119' cy='55' rx='2.8' ry='0.8' fill='%23bd8b50'/%3E%3Cellipse cx='28' cy='199' rx='3.4' ry='1.7' fill='%23d4a56b'/%3E%3Cellipse cx='73' cy='71' rx='2.5' ry='0.8' fill='%23bd8b50'/%3E%3Cellipse cx='76' cy='174' rx='3.4' ry='1.5' fill='%23bd8b50'/%3E%3Cellipse cx='192' cy='178' rx='2.7' ry='1.7' fill='%23d4a56b'/%3E%3C/svg%3E") 0 0 / 220px 220px,
+        #c8965a;
+    --pan-shade: rgba(60, 34, 10, 0.4);
+    --pan-button-radius: 12px;
+    --label-ink: #33241a;
+    --label-paper: #ffffff;
+    --label-weight: 700;
+    --label-1: #f0b400;
+    --label-2: #e0588c;
+    --label-3: #2a8fc8;
+    --label-4: #4f9a4a;
+    --newest-paper: #a8261c;
+    --newest-ink: #ffffff;
+    --confetti-0: #ffd21f;
+    --confetti-1: #ff7fae;
+    --confetti-2: #3fa9e6;
+    --confetti-3: #ffffff;
+    --confetti-4: #62b85c;
+    --mud-default-borderradius: 14px;
+    --mud-palette-primary: #1c5d8a;
+    --mud-palette-primary-rgb: 28, 93, 138;
+    --mud-palette-primary-text: #ffffff;
+    --mud-palette-primary-darken: #184f75;
+    --mud-palette-primary-lighten: #4e81a4;
+    --mud-palette-primary-hover: rgba(28, 93, 138, 0.1);
+    --mud-palette-secondary: #68513f;
+    --mud-palette-secondary-rgb: 104, 81, 63;
+    --mud-palette-secondary-text: #ffffff;
+    --mud-palette-secondary-darken: #584536;
+    --mud-palette-secondary-lighten: #897769;
+    --mud-palette-secondary-hover: rgba(104, 81, 63, 0.1);
+    --mud-palette-warning: #b92d22;
+    --mud-palette-warning-rgb: 185, 45, 34;
+    --mud-palette-warning-text: #ffffff;
+    --mud-palette-warning-darken: #9d261d;
+    --mud-palette-warning-lighten: #c85b53;
+    --mud-palette-warning-hover: rgba(185, 45, 34, 0.1);
+    --mud-palette-error: #b3261e;
+    --mud-palette-error-rgb: 179, 38, 30;
+    --mud-palette-error-text: #ffffff;
+    --mud-palette-error-darken: #98201a;
+    --mud-palette-error-lighten: #c45650;
+    --mud-palette-error-hover: rgba(179, 38, 30, 0.1);
+    --mud-palette-info: #1c5d8a;
+    --mud-palette-info-rgb: 28, 93, 138;
+    --mud-palette-info-text: #ffffff;
+    --mud-palette-info-darken: #184f75;
+    --mud-palette-info-lighten: #4e81a4;
+    --mud-palette-info-hover: rgba(28, 93, 138, 0.1);
+    --mud-palette-text-primary: #33241a;
+    --mud-palette-text-primary-rgb: 51, 36, 26;
+    --mud-palette-text-secondary: #68513f;
+    --mud-palette-text-disabled: #958474;
+    --mud-palette-background: #fffaf0;
+    --mud-palette-surface: #ffffff;
+    --mud-palette-appbar-text: #33241a;
+    --mud-palette-action-default: #33241a;
+    --mud-palette-action-default-hover: rgba(51, 36, 26, 0.08);
+    --mud-palette-action-disabled: #7a6a5c;
+    --mud-palette-action-disabled-background: #e9dfcf;
+    --mud-palette-lines-inputs: #8a7665;
+    --mud-palette-lines-default: #ded0bb;
+    --mud-palette-divider: #ded0bb;
+    --mud-palette-overlay-dark: rgba(36, 22, 10, 0.65);
+}
+
+/* ── The corkboard in its wooden frame ─────────────────────────────────────────────────────────── */
+[data-look="corkboard"][data-look] .sky {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cellipse cx='2' cy='78' rx='3.1' ry='1.5' fill='%23dcb079'/%3E%3Cellipse cx='214' cy='217' rx='2.6' ry='1.9' fill='%23b27d42'/%3E%3Cellipse cx='40' cy='62' rx='1.1' ry='1.8' fill='%23b27d42'/%3E%3Cellipse cx='107' cy='57' rx='3.5' ry='2.1' fill='%23dcb079'/%3E%3Cellipse cx='24' cy='138' rx='3.5' ry='1.1' fill='%23b27d42'/%3E%3Cellipse cx='160' cy='130' rx='2.8' ry='0.9' fill='%23b27d42'/%3E%3Cellipse cx='121' cy='41' rx='1.4' ry='0.8' fill='%23dcb079'/%3E%3Cellipse cx='56' cy='194' rx='1.3' ry='1.3' fill='%23b27d42'/%3E%3Cellipse cx='20' cy='8' rx='2.2' ry='1.2' fill='%23b27d42'/%3E%3Cellipse cx='208' cy='133' rx='1.3' ry='0.9' fill='%23dcb079'/%3E%3Cellipse cx='179' cy='156' rx='1.4' ry='1.6' fill='%23b27d42'/%3E%3Cellipse cx='144' cy='7' rx='3.5' ry='1.8' fill='%23b27d42'/%3E%3Cellipse cx='56' cy='106' rx='2.6' ry='1.4' fill='%23dcb079'/%3E%3Cellipse cx='140' cy='95' rx='1.1' ry='0.8' fill='%23b27d42'/%3E%3Cellipse cx='31' cy='127' rx='1.1' ry='0.8' fill='%23b27d42'/%3E%3Cellipse cx='112' cy='216' rx='2.7' ry='1.0' fill='%23dcb079'/%3E%3Cellipse cx='168' cy='117' rx='2.9' ry='2.1' fill='%23b27d42'/%3E%3Cellipse cx='52' cy='19' rx='1.5' ry='1.8' fill='%23b27d42'/%3E%3Cellipse cx='129' cy='130' rx='3.5' ry='1.2' fill='%23dcb079'/%3E%3Cellipse cx='112' cy='139' rx='2.7' ry='1.2' fill='%23b27d42'/%3E%3Cellipse cx='81' cy='52' rx='2.9' ry='1.2' fill='%23b27d42'/%3E%3Cellipse cx='95' cy='193' rx='2.6' ry='2.0' fill='%23dcb079'/%3E%3Cellipse cx='102' cy='127' rx='1.2' ry='1.6' fill='%23b27d42'/%3E%3Cellipse cx='188' cy='144' rx='3.1' ry='1.3' fill='%23b27d42'/%3E%3Cellipse cx='82' cy='206' rx='3.3' ry='1.7' fill='%23dcb079'/%3E%3Cellipse cx='103' cy='155' rx='2.6' ry='1.8' fill='%23b27d42'/%3E%3Cellipse cx='74' cy='112' rx='1.5' ry='1.9' fill='%23b27d42'/%3E%3Cellipse cx='141' cy='219' rx='3.0' ry='1.6' fill='%23dcb079'/%3E%3Cellipse cx='130' cy='159' rx='1.6' ry='1.4' fill='%23b27d42'/%3E%3Cellipse cx='73' cy='184' rx='1.7' ry='1.2' fill='%23b27d42'/%3E%3Cellipse cx='38' cy='26' rx='3.5' ry='1.6' fill='%23dcb079'/%3E%3Cellipse cx='140' cy='95' rx='2.2' ry='1.9' fill='%23b27d42'/%3E%3Cellipse cx='59' cy='150' rx='1.0' ry='1.1' fill='%23b27d42'/%3E%3Cellipse cx='216' cy='47' rx='1.9' ry='1.1' fill='%23dcb079'/%3E%3Cellipse cx='54' cy='45' rx='3.3' ry='2.2' fill='%23b27d42'/%3E%3Cellipse cx='175' cy='178' rx='1.4' ry='1.9' fill='%23b27d42'/%3E%3Cellipse cx='100' cy='19' rx='2.4' ry='1.9' fill='%23dcb079'/%3E%3Cellipse cx='189' cy='26' rx='3.2' ry='1.4' fill='%23b27d42'/%3E%3Cellipse cx='197' cy='211' rx='2.0' ry='1.6' fill='%23b27d42'/%3E%3Cellipse cx='126' cy='86' rx='1.1' ry='2.0' fill='%23dcb079'/%3E%3Cellipse cx='134' cy='32' rx='3.1' ry='1.4' fill='%23b27d42'/%3E%3Cellipse cx='26' cy='123' rx='2.7' ry='1.8' fill='%23b27d42'/%3E%3Cellipse cx='211' cy='136' rx='1.0' ry='1.7' fill='%23dcb079'/%3E%3Cellipse cx='76' cy='163' rx='2.1' ry='0.9' fill='%23b27d42'/%3E%3Cellipse cx='172' cy='197' rx='1.3' ry='1.1' fill='%23b27d42'/%3E%3Cellipse cx='83' cy='50' rx='2.7' ry='1.2' fill='%23dcb079'/%3E%3Cellipse cx='172' cy='68' rx='2.2' ry='1.8' fill='%23b27d42'/%3E%3Cellipse cx='192' cy='25' rx='1.1' ry='1.4' fill='%23b27d42'/%3E%3Cellipse cx='218' cy='45' rx='1.1' ry='0.9' fill='%23dcb079'/%3E%3Cellipse cx='177' cy='10' rx='2.0' ry='1.2' fill='%23b27d42'/%3E%3Cellipse cx='172' cy='195' rx='1.7' ry='2.0' fill='%23b27d42'/%3E%3Cellipse cx='134' cy='157' rx='2.5' ry='1.9' fill='%23dcb079'/%3E%3Cellipse cx='111' cy='66' rx='2.4' ry='1.7' fill='%23b27d42'/%3E%3Cellipse cx='17' cy='40' rx='2.1' ry='1.1' fill='%23b27d42'/%3E%3Cellipse cx='113' cy='39' rx='1.1' ry='2.1' fill='%23dcb079'/%3E%3Cellipse cx='13' cy='58' rx='1.4' ry='1.6' fill='%23b27d42'/%3E%3Cellipse cx='0' cy='119' rx='2.7' ry='2.1' fill='%23b27d42'/%3E%3Cellipse cx='167' cy='85' rx='1.2' ry='0.8' fill='%23dcb079'/%3E%3Cellipse cx='12' cy='207' rx='1.8' ry='1.4' fill='%23b27d42'/%3E%3Cellipse cx='130' cy='2' rx='3.3' ry='0.8' fill='%23b27d42'/%3E%3Cellipse cx='126' cy='169' rx='1.8' ry='1.3' fill='%23dcb079'/%3E%3Cellipse cx='192' cy='135' rx='1.3' ry='1.1' fill='%23b27d42'/%3E%3Cellipse cx='179' cy='177' rx='2.5' ry='2.0' fill='%23b27d42'/%3E%3Cellipse cx='86' cy='174' rx='1.8' ry='2.1' fill='%23dcb079'/%3E%3Cellipse cx='77' cy='96' rx='2.1' ry='2.0' fill='%23b27d42'/%3E%3Cellipse cx='119' cy='55' rx='2.8' ry='0.8' fill='%23b27d42'/%3E%3Cellipse cx='28' cy='199' rx='3.4' ry='1.7' fill='%23dcb079'/%3E%3Cellipse cx='73' cy='71' rx='2.5' ry='0.8' fill='%23b27d42'/%3E%3Cellipse cx='76' cy='174' rx='3.4' ry='1.5' fill='%23b27d42'/%3E%3Cellipse cx='192' cy='178' rx='2.7' ry='1.7' fill='%23dcb079'/%3E%3C/svg%3E") 0 0 / 220px 220px, #c8965a;
+}
+
+[data-look="corkboard"][data-look] :is(.nb-decor-1, .cork-frame) {
+    position: absolute;
+    box-sizing: border-box;
+    left: var(--seen-x, 0);
+    top: var(--seen-y, 0);
+    width: var(--seen-width, 100%);
+    height: var(--seen-height, 100%);
+    border: 14px solid #8a5526;
+    border-color: #9c6531 #7d4b20 #6f411a #8f5929;
+    box-shadow: inset 0 0 0 2px rgba(60, 34, 10, 0.45), inset 0 8px 18px rgba(60, 34, 10, 0.4);
+}
+
+/* ── The notes and snapshots ───────────────────────────────────────────────────────────────────── */
+[data-look="corkboard"][data-look] .nb-item {
+    padding-top: 2.6em;
+    border-radius: 0.25em;
+    background: var(--note);
+    color: #33241a;
+    box-shadow: 0.15em 0.4em 0.7em rgba(60, 34, 10, 0.45);
+    transform-origin: 50% 0.8em;
+    rotate: calc(var(--tilt, 0deg) * 0.6);
+}
+
+/* A pin through the top, or tape on the blue note. */
+[data-look="corkboard"][data-look] .nb-item::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1.2em);
+    top: -0.5em;
+    width: 2.6em;
+    height: 2.6em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cellipse cx='23' cy='27' rx='13' ry='9' fill='%2333241a' opacity='.3'/%3E%3Ccircle cx='18' cy='17' r='14' fill='%23d62f3f'/%3E%3Ccircle cx='18' cy='16' r='8' fill='%23f0616d'/%3E%3Cellipse cx='14' cy='11' rx='4' ry='2.600' fill='%23fff' opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The lettering is at least 9:1 on all of them. */
+[data-look="corkboard"][data-look] .nb-v0 { --note: linear-gradient(315deg, #e3c23c 0 0.9em, #cda92a 0.9em 1em, transparent 1em), linear-gradient(#fff0a0, #ffe873 30%); }
+[data-look="corkboard"][data-look] .nb-v1 { --note: linear-gradient(#ffd0e1, #ffb9d2 30%); }
+[data-look="corkboard"][data-look] .nb-v2 { --note: linear-gradient(#cdedff, #b5e4ff 30%); }
+
+/* An index card. */
+[data-look="corkboard"][data-look] .nb-v3 { --note: linear-gradient(transparent 2.3em, #e86a6a 2.3em 2.45em, transparent 2.45em), repeating-linear-gradient(transparent 0 1.7em, #d5e6f3 1.7em 1.8em), #ffffff; }
+
+/* A snapshot: the picture above, the name on its white edge. */
+[data-look="corkboard"][data-look] .nb-v4 { --note: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='30' viewBox='0 0 150 30'%3E%3Cpath d='M0 0h150v30H0z' fill='%238fd0f2'/%3E%3Ccircle cx='122' cy='10' r='6' fill='%23ffd84d'/%3E%3Cpath d='M0 30L34 8l26 22z' fill='%235f8f5a'/%3E%3Cpath d='M36 30L80 4l44 26z' fill='%233f7550'/%3E%3Cpath d='M96 30l28-14 26 14z' fill='%237bab62'/%3E%3C/svg%3E") 50% 0.6em / calc(100% - 1.2em) 2.2em no-repeat, #ffffff; }
+
+[data-look="corkboard"][data-look] .nb-v2::after {
+    left: calc(50% - 2.8em);
+    top: -0.7em;
+    width: 5.6em;
+    height: 1.9em;
+    background: rgba(255, 246, 214, 0.78);
+    box-shadow: 0 1px 2px rgba(60, 34, 10, 0.3);
+    rotate: -4deg;
+}
+
+[data-look="corkboard"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 700;
+}
+
+[data-look="corkboard"][data-look] .nb-in {
+    animation: cork-pinned 0.35s ease-out;
+}
+
+@keyframes cork-pinned {
+    from { scale: 1.5; opacity: 0; }
+}
+
+[data-look="corkboard"][data-look] .nb-lit {
+    scale: 1.1;
+    box-shadow: 0 0 0 0.35em #fff, 0 0.6em 2.4em 0.9em rgba(255, 246, 200, 0.95);
+}
+
+/* ── The magnifying glass (nameboard.js moves it) ──────────────────────────────────────────────── */
+/* Its rim goes around the whole note and its glass is clear, so the name under it can always be read. */
+[data-look="corkboard"][data-look] .nb-pointer {
+    font-size: calc(var(--place-w) / 14.6);
+}
+
+[data-look="corkboard"][data-look] .nb-pointer::before {
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: 100%;
+    width: 4.4em;
+    height: 1.5em;
+    margin: -0.9em 0 0 -0.6em;
+    border-radius: 0.4em 0.8em 0.8em 0.4em;
+    background: linear-gradient(90deg, #d9b14a 0 0.8em, transparent 0.8em), linear-gradient(#8d3b22, #5a2110);
+    transform: rotate(45deg);
+    transform-origin: 0 50%;
+    box-shadow: 0 0.2em 0.4em rgba(60, 34, 10, 0.4);
+}
+
+[data-look="corkboard"][data-look] .nb-pointer::after {
+    content: "";
+    position: absolute;
+    inset: -1.7em -1.6em;
+    border: 0.75em solid #d9b14a;
+    border-radius: 42%;
+    background: radial-gradient(ellipse 22% 10% at 24% 10%, rgba(255, 255, 255, 0.85), transparent);
+    box-shadow: 0 0 0 0.18em #7a5a14, inset 0 0 0 0.18em #7a5a14, inset 0 0 1.6em rgba(190, 230, 255, 0.75), 0.3em 0.6em 1em rgba(60, 34, 10, 0.4);
+}
+
+/* ── The winner: a big note with a gold star ───────────────────────────────────────────────────── */
+[data-look="corkboard"][data-look] .winner-card {
+    position: relative;
+    padding: 3.2em 2em 2.2em;
+    border-radius: 0.5em;
+    background: linear-gradient(315deg, #e3c23c 0 2.4em, #cda92a 2.4em 2.6em, transparent 2.6em), linear-gradient(#fff3b0, #ffe873 30%);
+    color: #33241a;
+    box-shadow: 0.4em 1.2em 2.4em rgba(60, 34, 10, 0.6);
+    rotate: -3deg;
+}
+
+/* Tape across its top corners. */
+[data-look="corkboard"][data-look] .winner-card::before,
+[data-look="corkboard"][data-look] .winner-card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 9em;
+    height: 2.8em;
+    background: rgba(255, 252, 238, 0.82);
+    box-shadow: 0 1px 3px rgba(60, 34, 10, 0.35);
+}
+
+[data-look="corkboard"][data-look] .winner-card::before { left: -1.8em; rotate: -38deg; }
+[data-look="corkboard"][data-look] .winner-card::after { right: -1.8em; rotate: 38deg; }
+
+[data-look="corkboard"][data-look] .winner-words {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1em;
+}
+
+[data-look="corkboard"][data-look] .winner-words span {
+    font-family: var(--pan-display);
+    font-size: 3em;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+[data-look="corkboard"][data-look] .cork-star {
+    flex: none;
+    width: 6.4em;
+    height: 6.4em;
+    filter: drop-shadow(0 0.2em 0.15em rgba(90, 50, 0, 0.5));
+}
+
+[data-look="corkboard"][data-look] .winner-name {
+    font-weight: 700;
+    line-height: 1.08;
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="corkboard"][data-look] .still-scene .nb-item {
+    width: 14.4em;
+    height: 9.8em;
+    rotate: var(--tilt, 0deg);
+}
+
+[data-look="corkboard"][data-look] .still-scene .nb-text {
+    font-size: 2.6em;
+}
+
+[data-look="corkboard"][data-look] .still-star .winner-card { width: 40em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="corkboard"][data-look] .phone-card {
+    position: relative;
+    padding-top: 2.75rem;
+    border-radius: 6px;
+    box-shadow: 0 10px 20px rgba(60, 34, 10, 0.45);
+}
+
+[data-look="corkboard"][data-look] :is(.phone-card, .name-badge)::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 19px);
+    top: -12px;
+    width: 40px;
+    height: 40px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cellipse cx='23' cy='27' rx='13' ry='9' fill='%2333241a' opacity='.3'/%3E%3Ccircle cx='18' cy='17' r='14' fill='%23d62f3f'/%3E%3Ccircle cx='18' cy='16' r='8' fill='%23f0616d'/%3E%3Cellipse cx='14' cy='11' rx='4' ry='2.600' fill='%23fff' opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The entrant's name on their own note. */
+[data-look="corkboard"][data-look] .name-badge {
+    position: relative;
+    min-height: 170px;
+    padding: 40px 16px 26px;
+    border-radius: 4px;
+    background: linear-gradient(315deg, #e3c23c 0 22px, #cda92a 22px 24px, transparent 24px), linear-gradient(#fff3b0, #ffe873 30%);
+    color: #33241a;
+    box-shadow: 4px 12px 22px rgba(60, 34, 10, 0.45);
+    rotate: -2deg;
+}
+
+[data-look="corkboard"][data-look] .name-badge .cork-star {
+    width: 74px;
+    height: 74px;
+    margin: -6px 0 4px;
+}
+
+[data-look="corkboard"][data-look] .entered-name.mud-typography {
+    font-weight: 700;
+    line-height: 1.12;
+}
+
+[data-look="corkboard"][data-look] .name-long.mud-typography { font-size: min(1.8rem, 7.2vw); }

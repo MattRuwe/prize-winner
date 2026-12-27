@@ -1,0 +1,402 @@
+/* The Carnival look (CAP-07): a duck pond at the fair, under a striped awning with bunting. What every look shares is css/looks.css, which loads first; a rule here
+   carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit together:
+   docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="carnival"]) {
+    --pan-paper: #fff6e3;
+    --pan-ink: #3a1420;
+    --pan-ink-quiet: #6d4450;
+    --pan-sky: #0b6e83;
+    --pan-quiet: #ffffff;
+    --pan-on-sky: #ffffff;
+    --pan-win: #a51630;
+    --pan-on-win: #ffffff;
+    --pan-solid: #3a1420;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #1450b8;
+    --pan-box: #ffffff;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(58, 20, 32, 0.18);
+    --pan-scrim: rgba(40, 12, 22, 0.65);
+    --pan-edge: #bf7900;
+    --pan-press: #7d1024;
+    --pan-press-main: #06414e;
+    --pan-display: "Lilita One", "Arial Black", Impact, sans-serif;
+    --pan-body: Nunito, "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 400;
+    --pan-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120' viewBox='0 0 240 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='0.1'%3E%3Cpath d='M20 26q12-10 24 0t24 0'/%3E%3Cpath d='M140 52q12-10 24 0t24 0'/%3E%3Cpath d='M50 88q10-8 20 0t20 0'/%3E%3Cpath d='M186 104q8-7 16 0t16 0'/%3E%3Cpath d='M100 12q8-7 16 0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 120px,
+        linear-gradient(#0d7389, #085a6e);
+    --pan-shade: rgba(4, 40, 50, 0.45);
+    --pan-button-radius: 999px;
+    --label-ink: #3a1420;
+    --label-paper: #fff6e3;
+    --label-weight: 800;
+    --label-1: #d3233f;
+    --label-2: #f0a41c;
+    --label-3: #0b7d94;
+    --label-4: #e0599a;
+    --newest-paper: #a51630;
+    --newest-ink: #ffffff;
+    --confetti-0: #ffd23f;
+    --confetti-1: #ff7db2;
+    --confetti-2: #fff3d9;
+    --confetti-3: #d3233f;
+    --confetti-4: #8be3c3;
+    --mud-default-borderradius: 14px;
+    --mud-palette-primary: #0b6477;
+    --mud-palette-primary-rgb: 11, 100, 119;
+    --mud-palette-primary-text: #ffffff;
+    --mud-palette-primary-darken: #095565;
+    --mud-palette-primary-lighten: #418695;
+    --mud-palette-primary-hover: rgba(11, 100, 119, 0.1);
+    --mud-palette-secondary: #6d4450;
+    --mud-palette-secondary-rgb: 109, 68, 80;
+    --mud-palette-secondary-text: #ffffff;
+    --mud-palette-secondary-darken: #5d3a44;
+    --mud-palette-secondary-lighten: #8d6d77;
+    --mud-palette-secondary-hover: rgba(109, 68, 80, 0.1);
+    --mud-palette-warning: #c01f3a;
+    --mud-palette-warning-rgb: 192, 31, 58;
+    --mud-palette-warning-text: #ffffff;
+    --mud-palette-warning-darken: #a31a31;
+    --mud-palette-warning-lighten: #ce5065;
+    --mud-palette-warning-hover: rgba(192, 31, 58, 0.1);
+    --mud-palette-error: #b3261e;
+    --mud-palette-error-rgb: 179, 38, 30;
+    --mud-palette-error-text: #ffffff;
+    --mud-palette-error-darken: #98201a;
+    --mud-palette-error-lighten: #c45650;
+    --mud-palette-error-hover: rgba(179, 38, 30, 0.1);
+    --mud-palette-info: #0b6477;
+    --mud-palette-info-rgb: 11, 100, 119;
+    --mud-palette-info-text: #ffffff;
+    --mud-palette-info-darken: #095565;
+    --mud-palette-info-lighten: #418695;
+    --mud-palette-info-hover: rgba(11, 100, 119, 0.1);
+    --mud-palette-text-primary: #3a1420;
+    --mud-palette-text-primary-rgb: 58, 20, 32;
+    --mud-palette-text-secondary: #6d4450;
+    --mud-palette-text-disabled: #99797c;
+    --mud-palette-background: #fff6e3;
+    --mud-palette-surface: #ffffff;
+    --mud-palette-appbar-text: #3a1420;
+    --mud-palette-action-default: #3a1420;
+    --mud-palette-action-default-hover: rgba(58, 20, 32, 0.08);
+    --mud-palette-action-disabled: #7b6169;
+    --mud-palette-action-disabled-background: #ecdfcb;
+    --mud-palette-lines-inputs: #8d7078;
+    --mud-palette-lines-default: #e2d2bb;
+    --mud-palette-divider: #e2d2bb;
+    --mud-palette-overlay-dark: rgba(40, 12, 22, 0.65);
+}
+
+[data-look="carnival"][data-look] .home-title.mud-typography {
+    color: #a51630;
+}
+
+/* ── The pond, the awning and its bunting ──────────────────────────────────────────────────────── */
+[data-look="carnival"][data-look] .sky {
+    background: linear-gradient(#1a90a6, #0c7389);
+}
+
+/* The ripples, drifting. */
+[data-look="carnival"][data-look] :is(.nb-decor-1, .carnival-water) {
+    position: absolute;
+    inset: 0 -240px 0 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120' viewBox='0 0 240 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='0.42'%3E%3Cpath d='M20 26q12-10 24 0t24 0'/%3E%3Cpath d='M140 52q12-10 24 0t24 0'/%3E%3Cpath d='M50 88q10-8 20 0t20 0'/%3E%3Cpath d='M186 104q8-7 16 0t16 0'/%3E%3Cpath d='M100 12q8-7 16 0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 120px;
+    animation: carnival-drift 14s linear infinite;
+}
+
+@keyframes carnival-drift {
+    from { translate: -240px 0; }
+    to { translate: 0 0; }
+}
+
+[data-look="carnival"][data-look] :is(.nb-decor-2, .carnival-bunting) {
+    position: absolute;
+    left: var(--seen-x, 0);
+    top: calc(var(--seen-y, 0px) + 34px);
+    width: var(--seen-width, 100%);
+    height: 56px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='56' viewBox='0 0 240 56'%3E%3Cpath transform='rotate(14 22 14)' d='M11 14h22l-11 24z' fill='%23ffd23f'/%3E%3Cpath transform='rotate(10 56 24)' d='M45 24h22l-11 24z' fill='%23fff3d9'/%3E%3Cpath transform='rotate(4 92 30)' d='M81 30h22l-11 24z' fill='%23ff7db2'/%3E%3Cpath transform='rotate(-3 130 30)' d='M119 30h22l-11 24z' fill='%238be3c3'/%3E%3Cpath transform='rotate(-9 166 26)' d='M155 26h22l-11 24z' fill='%23ffab4d'/%3E%3Cpath transform='rotate(-14 202 17)' d='M191 17h22l-11 24z' fill='%23c9b6ff'/%3E%3Cpath d='M0 4Q120 58 240 4' fill='none' stroke='%23fff3d9' stroke-width='3'/%3E%3C/svg%3E") 0 0 / 240px 56px;
+}
+
+[data-look="carnival"][data-look] :is(.nb-decor-3, .carnival-awning) {
+    position: absolute;
+    left: var(--seen-x, 0);
+    top: var(--seen-y, 0);
+    width: var(--seen-width, 100%);
+    height: 52px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='52' viewBox='0 0 80 52'%3E%3Cpath d='M0 0H40V36a20 14 0 0 1-40 0z' fill='%23d3233f'/%3E%3Cpath d='M40 0H80V36a20 14 0 0 1-40 0z' fill='%23fff3d9'/%3E%3Cpath d='M0 36a20 14 0 0 0 40 0a20 14 0 0 0 40 0' fill='none' stroke='%233a1420' stroke-opacity='.25' stroke-width='3'/%3E%3Cpath d='M0 0H80V9H0z' fill='%233a1420' opacity='.22'/%3E%3C/svg%3E") 0 0 / 80px 52px;
+}
+
+/* ── The ducks ─────────────────────────────────────────────────────────────────────────────────── */
+/* The head and tail are the item's own picture and the name is on the duck's side, in the box below them. */
+[data-look="carnival"][data-look] .nb-item {
+    padding: 2.8em 0.3em 0.4em;
+    background: var(--head) right 0.1em top 0 / 5.2em 4.37em no-repeat, var(--tail) left 0.1em top 1.6em / 3em 3em no-repeat;
+    color: #3a1420;
+    transform-origin: 50% 90%;
+    animation: carnival-bob 2.9s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+/* The ring it makes in the water. */
+[data-look="carnival"][data-look] .nb-item::before {
+    content: "";
+    position: absolute;
+    left: -0.3em;
+    right: -0.3em;
+    bottom: -0.3em;
+    height: 2.4em;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.38);
+}
+
+[data-look="carnival"][data-look] .nb-box {
+    position: relative;
+    border-radius: 1.8em 1.2em 3em 3.4em / 1.6em 1.2em 2.4em 2.6em;
+    background: var(--duck);
+    box-shadow: inset 0 -0.55em 0 var(--duck-shade);
+}
+
+/* Dark lettering is at least 8:1 on every duck. */
+[data-look="carnival"][data-look] .nb-v0 {
+    --duck: #ffd23f;
+    --duck-shade: #f0b41c;
+    --head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%23ffd23f'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%23ffd23f'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%23f0b41c' opacity='.55'/%3E%3C/svg%3E");
+    --tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M4 4Q2 40 30 50H50V28Q24 30 4 4z' fill='%23ffd23f'/%3E%3Cpath d='M12 18q8 16 26 18' fill='none' stroke='%23f0b41c' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+[data-look="carnival"][data-look] .nb-v1 {
+    --duck: #ff9ec7;
+    --duck-shade: #ec7fad;
+    --head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%23ff9ec7'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%23ff9ec7'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%23ec7fad' opacity='.55'/%3E%3C/svg%3E");
+    --tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M4 4Q2 40 30 50H50V28Q24 30 4 4z' fill='%23ff9ec7'/%3E%3Cpath d='M12 18q8 16 26 18' fill='none' stroke='%23ec7fad' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+[data-look="carnival"][data-look] .nb-v2 {
+    --duck: #8be3c3;
+    --duck-shade: #66cba7;
+    --head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%238be3c3'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%238be3c3'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%2366cba7' opacity='.55'/%3E%3C/svg%3E");
+    --tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M4 4Q2 40 30 50H50V28Q24 30 4 4z' fill='%238be3c3'/%3E%3Cpath d='M12 18q8 16 26 18' fill='none' stroke='%2366cba7' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+[data-look="carnival"][data-look] .nb-v3 {
+    --duck: #ffab4d;
+    --duck-shade: #f08f28;
+    --head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%23ffab4d'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%23ffab4d'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%23f08f28' opacity='.55'/%3E%3C/svg%3E");
+    --tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M4 4Q2 40 30 50H50V28Q24 30 4 4z' fill='%23ffab4d'/%3E%3Cpath d='M12 18q8 16 26 18' fill='none' stroke='%23f08f28' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+[data-look="carnival"][data-look] .nb-v4 {
+    --duck: #c9b6ff;
+    --duck-shade: #ac94ef;
+    --head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%23c9b6ff'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%23c9b6ff'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%23ac94ef' opacity='.55'/%3E%3C/svg%3E");
+    --tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M4 4Q2 40 30 50H50V28Q24 30 4 4z' fill='%23c9b6ff'/%3E%3Cpath d='M12 18q8 16 26 18' fill='none' stroke='%23ac94ef' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+[data-look="carnival"][data-look] .nb-text {
+    position: relative;
+    font-family: var(--pan-display);
+    font-weight: 400;
+}
+
+[data-look="carnival"][data-look] .nb-in {
+    animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), carnival-bob 2.9s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="carnival"][data-look] .nb-out {
+    animation: nb-out 0.26s ease-in forwards;
+}
+
+[data-look="carnival"][data-look] .nb-lit {
+    --head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%23fff0a0'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%23fff0a0'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%23f0b41c' opacity='.55'/%3E%3C/svg%3E");
+    --tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M4 4Q2 40 30 50H50V28Q24 30 4 4z' fill='%23fff0a0'/%3E%3Cpath d='M12 18q8 16 26 18' fill='none' stroke='%23f0b41c' stroke-width='3'/%3E%3C/svg%3E");
+    scale: 1.1;
+}
+
+[data-look="carnival"][data-look] .nb-lit .nb-box {
+    background: #fff0a0;
+    box-shadow: 0 0 0 0.4em #fff, 0 0 2.6em 1em rgba(255, 244, 170, 0.9);
+}
+
+@keyframes carnival-bob {
+    from { translate: 0 -2px; rotate: -1.6deg; }
+    to { translate: 0 3px; rotate: 1.6deg; }
+}
+
+/* ── The hook (nameboard.js moves it) ──────────────────────────────────────────────────────────── */
+/* The line comes down past the ends of the ducks above, clear of their names, and the hook catches the beak. */
+[data-look="carnival"][data-look] .nb-pointer {
+    font-size: calc(var(--place-w) / 15);
+}
+
+[data-look="carnival"][data-look] .nb-pointer::before {
+    content: "";
+    position: absolute;
+    right: -0.7em;
+    bottom: calc(100% + 1em);
+    width: 2px;
+    height: 150vh;
+    background: #fff;
+}
+
+[data-look="carnival"][data-look] .nb-pointer::after {
+    content: "";
+    position: absolute;
+    right: -1.35em;
+    top: -1.4em;
+    width: 3.6em;
+    height: 5em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='64' viewBox='0 0 46 64'%3E%3Cpath d='M34 0V46a12 12 0 0 1-24 0v-6' fill='none' stroke='%233a1420' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M34 0V46a12 12 0 0 1-24 0v-6' fill='none' stroke='%23f4f7f8' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M4 46l6-10 6 9' fill='%23f4f7f8' stroke='%233a1420' stroke-width='1.5'/%3E%3Cellipse cx='34' cy='12' rx='8' ry='11' fill='%23fff' stroke='%233a1420' stroke-width='1.5'/%3E%3Cpath d='M26 12a8 11 0 0 1 16 0z' fill='%23d3233f'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ── The winner: one big duck, hooked ──────────────────────────────────────────────────────────── */
+[data-look="carnival"][data-look] .winner-card {
+    position: relative;
+    padding: 8.4em 0.6em 0.8em;
+    color: #3a1420;
+}
+
+[data-look="carnival"][data-look] .winner-card::before {
+    content: "";
+    position: absolute;
+    right: 4em;
+    top: 0;
+    width: 13em;
+    height: 10.92em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%23ffd23f'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%23ffd23f'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%23f0b41c' opacity='.55'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The line and the hook under its beak. */
+[data-look="carnival"][data-look] .winner-card::after {
+    content: "";
+    position: absolute;
+    right: 2.2em;
+    top: -1.5em;
+    width: 6.6em;
+    height: 9.2em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='64' viewBox='0 0 46 64'%3E%3Cpath d='M34 0V46a12 12 0 0 1-24 0v-6' fill='none' stroke='%233a1420' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M34 0V46a12 12 0 0 1-24 0v-6' fill='none' stroke='%23f4f7f8' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M4 46l6-10 6 9' fill='%23f4f7f8' stroke='%233a1420' stroke-width='1.5'/%3E%3Cellipse cx='34' cy='12' rx='8' ry='11' fill='%23fff' stroke='%233a1420' stroke-width='1.5'/%3E%3Cpath d='M26 12a8 11 0 0 1 16 0z' fill='%23d3233f'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-look="carnival"][data-look] .winner-body {
+    position: relative;
+    padding: 1.8em 3.4em 3em;
+    border-radius: 6em 4em 11em 12em / 4em 3em 7em 8em;
+    background: #ffd23f;
+    box-shadow: inset 0 -1.6em 0 #f0b41c, 0 0.9em 0 0.3em rgba(255, 255, 255, 0.45);
+}
+
+[data-look="carnival"][data-look] .winner-body::before {
+    content: "";
+    position: absolute;
+    left: 0.2em;
+    top: -2.6em;
+    width: 6em;
+    height: 6em;
+    z-index: -1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M4 4Q2 40 30 50H50V28Q24 30 4 4z' fill='%23ffd23f'/%3E%3Cpath d='M12 18q8 16 26 18' fill='none' stroke='%23f0b41c' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* A sign beside its head. */
+[data-look="carnival"][data-look] .winner-words {
+    position: absolute;
+    left: 3em;
+    top: -7.4em;
+    padding: 0.7em 1.4em 0.8em;
+    border: 0.4em solid #fff3d9;
+    border-radius: 1.4em;
+    background: #a51630;
+    color: #fff;
+    rotate: -3deg;
+}
+
+[data-look="carnival"][data-look] .winner-words span {
+    display: block;
+    font-family: var(--pan-display);
+    font-size: 2.3em;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* The tag. */
+[data-look="carnival"][data-look] .winner-name {
+    padding: 0.12em 0.25em 0.16em;
+    border-radius: 0.22em;
+    background: #fffdf6;
+    box-shadow: 0 0 0 3px #a51630;
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="carnival"][data-look] .still-scene .nb-item {
+    width: 15em;
+    height: 9.6em;
+    rotate: var(--tilt, 0deg);
+    animation: none;
+}
+
+[data-look="carnival"][data-look] .still-scene .nb-text {
+    font-size: 2.6em;
+}
+
+[data-look="carnival"][data-look] .carnival-water {
+    animation: none;
+}
+
+[data-look="carnival"][data-look] .still-star .winner-card { width: 42em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="carnival"][data-look] .phone-card {
+    padding-top: 4rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='52' viewBox='0 0 80 52'%3E%3Cpath d='M0 0H40V36a20 14 0 0 1-40 0z' fill='%23d3233f'/%3E%3Cpath d='M40 0H80V36a20 14 0 0 1-40 0z' fill='%23fff3d9'/%3E%3Cpath d='M0 36a20 14 0 0 0 40 0a20 14 0 0 0 40 0' fill='none' stroke='%233a1420' stroke-opacity='.25' stroke-width='3'/%3E%3Cpath d='M0 0H80V9H0z' fill='%233a1420' opacity='.22'/%3E%3C/svg%3E") 0 0 / 80px 52px repeat-x, #fff;
+    overflow: hidden;
+}
+
+/* The entrant's name on their own duck. */
+[data-look="carnival"][data-look] .name-badge {
+    position: relative;
+    width: min(100%, 320px);
+    min-height: 132px;
+    margin-top: 104px;
+    padding: 24px 26px 34px;
+    border-radius: 60px 44px 100px 110px / 44px 34px 70px 78px;
+    background: #ffd23f;
+    color: #3a1420;
+    box-shadow: inset 0 -14px 0 #f0b41c, 0 8px 0 3px rgba(255, 255, 255, 0.35);
+}
+
+[data-look="carnival"][data-look] .duck-head {
+    position: absolute;
+    right: 24px;
+    bottom: calc(100% - 24px);
+    width: 130px;
+    height: 109px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='84' viewBox='0 0 100 84'%3E%3Ccircle cx='40' cy='42' r='36' fill='%23ffd23f'/%3E%3Cpath d='M34 7q-8-8 2-6q0-3 8 5' fill='%23ffd23f'/%3E%3Cpath d='M70 38q14 2 28 0q2 14-14 18q-12 2-16-4z' fill='%23f2601d'/%3E%3Cpath d='M70 47q14 3 26-3' fill='none' stroke='%23a93a08' stroke-width='3'/%3E%3Ccircle cx='54' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='56' cy='33' r='5' fill='%233a1420'/%3E%3Ccircle cx='58' cy='31' r='1.6' fill='%23fff'/%3E%3Ccircle cx='44' cy='52' r='6' fill='%23f0b41c' opacity='.55'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-look="carnival"][data-look] .duck-hook {
+    position: absolute;
+    right: 6px;
+    bottom: calc(100% - 4px);
+    width: 66px;
+    height: 92px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='64' viewBox='0 0 46 64'%3E%3Cpath d='M34 0V46a12 12 0 0 1-24 0v-6' fill='none' stroke='%233a1420' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M34 0V46a12 12 0 0 1-24 0v-6' fill='none' stroke='%23f4f7f8' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M4 46l6-10 6 9' fill='%23f4f7f8' stroke='%233a1420' stroke-width='1.5'/%3E%3Cellipse cx='34' cy='12' rx='8' ry='11' fill='%23fff' stroke='%233a1420' stroke-width='1.5'/%3E%3Cpath d='M26 12a8 11 0 0 1 16 0z' fill='%23d3233f'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-look="carnival"][data-look] .entered-name.mud-typography {
+    position: relative;
+    line-height: 1.08;
+}
+
+[data-look="carnival"][data-look] .phone-won .entered-name.mud-typography {
+    padding: 0.12em 0.4em 0.16em;
+    border-radius: 0.3em;
+    background: #fffdf6;
+    box-shadow: 0 0 0 3px #a51630;
+}
+
+[data-look="carnival"][data-look] .name-long.mud-typography { font-size: min(1.8rem, 7.2vw); }

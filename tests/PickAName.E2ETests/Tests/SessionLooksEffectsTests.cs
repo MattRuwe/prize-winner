@@ -147,6 +147,119 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     }
 
     // ---------------------------------------------------------------------------------------------
+    // The pointer and the countdown (CAP-07 UI table, CAP-07-BR-08, BR-10; more-looks plan B5)
+    // ---------------------------------------------------------------------------------------------
+
+    // Every look whose shape has a pointer: Space launch's beam, Carnival's hook, Movie night's spotlight and
+    // Corkboard's magnifying glass.
+    [TestMethod]
+    [DataRow(Looks.SpaceLaunch)]
+    [DataRow(Looks.Carnival)]
+    [DataRow(Looks.MovieNight)]
+    [DataRow(Looks.Corkboard)]
+    public async Task AC_07_13_PointerGoesOnlyToTheLitName(string look)
+    {
+        var host = await CreateAsync(look);
+        await TestApi.AddNamesAsync(host.SessionId, People(8));
+        await host.WaitForStarfieldNameAsync(People(8)[^1], 15000);
+        await LookChecks.ExpectPointerHiddenAsync(Page);
+
+        // The second draw starts with a winner showing and the pointer where the first one left it.
+        for (var draw = 1; draw <= 2; draw++)
+        {
+            await LookChecks.WatchEffectsAsync(Page);
+            await DrawAndLandAsync(host);
+            await LookChecks.ExpectPointerHiddenAsync(Page);
+
+            var seen = await LookChecks.StopWatchingEffectsAsync(Page);
+            Assert.IsGreaterThan(20, seen.Frames, "The reveal was hardly watched.");
+            CollectionAssert.AreEqual(Array.Empty<string>(), seen.Wrong, $"Draw {draw}, the pointer was at {string.Join("; ", seen.Wrong)}");
+            Assert.IsGreaterThanOrEqualTo(3, seen.Lit.Length, "The names hardly lit up.");
+            CollectionAssert.AreEquivalent(seen.Lit, seen.Visited, "It didn't go to every name that lit up.");
+            CollectionAssert.AreEquivalent(seen.Lit, seen.Arrived, "It didn't reach every name that lit up.");
+        }
+    }
+
+    // AC-07-17, CAP-07-BR-10: nothing travels, and the lit name alone says it.
+    [TestMethod]
+    [DataRow(Looks.SpaceLaunch)]
+    [DataRow(Looks.Carnival)]
+    [DataRow(Looks.MovieNight)]
+    [DataRow(Looks.Corkboard)]
+    public async Task AC_07_17_PointerStaysHiddenWithReducedMotion(string look)
+    {
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        var host = await CreateAsync(look);
+        await TestApi.AddNamesAsync(host.SessionId, People(8));
+        await host.WaitForStarfieldNameAsync(People(8)[^1], 15000);
+
+        await LookChecks.WatchEffectsAsync(Page);
+        await DrawAndLandAsync(host);
+
+        var seen = await LookChecks.StopWatchingEffectsAsync(Page);
+        Assert.IsGreaterThanOrEqualTo(3, seen.Lit.Length, "The names hardly lit up.");
+        CollectionAssert.AreEqual(Array.Empty<string>(), seen.Visited.Concat(seen.Wrong).ToArray(), "The pointer showed.");
+        await LookChecks.ExpectPointerHiddenAsync(Page);
+    }
+
+    // CAP-07 UI table, Space launch: the last three seconds before the landing; CAP-05-CFG-01 is 3 seconds.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CAP_05_BR_07_CountdownSaysThreeTwoOneInEveryDraw(bool reducedMotion)
+    {
+        await Page.EmulateMediaAsync(new() { ReducedMotion = reducedMotion ? ReducedMotion.Reduce : ReducedMotion.NoPreference });
+        var host = await CreateAsync(Looks.SpaceLaunch);
+        await TestApi.AddNamesAsync(host.SessionId, People(200));
+        await ExpectEveryoneKnownAsync(host, 200);
+        var countdown = Page.Locator(".nb-count");
+        await Expect(countdown).ToHaveTextAsync("");
+
+        for (var draw = 1; draw <= 2; draw++)
+        {
+            await Expect(host.ShowWinner).ToBeEnabledAsync();
+            await LookChecks.WatchEffectsAsync(Page);
+            await host.ShowWinnerAsync();
+            await Expect(countdown).ToHaveTextAsync("2");
+            await Expect(countdown).ToBeVisibleAsync();
+            await host.ExpectWinnerAsync(await host.WaitForLandingAsync());
+
+            await Expect(countdown).ToHaveTextAsync("");
+            await Expect(countdown).ToBeHiddenAsync();
+            var seen = await LookChecks.StopWatchingEffectsAsync(Page);
+            CollectionAssert.AreEqual(new[] { "3", "2", "1", "" }, seen.Counts.Select(c => c.Text).ToArray(), $"Draw {draw}.");
+            // 2 comes 2000 ms before the end and 1 comes 1000 ms before it: 1000 ms apart, give or take a busy browser.
+            Assert.AreEqual(1000.0, seen.Counts[2].At - seen.Counts[1].At, 200.0, "From 2 to 1.");
+            CollectionAssert.AreEqual(Array.Empty<string>(), seen.Covered, $"Draw {draw}, names under the countdown.");
+        }
+    }
+
+    // CAP-07 UI table: "fewer if less time is left". A tab opened partway through a reveal is told the time that is left
+    // (RevealRemainingTests), so the board is told the same here, where the time can be exact.
+    [TestMethod]
+    [DataRow(5200, 2200, new[] { "3", "2", "1" })]
+    [DataRow(2500, 0, new[] { "3", "2", "1" })]
+    [DataRow(1500, 0, new[] { "2", "1" })]
+    [DataRow(600, 0, new[] { "1" })]
+    public async Task CAP_05_BR_07_CountdownSaysOnlyWhatIsLeft(int millisecondsLeft, int firstAfter, string[] expected)
+    {
+        var host = await CreateAsync(Looks.SpaceLaunch);
+        await TestApi.AddNamesAsync(host.SessionId, People(8));
+        await host.WaitForStarfieldNameAsync(People(8)[^1], 15000);
+
+        await LookChecks.WatchEffectsAsync(Page);
+        var start = await Page.EvaluateAsync<double>("left => { const at = performance.now(); window.nameboard.startReveal(left, 1); return at; }", millisecondsLeft);
+        await Page.WaitForFunctionAsync("() => !window.nameboard.isRevealing()");
+
+        await Expect(Page.Locator(".nb-count")).ToHaveTextAsync("");
+        var counts = (await LookChecks.StopWatchingEffectsAsync(Page)).Counts;
+        CollectionAssert.AreEqual(expected.Append("").ToArray(), counts.Select(c => c.Text).ToArray());
+        Assert.AreEqual(firstAfter, counts[0].At - start, 200.0, "When it began.");
+        // 1 comes a second before the end, or at once when less is left.
+        Assert.AreEqual(Math.Max(0, millisecondsLeft - 1000), counts[^2].At - start, 200.0, "When it said 1.");
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Reduced motion and the QR code (CAP-07-BR-10, BR-11)
     // ---------------------------------------------------------------------------------------------
 
