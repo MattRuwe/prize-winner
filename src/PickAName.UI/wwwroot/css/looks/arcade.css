@@ -1,0 +1,388 @@
+/* The Arcade look (CAP-07): a high-score table in neon pixels on a
+   near-black screen. What every look shares is css/looks.css, which loads
+   first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit together:
+   docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="arcade"]) {
+    --pan-paper: #0d0d1f;
+    --pan-ink: #ffffff;
+    --pan-ink-quiet: #c3c6ee;
+    --pan-sky: #07070f;
+    --pan-quiet: #c3c6ee;
+    --pan-on-sky: #ffffff;
+    --pan-win: #ffe14d;
+    --pan-on-win: #07070f;
+    --pan-solid: #2b2b5c;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #ff8ae2;
+    --pan-box: #17172f;
+    --pan-field: #07070f;
+    --pan-row-line: rgba(255, 255, 255, 0.22);
+    --pan-scrim: rgba(2, 2, 10, 0.75);
+    --pan-edge: #4be3ff;
+    --pan-press: #a08200;
+    --pan-press-main: #157f96;
+    --pan-display: "Handjet", "Lucida Console", "Courier New", monospace;
+    --pan-body: "Chakra Petch", "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 400;
+    --pan-pixel: "Press Start 2P", "Handjet", "Courier New", monospace;
+    --pan-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='80' viewBox='0 0 320 80' shape-rendering='crispEdges'%3E%3Cpath fill='%231d1540' d='M0 48h16v32h-16z'/%3E%3Cpath fill='%235a30a0' d='M0 48h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M16 32h16v48h-16z'/%3E%3Cpath fill='%235a30a0' d='M16 32h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M32 32h16v48h-16z'/%3E%3Cpath fill='%235a30a0' d='M32 32h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M48 56h16v24h-16z'/%3E%3Cpath fill='%235a30a0' d='M48 56h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M64 40h16v40h-16z'/%3E%3Cpath fill='%235a30a0' d='M64 40h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M80 16h16v64h-16z'/%3E%3Cpath fill='%235a30a0' d='M80 16h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M96 16h16v64h-16z'/%3E%3Cpath fill='%235a30a0' d='M96 16h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M112 48h16v32h-16z'/%3E%3Cpath fill='%235a30a0' d='M112 48h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M128 24h16v56h-16z'/%3E%3Cpath fill='%235a30a0' d='M128 24h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M144 24h16v56h-16z'/%3E%3Cpath fill='%235a30a0' d='M144 24h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M160 40h16v40h-16z'/%3E%3Cpath fill='%235a30a0' d='M160 40h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M176 56h16v24h-16z'/%3E%3Cpath fill='%235a30a0' d='M176 56h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M192 32h16v48h-16z'/%3E%3Cpath fill='%235a30a0' d='M192 32h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M208 8h16v72h-16z'/%3E%3Cpath fill='%235a30a0' d='M208 8h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M224 8h16v72h-16z'/%3E%3Cpath fill='%235a30a0' d='M224 8h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M240 40h16v40h-16z'/%3E%3Cpath fill='%235a30a0' d='M240 40h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M256 48h16v32h-16z'/%3E%3Cpath fill='%235a30a0' d='M256 48h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M272 24h16v56h-16z'/%3E%3Cpath fill='%235a30a0' d='M272 24h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M288 32h16v48h-16z'/%3E%3Cpath fill='%235a30a0' d='M288 32h16v3h-16z'/%3E%3Cpath fill='%231d1540' d='M304 56h16v24h-16z'/%3E%3Cpath fill='%235a30a0' d='M304 56h16v3h-16z'/%3E%3C/svg%3E") 50% 100% / 320px 80px repeat-x,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cpath fill='%23fff' opacity='0.18' d='M20 30h6v6h-6z'/%3E%3Cpath fill='%234be3ff' opacity='0.18' d='M90 70h4v4h-4z'/%3E%3Cpath fill='%23fff' opacity='0.18' d='M170 20h4v4h-4z'/%3E%3Cpath fill='%23ff8ae2' opacity='0.18' d='M250 90h6v6h-6z'/%3E%3Cpath fill='%23fff' opacity='0.18' d='M300 170h4v4h-4z'/%3E%3Cpath fill='%23ffe14d' opacity='0.18' d='M60 180h4v4h-4z'/%3E%3Cpath fill='%23fff' opacity='0.18' d='M140 240h6v6h-6z'/%3E%3Cpath fill='%234be3ff' opacity='0.18' d='M220 200h4v4h-4z'/%3E%3Cpath fill='%23fff' opacity='0.18' d='M30 290h4v4h-4z'/%3E%3Cpath fill='%236dff8e' opacity='0.18' d='M280 280h6v6h-6z'/%3E%3C/svg%3E"),
+        #07070f;
+    --pan-shade: rgba(0, 0, 0, 0.6);
+    --pan-button-radius: 0;
+    --label-ink: #ffffff;
+    --label-paper: #17172f;
+    --label-font: var(--pan-display);
+    --label-weight: 400;
+    --label-1: #4be3ff;
+    --label-2: #ff8ae2;
+    --label-3: #ffe14d;
+    --label-4: #6dff8e;
+    --newest-paper: #ffe14d;
+    --newest-ink: #07070f;
+    --confetti-0: #4be3ff;
+    --confetti-1: #ff8ae2;
+    --confetti-2: #ffe14d;
+    --confetti-3: #6dff8e;
+    --confetti-4: #ffffff;
+    --mud-default-borderradius: 2px;
+    --mud-palette-primary: #4be3ff;
+    --mud-palette-primary-rgb: 75, 227, 255;
+    --mud-palette-primary-text: #07070f;
+    --mud-palette-primary-darken: #3fbfd6;
+    --mud-palette-primary-lighten: #78eaff;
+    --mud-palette-primary-hover: rgba(75, 227, 255, 0.14);
+    --mud-palette-secondary: #c3c6ee;
+    --mud-palette-secondary-rgb: 195, 198, 238;
+    --mud-palette-secondary-text: #07070f;
+    --mud-palette-secondary-darken: #a4a6c8;
+    --mud-palette-secondary-lighten: #d2d4f2;
+    --mud-palette-secondary-hover: rgba(195, 198, 238, 0.14);
+    --mud-palette-warning: #ffe14d;
+    --mud-palette-warning-rgb: 255, 225, 77;
+    --mud-palette-warning-text: #07070f;
+    --mud-palette-warning-darken: #d6bd41;
+    --mud-palette-warning-lighten: #ffe97a;
+    --mud-palette-warning-hover: rgba(255, 225, 77, 0.14);
+    --mud-palette-error: #ff9d9d;
+    --mud-palette-error-rgb: 255, 157, 157;
+    --mud-palette-error-text: #07070f;
+    --mud-palette-error-darken: #d68484;
+    --mud-palette-error-lighten: #ffb6b6;
+    --mud-palette-error-hover: rgba(255, 157, 157, 0.14);
+    --mud-palette-info: #4be3ff;
+    --mud-palette-info-rgb: 75, 227, 255;
+    --mud-palette-info-text: #07070f;
+    --mud-palette-info-darken: #3fbfd6;
+    --mud-palette-info-lighten: #78eaff;
+    --mud-palette-info-hover: rgba(75, 227, 255, 0.14);
+    --mud-palette-text-primary: #ffffff;
+    --mud-palette-text-primary-rgb: 255, 255, 255;
+    --mud-palette-text-secondary: #c3c6ee;
+    --mud-palette-text-disabled: #8a8db5;
+    --mud-palette-background: #0d0d1f;
+    --mud-palette-surface: #17172f;
+    --mud-palette-appbar-text: #ffffff;
+    --mud-palette-action-default: #c3c6ee;
+    --mud-palette-action-default-hover: rgba(255, 255, 255, 0.12);
+    --mud-palette-action-disabled: #9b9ec8;
+    --mud-palette-action-disabled-background: #2a2a4a;
+    --mud-palette-lines-inputs: #8d91d0;
+    --mud-palette-lines-default: #3c3d6b;
+    --mud-palette-divider: #3c3d6b;
+    --mud-palette-overlay-dark: rgba(2, 2, 10, 0.75);
+}
+
+/* Everything is square here. */
+body:has([data-look="arcade"][data-look]) :is(.mud-dialog, .manage-box, .reconnect-modal, .reconnect-reload),
+[data-look="arcade"][data-look] :is(.qr-image, .look-option, .look-option img, .phone-card, .entrant-list-name) {
+    border-radius: 0;
+}
+
+body:has([data-look="arcade"][data-look]) .wordmark {
+    font-family: var(--pan-pixel);
+    font-size: 1rem;
+}
+
+[data-look="arcade"][data-look] .sky {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='80' viewBox='0 0 320 80' shape-rendering='crispEdges'%3E%3Cpath fill='%23251a52' d='M0 48h16v32h-16z'/%3E%3Cpath fill='%237a3fd0' d='M0 48h16v3h-16z'/%3E%3Cpath fill='%23251a52' d='M16 32h16v48h-16z'/%3E%3Cpath fill='%237a3fd0' d='M16 32h16v3h-16z'/%3E%3Cpath fill='%23b08a2a' d='M21 44h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M32 32h16v48h-16z'/%3E%3Cpath fill='%237a3fd0' d='M32 32h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M37 44h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M48 56h16v24h-16z'/%3E%3Cpath fill='%237a3fd0' d='M48 56h16v3h-16z'/%3E%3Cpath fill='%23251a52' d='M64 40h16v40h-16z'/%3E%3Cpath fill='%237a3fd0' d='M64 40h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M69 52h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M80 16h16v64h-16z'/%3E%3Cpath fill='%237a3fd0' d='M80 16h16v3h-16z'/%3E%3Cpath fill='%23b08a2a' d='M85 28h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M96 16h16v64h-16z'/%3E%3Cpath fill='%237a3fd0' d='M96 16h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M101 28h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M112 48h16v32h-16z'/%3E%3Cpath fill='%237a3fd0' d='M112 48h16v3h-16z'/%3E%3Cpath fill='%23251a52' d='M128 24h16v56h-16z'/%3E%3Cpath fill='%237a3fd0' d='M128 24h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M133 36h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M144 24h16v56h-16z'/%3E%3Cpath fill='%237a3fd0' d='M144 24h16v3h-16z'/%3E%3Cpath fill='%23b08a2a' d='M149 36h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M160 40h16v40h-16z'/%3E%3Cpath fill='%237a3fd0' d='M160 40h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M165 52h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M176 56h16v24h-16z'/%3E%3Cpath fill='%237a3fd0' d='M176 56h16v3h-16z'/%3E%3Cpath fill='%23251a52' d='M192 32h16v48h-16z'/%3E%3Cpath fill='%237a3fd0' d='M192 32h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M197 44h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M208 8h16v72h-16z'/%3E%3Cpath fill='%237a3fd0' d='M208 8h16v3h-16z'/%3E%3Cpath fill='%23b08a2a' d='M213 20h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M224 8h16v72h-16z'/%3E%3Cpath fill='%237a3fd0' d='M224 8h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M229 20h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M240 40h16v40h-16z'/%3E%3Cpath fill='%237a3fd0' d='M240 40h16v3h-16z'/%3E%3Cpath fill='%23b08a2a' d='M245 52h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M256 48h16v32h-16z'/%3E%3Cpath fill='%237a3fd0' d='M256 48h16v3h-16z'/%3E%3Cpath fill='%23251a52' d='M272 24h16v56h-16z'/%3E%3Cpath fill='%237a3fd0' d='M272 24h16v3h-16z'/%3E%3Cpath fill='%23b08a2a' d='M277 36h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M288 32h16v48h-16z'/%3E%3Cpath fill='%237a3fd0' d='M288 32h16v3h-16z'/%3E%3Cpath fill='%232b7f95' d='M293 44h4v4h-4z'/%3E%3Cpath fill='%23251a52' d='M304 56h16v24h-16z'/%3E%3Cpath fill='%237a3fd0' d='M304 56h16v3h-16z'/%3E%3C/svg%3E") 50% 100% / 320px 80px repeat-x,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cpath fill='%23fff' opacity='0.9' d='M20 30h6v6h-6z'/%3E%3Cpath fill='%234be3ff' opacity='0.9' d='M90 70h4v4h-4z'/%3E%3Cpath fill='%23fff' opacity='0.9' d='M170 20h4v4h-4z'/%3E%3Cpath fill='%23ff8ae2' opacity='0.9' d='M250 90h6v6h-6z'/%3E%3Cpath fill='%23fff' opacity='0.9' d='M300 170h4v4h-4z'/%3E%3Cpath fill='%23ffe14d' opacity='0.9' d='M60 180h4v4h-4z'/%3E%3Cpath fill='%23fff' opacity='0.9' d='M140 240h6v6h-6z'/%3E%3Cpath fill='%234be3ff' opacity='0.9' d='M220 200h4v4h-4z'/%3E%3Cpath fill='%23fff' opacity='0.9' d='M30 290h4v4h-4z'/%3E%3Cpath fill='%236dff8e' opacity='0.9' d='M280 280h6v6h-6z'/%3E%3C/svg%3E"),
+        #07070f;
+}
+
+/* ── The high-score table ──────────────────────────────────────────────────────────────────────── */
+/* A pixel frame: four shadows leave a notch at each corner. */
+[data-look="arcade"][data-look] .nb-decor-1 {
+    left: calc(var(--seen-x) + 16px);
+    top: calc(var(--seen-y) + 16px);
+    width: calc(var(--seen-width) - 32px);
+    height: calc(var(--seen-height) - 32px);
+    background: #0a0a18;
+    box-shadow: 0 -5px 0 #7a3fd0, 0 5px 0 #7a3fd0, -5px 0 0 #7a3fd0, 5px 0 0 #7a3fd0;
+}
+
+[data-look="arcade"][data-look] .nb-decor-1::before {
+    content: "HIGH SCORES";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 17px;
+    color: #ffe14d;
+    font: 400 clamp(14px, calc(var(--seen-width) * 0.032), 30px)/1.1 var(--pan-pixel);
+    text-align: center;
+    text-shadow: 0 0.14em 0 #a3195b;
+}
+
+[data-look="arcade"][data-look] .nb-revealing .nb-decor-1::before {
+    content: "GET READY!";
+    color: #ff8ae2;
+    text-shadow: 0 0.14em 0 #2b4fa8;
+}
+
+/* ── Names: the rows of the table ──────────────────────────────────────────────────────────────── */
+[data-look="arcade"][data-look] .nb-item {
+    --line: min(0.3em, 4px);
+    padding-left: 3.6em;
+    background: #17172f;
+    color: var(--neon);
+    box-shadow: 0 calc(-1 * var(--line)) 0 var(--neon-edge), 0 var(--line) 0 var(--neon-edge), calc(-1 * var(--line)) 0 0 var(--neon-edge), var(--line) 0 0 var(--neon-edge);
+}
+
+/* Each neon is at least 7.8:1 on the row, and black at least 8.9:1 on each neon. */
+[data-look="arcade"][data-look] .nb-v0 { --neon: #4be3ff; --neon-edge: #297587; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%234be3ff' d='M1 1h5v1h-5z'/%3E%3Cpath fill='%234be3ff' d='M0 2h7v1h-7z'/%3E%3Cpath fill='%234be3ff' d='M0 3h7v1h-7z'/%3E%3Cpath fill='%234be3ff' d='M1 4h5v1h-5z'/%3E%3Cpath fill='%234be3ff' d='M2 5h3v1h-3z'/%3E%3Cpath fill='%234be3ff' d='M3 6h1v1h-1z'/%3E%3C/svg%3E"); }
+[data-look="arcade"][data-look] .nb-v1 { --neon: #ff8ae2; --neon-edge: #834979; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8ae2' d='M1 0h2v1h-2z'/%3E%3Cpath fill='%23ff8ae2' d='M4 0h2v1h-2z'/%3E%3Cpath fill='%23ff8ae2' d='M0 1h7v1h-7z'/%3E%3Cpath fill='%23ff8ae2' d='M0 2h7v1h-7z'/%3E%3Cpath fill='%23ff8ae2' d='M1 3h5v1h-5z'/%3E%3Cpath fill='%23ff8ae2' d='M2 4h3v1h-3z'/%3E%3Cpath fill='%23ff8ae2' d='M3 5h1v1h-1z'/%3E%3C/svg%3E"); }
+[data-look="arcade"][data-look] .nb-v2 { --neon: #ffe14d; --neon-edge: #83742e; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffe14d' d='M2 0h3v1h-3z'/%3E%3Cpath fill='%23ffe14d' d='M1 1h5v1h-5z'/%3E%3Cpath fill='%23ffe14d' d='M1 2h2v1h-2z'/%3E%3Cpath fill='%23ffe14d' d='M4 2h2v1h-2z'/%3E%3Cpath fill='%23ffe14d' d='M1 3h2v1h-2z'/%3E%3Cpath fill='%23ffe14d' d='M4 3h2v1h-2z'/%3E%3Cpath fill='%23ffe14d' d='M1 4h2v1h-2z'/%3E%3Cpath fill='%23ffe14d' d='M4 4h2v1h-2z'/%3E%3Cpath fill='%23ffe14d' d='M1 5h5v1h-5z'/%3E%3Cpath fill='%23ffe14d' d='M2 6h3v1h-3z'/%3E%3C/svg%3E"); }
+[data-look="arcade"][data-look] .nb-v3 { --neon: #6dff8e; --neon-edge: #3a834f; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%236dff8e' d='M3 0h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M3 1h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M0 2h7v1h-7z'/%3E%3Cpath fill='%236dff8e' d='M1 3h5v1h-5z'/%3E%3Cpath fill='%236dff8e' d='M2 4h3v1h-3z'/%3E%3Cpath fill='%236dff8e' d='M1 5h2v1h-2z'/%3E%3Cpath fill='%236dff8e' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%236dff8e' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M5 6h1v1h-1z'/%3E%3C/svg%3E"); }
+[data-look="arcade"][data-look] .nb-v4 { --neon: #ffb057; --neon-edge: #835c33; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffb057' d='M3 0h2v1h-2z'/%3E%3Cpath fill='%23ffb057' d='M2 1h2v1h-2z'/%3E%3Cpath fill='%23ffb057' d='M1 2h2v1h-2z'/%3E%3Cpath fill='%23ffb057' d='M1 3h5v1h-5z'/%3E%3Cpath fill='%23ffb057' d='M3 4h2v1h-2z'/%3E%3Cpath fill='%23ffb057' d='M2 5h2v1h-2z'/%3E%3Cpath fill='%23ffb057' d='M1 6h2v1h-2z'/%3E%3C/svg%3E"); }
+
+[data-look="arcade"][data-look] .nb-item::before {
+    content: "";
+    position: absolute;
+    left: 1em;
+    top: calc(50% - 1.05em);
+    width: 2.1em;
+    height: 2.1em;
+    background: var(--icon) 0 0 / 100% 100%;
+    image-rendering: pixelated;
+}
+
+[data-look="arcade"][data-look] .nb-box {
+    justify-content: flex-start;
+}
+
+[data-look="arcade"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 400;
+    text-align: left;
+}
+
+/* The lit row turns solid neon, and a blinking arrow takes the icon's place. */
+[data-look="arcade"][data-look] .nb-lit {
+    scale: 1.07;
+    background: var(--neon);
+    color: #07070f;
+    box-shadow: 0 -0.4em 0 #ffffff, 0 0.4em 0 #ffffff, -0.4em 0 0 #ffffff, 0.4em 0 0 #ffffff, 0 0 2.6em 0.8em var(--neon-edge);
+}
+
+[data-look="arcade"][data-look] .nb-lit::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%2307070f' d='M0 0h2v1h-2z'/%3E%3Cpath fill='%2307070f' d='M0 1h4v1h-4z'/%3E%3Cpath fill='%2307070f' d='M0 2h6v1h-6z'/%3E%3Cpath fill='%2307070f' d='M0 3h7v1h-7z'/%3E%3Cpath fill='%2307070f' d='M0 4h6v1h-6z'/%3E%3Cpath fill='%2307070f' d='M0 5h4v1h-4z'/%3E%3Cpath fill='%2307070f' d='M0 6h2v1h-2z'/%3E%3C/svg%3E");
+}
+
+[data-look="arcade"][data-look] .nb-revealing .nb-lit::before {
+    animation: arcade-blink 0.4s steps(1) infinite;
+}
+
+/* On and off once in 0.4 seconds, 2.5 times a second (CAP-07-BR-10). */
+@keyframes arcade-blink {
+    50% { opacity: 0; }
+}
+
+[data-look="arcade"][data-look] .nb-blank {
+    box-sizing: border-box;
+    border: 0.25em dashed #33335f;
+}
+
+/* Rows switch on and off like a screen. */
+[data-look="arcade"][data-look] .nb-in { animation: arcade-in 0.3s steps(4); }
+
+[data-look="arcade"][data-look] .nb-out { animation: arcade-in 0.2s steps(3) reverse forwards; }
+
+@keyframes arcade-in {
+    from { transform: scaleX(0); }
+}
+
+/* ── The winner ────────────────────────────────────────────────────────────────────────────────── */
+[data-look="arcade"][data-look] .winner-card {
+    position: relative;
+    padding: 0.8em;
+    border: 0.7em solid #ffe14d;
+    background: #0a0a18;
+    color: #ffffff;
+    box-shadow: 0 -0.7em 0 #ff5ac8, 0 0.7em 0 #ff5ac8, -0.7em 0 0 #ff5ac8, 0.7em 0 0 #ff5ac8, 0 0 5em 1em rgba(255, 90, 200, 0.5);
+    animation: winner-pop 0.5s steps(6);
+}
+
+[data-look="arcade"][data-look] .winner-body {
+    position: relative;
+    padding: 1.4em 0.6em 1.8em;
+}
+
+[data-look="arcade"][data-look] .winner-words {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9em;
+    color: #ffe14d;
+}
+
+[data-look="arcade"][data-look] .winner-words span {
+    font-family: var(--pan-pixel);
+    font-size: 2.35em;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-shadow: 0 0.16em 0 #a3195b;
+}
+
+[data-look="arcade"][data-look] .arcade-crown {
+    width: 5.5em;
+    height: 3em;
+}
+
+[data-look="arcade"][data-look] .winner-name {
+    margin-top: 0.1em;
+    line-height: 0.95;
+}
+
+/* Pixel fireworks off the card's corners, over the board and never over the card; five bursts and they are gone. */
+[data-look="arcade"][data-look] .starfield-winner-overlay :is(.winner-card, .winner-body)::before,
+[data-look="arcade"][data-look] .starfield-winner-overlay :is(.winner-card, .winner-body)::after {
+    content: "";
+    position: absolute;
+    width: 12em;
+    height: 12em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 15 15' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff5ac8' d='M7 0h1v1h-1z'/%3E%3Cpath fill='%23ff5ac8' d='M1 1h1v1h-1z'/%3E%3Cpath fill='%23ff5ac8' d='M13 1h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M2 2h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M3 3h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M11 3h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M5 5h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 5h1v1h-1z'/%3E%3Cpath fill='%23ff5ac8' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M2 7h2v1h-2z'/%3E%3Cpath fill='%23ffffff' d='M5 7h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 7h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M11 7h2v1h-2z'/%3E%3Cpath fill='%23ff5ac8' d='M14 7h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M5 9h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M7 9h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 9h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M3 11h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M7 11h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M2 12h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M7 12h1v1h-1z'/%3E%3Cpath fill='%23ffe14d' d='M12 12h1v1h-1z'/%3E%3Cpath fill='%23ff5ac8' d='M1 13h1v1h-1z'/%3E%3Cpath fill='%23ff5ac8' d='M13 13h1v1h-1z'/%3E%3Cpath fill='%23ff5ac8' d='M7 14h1v1h-1z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+    image-rendering: pixelated;
+    opacity: 0;
+    animation: arcade-burst 1.1s steps(6) 0.25s 5;
+}
+
+[data-look="arcade"][data-look] .starfield-winner-overlay .winner-card::before { left: -11em; top: -10.500em; }
+
+[data-look="arcade"][data-look] .starfield-winner-overlay .winner-card::after {
+    right: -11em;
+    bottom: -10.500em;
+    animation-delay: 0.45s;
+}
+
+[data-look="arcade"][data-look] .starfield-winner-overlay .winner-body::before {
+    right: -13em;
+    top: -12.500em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 15 15' shape-rendering='crispEdges'%3E%3Cpath fill='%236dff8e' d='M7 0h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M1 1h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M13 1h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M2 2h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M3 3h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M11 3h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M5 5h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 5h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M2 7h2v1h-2z'/%3E%3Cpath fill='%23ffffff' d='M5 7h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 7h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M11 7h2v1h-2z'/%3E%3Cpath fill='%236dff8e' d='M14 7h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M5 9h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M7 9h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 9h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M3 11h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 11h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M2 12h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 12h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M12 12h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M1 13h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M13 13h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M7 14h1v1h-1z'/%3E%3C/svg%3E");
+    animation-delay: 0.8s;
+}
+
+[data-look="arcade"][data-look] .starfield-winner-overlay .winner-body::after {
+    left: -13em;
+    bottom: -12.500em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 15 15' shape-rendering='crispEdges'%3E%3Cpath fill='%236dff8e' d='M7 0h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M1 1h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M13 1h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M2 2h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M3 3h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M11 3h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M5 5h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 5h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M2 7h2v1h-2z'/%3E%3Cpath fill='%23ffffff' d='M5 7h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 7h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M11 7h2v1h-2z'/%3E%3Cpath fill='%236dff8e' d='M14 7h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M5 9h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M7 9h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M9 9h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M3 11h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 11h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M2 12h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M7 12h1v1h-1z'/%3E%3Cpath fill='%234be3ff' d='M12 12h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M1 13h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M13 13h1v1h-1z'/%3E%3Cpath fill='%236dff8e' d='M7 14h1v1h-1z'/%3E%3C/svg%3E");
+    animation-delay: 1s;
+}
+
+@keyframes arcade-burst {
+    0% { opacity: 1; transform: scale(0.1); }
+    70% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.1); }
+}
+
+/* Square pixels that fall straight, without turning. */
+[data-look="arcade"][data-look] .confetti-piece {
+    width: calc(12px * var(--size));
+    height: calc(12px * var(--size));
+    border-radius: 0;
+    animation-name: arcade-fall;
+}
+
+@keyframes arcade-fall {
+    50% { translate: var(--sway) 0; }
+    100% { transform: translateY(var(--drop)); translate: 0 0; }
+}
+
+/* ── Create: a still frame ─────────────────────────────────────────────────────────────────────── */
+.arcade-still {
+    position: absolute;
+    left: 7%;
+    right: 7%;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.7em 1.9em;
+    padding: 3em;
+    background: #0a0a18;
+    box-shadow: 0 -0.6em 0 #7a3fd0, 0 0.6em 0 #7a3fd0, -0.6em 0 0 #7a3fd0, 0.6em 0 0 #7a3fd0;
+}
+
+.arcade-title {
+    grid-column: 1 / -1;
+    padding-bottom: 0.3em;
+    color: #ffe14d;
+    font: 400 3em/1.1 var(--pan-pixel);
+    text-align: center;
+    text-shadow: 0 0.14em 0 #a3195b;
+}
+
+[data-look="arcade"][data-look] .arcade-still .nb-item {
+    position: relative;
+    width: auto;
+    height: 6em;
+}
+
+.arcade-still .still-star { top: 54%; }
+
+[data-look="arcade"][data-look] .still-star .winner-card { width: 46em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="arcade"][data-look] .phone-card {
+    border: 4px solid #4be3ff;
+    box-shadow: 0 -5px 0 #7a3fd0, 0 5px 0 #7a3fd0, -5px 0 0 #7a3fd0, 5px 0 0 #7a3fd0;
+}
+
+[data-look="arcade"][data-look] .name-badge {
+    width: min(100% - 16px, 340px);
+    padding: 22px 12px 28px;
+    border: 5px solid #4be3ff;
+    background: #0a0a18;
+    color: #ffffff;
+    box-shadow: 0 -6px 0 #7a3fd0, 0 6px 0 #7a3fd0, -6px 0 0 #7a3fd0, 6px 0 0 #7a3fd0;
+}
+
+[data-look="arcade"][data-look] .phone-won .name-badge {
+    border-color: #ffe14d;
+    box-shadow: 0 -6px 0 #ff5ac8, 0 6px 0 #ff5ac8, -6px 0 0 #ff5ac8, 6px 0 0 #ff5ac8, 0 0 50px 8px rgba(255, 90, 200, 0.55);
+}
+
+[data-look="arcade"][data-look] .arcade-tag {
+    margin-bottom: 16px;
+    color: #6dff8e;
+    font: 400 min(15px, 4.200vw)/1.3 var(--pan-pixel);
+}
+
+[data-look="arcade"][data-look] .phone-won .arcade-tag { color: #ffe14d; }
+
+[data-look="arcade"][data-look] .name-badge .arcade-crown {
+    width: 66px;
+    height: 36px;
+    margin-bottom: 14px;
+}
+
+[data-look="arcade"][data-look] .name-short.mud-typography { font-size: min(4.4rem, 18vw); }
+
+[data-look="arcade"][data-look] .name-medium.mud-typography { font-size: min(3.1rem, 12.500vw); }
+
+[data-look="arcade"][data-look] .name-long.mud-typography { font-size: min(2.3rem, 9vw); }

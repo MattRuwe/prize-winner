@@ -14,7 +14,7 @@ public enum SessionLook
 
     PrizeBalls,
 
-    // Arcade
+    Arcade,
 
     // SpaceLaunch
 
@@ -26,12 +26,14 @@ public enum SessionLook
 
     // Corkboard
 
-    // Halloween: [Season(10, 1, 10, 31)]
+    [Season(10, 1, 10, 31)]
+    Halloween,
 
     [Season(12, 1, 1, 6)]
     WinterHolidays,
 
-    // Summer: [Season(6, 1, 8, 31)]
+    [Season(6, 1, 8, 31)]
+    Summer,
 
     Classic,
 }

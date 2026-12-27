@@ -10,9 +10,12 @@ public static class Looks
     public const string NameStickers = "name-stickers";
     public const string GameShow = "game-show";
     public const string PrizeBalls = "prize-balls";
+    public const string Arcade = "arcade";
     public const string MovieNight = "movie-night";
     public const string Campfire = "campfire";
+    public const string Halloween = "halloween";
     public const string WinterHolidays = "winter-holidays";
+    public const string Summer = "summer";
     public const string Classic = "classic";
 
     /// <summary>A look, its label in the picker, and for a seasonal one a day in its season.</summary>
@@ -24,9 +27,12 @@ public static class Looks
         new(NameStickers, "Name stickers"),
         new(GameShow, "Game show"),
         new(PrizeBalls, "Prize balls"),
+        new(Arcade, "Arcade"),
         new(MovieNight, "Movie night"),
         new(Campfire, "Campfire"),
+        new(Halloween, "Halloween", InSeason: "2026-10-15"),
         new(WinterHolidays, "Winter holidays", InSeason: "2026-12-26"),
+        new(Summer, "Summer", InSeason: "2026-07-15"),
         new(Classic, "Classic"),
     ];
 

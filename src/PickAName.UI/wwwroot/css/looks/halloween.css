@@ -1,0 +1,334 @@
+/* The Halloween look (CAP-07): jack-o'-lanterns by a crooked fence under a
+   purple night sky. Friendly, never gory. What every look shares is css/looks.css, which loads
+   first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit together:
+   docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="halloween"]) {
+    --pan-paper: #26123b;
+    --pan-ink: #fff3e0;
+    --pan-ink-quiet: #dcc6ee;
+    --pan-sky: #2b1350;
+    --pan-quiet: #fff3e0;
+    --pan-on-sky: #fff3e0;
+    --pan-win: #ff9b3d;
+    --pan-on-win: #1f0a26;
+    --pan-solid: #150822;
+    --pan-on-solid: #fff3e0;
+    --pan-focus: #b6ee5c;
+    --pan-box: #38204f;
+    --pan-field: #26123b;
+    --pan-row-line: rgba(255, 243, 224, 0.22);
+    --pan-scrim: rgba(13, 4, 24, 0.7);
+    --pan-edge: #ff9b3d;
+    --pan-press: #a14f0a;
+    --pan-press-main: #5d8420;
+    --pan-display: Boogaloo, "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
+    --pan-body: Grandstander, "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: Creepster, Boogaloo, Impact, sans-serif;
+    --pan-heading-weight: 400;
+    --pan-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='110' viewBox='0 0 260 110'%3E%3Cpath d='M0 46L260 38V48L0 57zM0 82L260 88V97L0 92z' fill='%232a1436'/%3E%3Cg transform='rotate(-5 14 110)'%3E%3Cpath d='M5 112V38L14 26L23 38V112z' fill='%233a1f49'/%3E%3Cpath d='M5 112V38L14 26L10 112z' fill='%234d2c5e'/%3E%3Ccircle cx='14' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(3 50 110)'%3E%3Cpath d='M41 112V30L50 18L59 30V112z' fill='%233a1f49'/%3E%3Cpath d='M41 112V30L50 18L46 112z' fill='%234d2c5e'/%3E%3Ccircle cx='50' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(-2 86 110)'%3E%3Cpath d='M77 112V44L86 32L95 44V112z' fill='%233a1f49'/%3E%3Cpath d='M77 112V44L86 32L82 112z' fill='%234d2c5e'/%3E%3Ccircle cx='86' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(6 122 110)'%3E%3Cpath d='M113 112V32L122 20L131 32V112z' fill='%233a1f49'/%3E%3Cpath d='M113 112V32L122 20L118 112z' fill='%234d2c5e'/%3E%3Ccircle cx='122' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(-3 158 110)'%3E%3Cpath d='M149 112V28L158 16L167 28V112z' fill='%233a1f49'/%3E%3Cpath d='M149 112V28L158 16L154 112z' fill='%234d2c5e'/%3E%3Ccircle cx='158' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(4 194 110)'%3E%3Cpath d='M185 112V42L194 30L203 42V112z' fill='%233a1f49'/%3E%3Cpath d='M185 112V42L194 30L190 112z' fill='%234d2c5e'/%3E%3Ccircle cx='194' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(-6 230 110)'%3E%3Cpath d='M221 112V34L230 22L239 34V112z' fill='%233a1f49'/%3E%3Cpath d='M221 112V34L230 22L226 112z' fill='%234d2c5e'/%3E%3Ccircle cx='230' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3C/svg%3E") 50% 100% / 200px auto repeat-x,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='260' viewBox='0 0 300 260'%3E%3Ccircle cx='30' cy='40' r='2' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='120' cy='20' r='1.5' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='210' cy='70' r='2.2' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='270' cy='30' r='1.5' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='60' cy='130' r='1.6' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='170' cy='150' r='2' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='250' cy='190' r='1.6' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='20' cy='220' r='2' fill='%23ffe9c4' opacity='.22'/%3E%3Ccircle cx='120' cy='235' r='1.5' fill='%23ffe9c4' opacity='.22'/%3E%3C/svg%3E"),
+        linear-gradient(#1b0b36, #45206e);
+    --pan-shade: rgba(13, 4, 24, 0.55);
+    --pan-button-radius: 16px 12px 18px 11px;
+    --label-ink: #26123b;
+    --label-paper: #fff3e0;
+    --label-weight: 700;
+    --label-1: #ff8a2b;
+    --label-2: #8a4fd0;
+    --label-3: #7fb834;
+    --label-4: #e6a81e;
+    --newest-paper: #ff9b3d;
+    --newest-ink: #1f0a26;
+    --confetti-0: #ff9b3d;
+    --confetti-1: #b57bff;
+    --confetti-2: #b6ee5c;
+    --confetti-3: #ffd45a;
+    --confetti-4: #fff3e0;
+    --mud-default-borderradius: 14px;
+    --mud-palette-primary: #b6ee5c;
+    --mud-palette-primary-rgb: 182, 238, 92;
+    --mud-palette-primary-text: #1f0a26;
+    --mud-palette-primary-darken: #99c84d;
+    --mud-palette-primary-lighten: #c8f285;
+    --mud-palette-primary-hover: rgba(182, 238, 92, 0.14);
+    --mud-palette-secondary: #dcc6ee;
+    --mud-palette-secondary-rgb: 220, 198, 238;
+    --mud-palette-secondary-text: #1f0a26;
+    --mud-palette-secondary-darken: #b9a6c8;
+    --mud-palette-secondary-lighten: #e5d4f2;
+    --mud-palette-secondary-hover: rgba(220, 198, 238, 0.14);
+    --mud-palette-warning: #ff9b3d;
+    --mud-palette-warning-rgb: 255, 155, 61;
+    --mud-palette-warning-text: #1f0a26;
+    --mud-palette-warning-darken: #d68233;
+    --mud-palette-warning-lighten: #ffb46e;
+    --mud-palette-warning-hover: rgba(255, 155, 61, 0.14);
+    --mud-palette-error: #ffb0a6;
+    --mud-palette-error-rgb: 255, 176, 166;
+    --mud-palette-error-text: #1f0a26;
+    --mud-palette-error-darken: #d6948b;
+    --mud-palette-error-lighten: #ffc4bc;
+    --mud-palette-error-hover: rgba(255, 176, 166, 0.14);
+    --mud-palette-info: #b6ee5c;
+    --mud-palette-info-rgb: 182, 238, 92;
+    --mud-palette-info-text: #1f0a26;
+    --mud-palette-info-darken: #99c84d;
+    --mud-palette-info-lighten: #c8f285;
+    --mud-palette-info-hover: rgba(182, 238, 92, 0.14);
+    --mud-palette-text-primary: #fff3e0;
+    --mud-palette-text-primary-rgb: 255, 243, 224;
+    --mud-palette-text-secondary: #dcc6ee;
+    --mud-palette-text-disabled: #a68fba;
+    --mud-palette-background: #26123b;
+    --mud-palette-surface: #38204f;
+    --mud-palette-appbar-text: #fff3e0;
+    --mud-palette-action-default: #dcc6ee;
+    --mud-palette-action-default-hover: rgba(255, 243, 224, 0.12);
+    --mud-palette-action-disabled: #b29bc6;
+    --mud-palette-action-disabled-background: #472c61;
+    --mud-palette-lines-inputs: #a988c8;
+    --mud-palette-lines-default: #5d3f7a;
+    --mud-palette-divider: #5d3f7a;
+    --mud-palette-overlay-dark: rgba(13, 4, 24, 0.7);
+}
+
+[data-look="halloween"][data-look] :is(.home-title, .page-title, .host-session-name, .form-session-name).mud-typography {
+    letter-spacing: 0.02em;
+}
+
+[data-look="halloween"][data-look] .home-title.mud-typography { color: #ff9b3d; }
+
+/* On a phone the site's name sits at the top left of this sky, so no star is behind it. */
+[data-look="halloween"][data-look] .sky {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='110' viewBox='0 0 260 110'%3E%3Cpath d='M0 46L260 38V48L0 57zM0 82L260 88V97L0 92z' fill='%232a1436'/%3E%3Cg transform='rotate(-5 14 110)'%3E%3Cpath d='M5 112V38L14 26L23 38V112z' fill='%233a1f49'/%3E%3Cpath d='M5 112V38L14 26L10 112z' fill='%234d2c5e'/%3E%3Ccircle cx='14' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(3 50 110)'%3E%3Cpath d='M41 112V30L50 18L59 30V112z' fill='%233a1f49'/%3E%3Cpath d='M41 112V30L50 18L46 112z' fill='%234d2c5e'/%3E%3Ccircle cx='50' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(-2 86 110)'%3E%3Cpath d='M77 112V44L86 32L95 44V112z' fill='%233a1f49'/%3E%3Cpath d='M77 112V44L86 32L82 112z' fill='%234d2c5e'/%3E%3Ccircle cx='86' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(6 122 110)'%3E%3Cpath d='M113 112V32L122 20L131 32V112z' fill='%233a1f49'/%3E%3Cpath d='M113 112V32L122 20L118 112z' fill='%234d2c5e'/%3E%3Ccircle cx='122' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(-3 158 110)'%3E%3Cpath d='M149 112V28L158 16L167 28V112z' fill='%233a1f49'/%3E%3Cpath d='M149 112V28L158 16L154 112z' fill='%234d2c5e'/%3E%3Ccircle cx='158' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(4 194 110)'%3E%3Cpath d='M185 112V42L194 30L203 42V112z' fill='%233a1f49'/%3E%3Cpath d='M185 112V42L194 30L190 112z' fill='%234d2c5e'/%3E%3Ccircle cx='194' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3Cg transform='rotate(-6 230 110)'%3E%3Cpath d='M221 112V34L230 22L239 34V112z' fill='%233a1f49'/%3E%3Cpath d='M221 112V34L230 22L226 112z' fill='%234d2c5e'/%3E%3Ccircle cx='230' cy='46' r='1.800' fill='%23170a20'/%3E%3C/g%3E%3C/svg%3E") 50% 100% / 260px 110px repeat-x,
+        radial-gradient(ellipse 60% 120px at 18% 100%, #2c1540 98%, transparent),
+        radial-gradient(ellipse 70% 90px at 82% 100%, #35194b 98%, transparent),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Ccircle cx='120' cy='120' r='118' fill='%23ffe9b0' opacity='.12'/%3E%3Ccircle cx='120' cy='120' r='96' fill='%23ffe9b0' opacity='.18'/%3E%3Ccircle cx='120' cy='120' r='76' fill='%23ffe9b8'/%3E%3Cg fill='%23f0cf8c'%3E%3Ccircle cx='95' cy='95' r='14'/%3E%3Ccircle cx='146' cy='132' r='18'/%3E%3Ccircle cx='110' cy='155' r='9'/%3E%3Ccircle cx='143' cy='82' r='7'/%3E%3C/g%3E%3C/svg%3E") calc(100% + 30px) -34px / 240px 240px no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='260' viewBox='0 0 300 260'%3E%3Ccircle cx='30' cy='64' r='2' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='160' cy='20' r='1.5' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='210' cy='70' r='2.2' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='270' cy='30' r='1.5' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='60' cy='130' r='1.6' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='170' cy='150' r='2' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='250' cy='190' r='1.6' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='20' cy='220' r='2' fill='%23ffe9c4' opacity='.7'/%3E%3Ccircle cx='120' cy='235' r='1.5' fill='%23ffe9c4' opacity='.7'/%3E%3C/svg%3E"),
+        linear-gradient(#1b0b36, #45206e 62%, #7c3a80);
+}
+
+/* ── Bats ──────────────────────────────────────────────────────────────────────────────────────── */
+/* Three of them cross the sky behind the pumpkins, one after another. */
+[data-look="halloween"][data-look] :is(.nb-decor-1, .nb-decor-2, .nb-decor-3) {
+    left: calc(var(--seen-x) - 90px);
+    top: calc(var(--seen-y) + var(--seen-height) * var(--up));
+    width: 84px;
+    height: 46px;
+    animation: halloween-fly 26s linear var(--late) infinite;
+}
+
+[data-look="halloween"][data-look] .nb-decor-1 { --up: 0.04; --late: -4s; }
+
+[data-look="halloween"][data-look] .nb-decor-2 { --up: 0.36; --late: -13s; }
+
+[data-look="halloween"][data-look] .nb-decor-3 { --up: 0.62; --late: -21s; }
+
+[data-look="halloween"][data-look] :is(.nb-decor-1, .nb-decor-2, .nb-decor-3)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='22' viewBox='0 0 40 22'%3E%3Cpath fill='%2312061f' d='M0 10C6 2 12 2 16 8L18 4L20 7L22 4L24 8C28 2 34 2 40 10C34 8 30 10 28 15C25 11 22 13 20 19C18 13 15 11 12 15C10 10 6 8 0 10Z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+    animation: halloween-flap 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes halloween-fly {
+    50% { transform: translate(50vw, -34px); }
+    100% { transform: translate(100vw, 10px); }
+}
+
+@keyframes halloween-flap {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(0.45); }
+}
+
+/* ── The pumpkins ──────────────────────────────────────────────────────────────────────────────── */
+/* The lettering is at least 5.5:1 on every pumpkin, ribs included. The eyes and the grin keep
+   their size however tall the pumpkin is, so the name always has the room halloween.js gives it. */
+[data-look="halloween"][data-look] .nb-item {
+    border-radius: 46% / 50%;
+    --eyes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='15' viewBox='0 0 66 15'%3E%3Cg fill='%23ffe06a' stroke='%237a2403' stroke-width='1.800' stroke-linejoin='round'%3E%3Cpath d='M2 13.500l9-12 9 12z'/%3E%3Cpath d='M46 13.500l9-12 9 12z'/%3E%3C/g%3E%3C/svg%3E");
+    --grin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='19' viewBox='0 0 66 19'%3E%3Cpath d='M2 2Q33 11 64 2Q55 17.500 33 17.500Q11 17.500 2 2z' fill='%23ffe06a' stroke='%237a2403' stroke-width='1.800' stroke-linejoin='round'/%3E%3Cpath fill='%23f08c2a' d='M18 5l9 1.500v4.500h-9zM40 12h9v4h-9z'/%3E%3C/svg%3E");
+    background:
+        var(--eyes) 50% 0.75em / 6.6em 1.5em no-repeat,
+        var(--grin) 50% calc(100% - 0.5em) / 6.6em 1.9em no-repeat,
+        var(--pumpkin) 0 0 / 100% 100%;
+    color: #1f0a26;
+    transform-origin: 50% 100%;
+    animation: halloween-wobble 3.6s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="halloween"][data-look] .nb-v0 { --pumpkin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23ee7a17'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23ee7a17'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23f78a25' stroke='%23e07114' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23f78a25' stroke='%23e07114' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23ff9a33' stroke='%23e07114' stroke-width='1.500'/%3E%3C/svg%3E"); }
+
+[data-look="halloween"][data-look] .nb-v1 { --pumpkin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23f08c1e'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23f08c1e'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23f89e34' stroke='%23e2811a' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23f89e34' stroke='%23e2811a' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23ffb04a' stroke='%23e2811a' stroke-width='1.500'/%3E%3C/svg%3E"); }
+
+[data-look="halloween"][data-look] .nb-v2 { --pumpkin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23e87424'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23e87424'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23f27f30' stroke='%23db6c20' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23f27f30' stroke='%23db6c20' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23fb8a3c' stroke='%23db6c20' stroke-width='1.500'/%3E%3C/svg%3E"); }
+
+[data-look="halloween"][data-look] .nb-v3 { --pumpkin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23e6d3ac'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23e6d3ac'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23efe0bf' stroke='%23d9bf97' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23efe0bf' stroke='%23d9bf97' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23f8ecd2' stroke='%23d9bf97' stroke-width='1.500'/%3E%3C/svg%3E"); }
+
+/* The stem. */
+[data-look="halloween"][data-look] .nb-item::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1.5em);
+    top: -1.45em;
+    width: 2.9em;
+    height: 2.1em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30' viewBox='0 0 40 30'%3E%3Cpath d='M12 30C15 20 14 13 8 6L18 1C23 8 25 18 28 30z' fill='%235f8f3a' stroke='%232f4f22' stroke-width='2'/%3E%3Cpath d='M25 21C33 22 38 17 34 12C31 9 28 13 31 15' fill='none' stroke='%235f8f3a' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+[data-look="halloween"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 400;
+}
+
+[data-look="halloween"][data-look] .nb-in { animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+[data-look="halloween"][data-look] .nb-out { animation: nb-out 0.26s ease-in forwards; }
+
+/* A candle inside. */
+[data-look="halloween"][data-look] .nb-lit {
+    scale: 1.1;
+    background-color: #ffc443;
+    --pumpkin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23ffc443'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23ffc443'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23ffda75' stroke='%23f0a92e' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23ffda75' stroke='%23f0a92e' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23fff0a6' stroke='%23f0a92e' stroke-width='1.500'/%3E%3C/svg%3E");
+    --eyes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='15' viewBox='0 0 66 15'%3E%3Cg fill='%23ffffff' stroke='%23c04a00' stroke-width='1.800' stroke-linejoin='round'%3E%3Cpath d='M2 13.500l9-12 9 12z'/%3E%3Cpath d='M46 13.500l9-12 9 12z'/%3E%3C/g%3E%3C/svg%3E");
+    --grin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='19' viewBox='0 0 66 19'%3E%3Cpath d='M2 2Q33 11 64 2Q55 17.500 33 17.500Q11 17.500 2 2z' fill='%23ffffff' stroke='%23c04a00' stroke-width='1.800' stroke-linejoin='round'/%3E%3Cpath fill='%23ffe58c' d='M18 5l9 1.500v4.500h-9zM40 12h9v4h-9z'/%3E%3C/svg%3E");
+    box-shadow: 0 0 3.2em 1.5em rgba(255, 190, 70, 0.85);
+}
+
+@keyframes halloween-wobble {
+    from { rotate: -2.2deg; }
+    to { rotate: 2.2deg; }
+}
+
+/* ── The winner: a giant pumpkin ───────────────────────────────────────────────────────────────── */
+[data-look="halloween"][data-look] .winner-card {
+    position: relative;
+    padding: 2.8em 5.4em 0.9em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23ff9e2c'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23ff9e2c'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23ffba48' stroke='%23ee8a1c' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23ffba48' stroke='%23ee8a1c' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23ffd564' stroke='%23ee8a1c' stroke-width='1.500'/%3E%3C/svg%3E") 0 100% / 100% calc(100% - 2.2em) no-repeat;
+    color: #1f0a26;
+}
+
+/* The candle's light, and the stem in front of it. */
+[data-look="halloween"][data-look] .winner-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 5em 4em 3em;
+    border-radius: 50%;
+    box-shadow: 0 0 8em 6em rgba(255, 180, 70, 0.7);
+}
+
+[data-look="halloween"][data-look] .winner-card::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 2.6em);
+    top: -0.3em;
+    width: 5em;
+    height: 3.6em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30' viewBox='0 0 40 30'%3E%3Cpath d='M12 30C15 20 14 13 8 6L18 1C23 8 25 18 28 30z' fill='%235f8f3a' stroke='%232f4f22' stroke-width='2'/%3E%3Cpath d='M25 21C33 22 38 17 34 12C31 9 28 13 31 15' fill='none' stroke='%235f8f3a' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+[data-look="halloween"][data-look] .winner-body::before,
+[data-look="halloween"][data-look] .winner-body::after {
+    content: "";
+    display: block;
+    margin: 0 auto;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='34' viewBox='0 0 140 34'%3E%3Cg fill='%237a2403'%3E%3Cpath d='M4 33L24 2L44 33z'/%3E%3Cpath d='M96 33L116 2L136 33z'/%3E%3C/g%3E%3C/svg%3E") 50% 50% / contain no-repeat;
+}
+
+[data-look="halloween"][data-look] .winner-body::before {
+    height: 3.3em;
+    margin-top: 0.9em;
+}
+
+[data-look="halloween"][data-look] .winner-body::after {
+    height: 3.4em;
+    margin-top: 0.5em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='34' viewBox='0 0 180 34'%3E%3Cpath fill='%237a2403' d='M2 3Q90 26 178 3Q160 33 90 33Q20 33 2 3z'/%3E%3Cpath fill='%23ffcf55' d='M48 12L66 15V24H48zM112 24H130V32L112 33z'/%3E%3C/svg%3E");
+}
+
+[data-look="halloween"][data-look] .winner-words {
+    margin-top: 0.2em;
+    font-family: var(--pan-heading);
+    font-size: 2.6em;
+    line-height: 1.1;
+    letter-spacing: 0.03em;
+}
+
+[data-look="halloween"][data-look] .winner-name { line-height: 1.02; }
+
+/* Some of the confetti is bats. */
+[data-look="halloween"][data-look] .confetti-round {
+    width: calc(34px * var(--size));
+    height: calc(19px * var(--size));
+    border-radius: 0;
+    clip-path: polygon(0 45%, 15% 14%, 30% 10%, 40% 36%, 45% 18%, 50% 32%, 55% 18%, 60% 36%, 70% 10%, 85% 14%, 100% 45%, 82% 40%, 70% 68%, 58% 55%, 50% 88%, 42% 55%, 30% 68%, 18% 40%);
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="halloween"][data-look] .still-scene .nb-item {
+    width: 15em;
+    height: 10.800em;
+    rotate: var(--tilt, 0deg);
+    animation: none;
+}
+
+[data-look="halloween"][data-look] .still-scene .nb-text { font-size: 2.8em; }
+
+[data-look="halloween"][data-look] .still-star .winner-card { width: 42em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="halloween"][data-look] .phone-card { box-shadow: 0 0 0 4px #ff9b3d, 0 13px 0 rgba(13, 4, 24, 0.55); }
+
+/* The entrant's name on their own pumpkin. */
+[data-look="halloween"][data-look] .name-badge {
+    position: relative;
+    width: min(100%, 350px);
+    min-height: 238px;
+    margin-top: 40px;
+    padding: 22px 46px 20px;
+    border-radius: 46% / 50%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23ee7a17'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23ee7a17'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23f78a25' stroke='%23e07114' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23f78a25' stroke='%23e07114' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23ff9a33' stroke='%23e07114' stroke-width='1.500'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+    color: #1f0a26;
+}
+
+[data-look="halloween"][data-look] .phone-won .name-badge {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='108' viewBox='0 0 150 108' preserveAspectRatio='none'%3E%3Cellipse cx='41' cy='56' rx='41' ry='49' fill='%23ffb437'/%3E%3Cellipse cx='109' cy='56' rx='41' ry='49' fill='%23ffb437'/%3E%3Cellipse cx='58' cy='55' rx='37' ry='52' fill='%23ffcb5a' stroke='%23f0a030' stroke-width='1.500'/%3E%3Cellipse cx='92' cy='55' rx='37' ry='52' fill='%23ffcb5a' stroke='%23f0a030' stroke-width='1.500'/%3E%3Cellipse cx='75' cy='55' rx='31' ry='53' fill='%23ffe27c' stroke='%23f0a030' stroke-width='1.500'/%3E%3C/svg%3E");
+    background-color: #ffb437;
+    box-shadow: 0 0 60px 22px rgba(255, 180, 70, 0.6);
+}
+
+[data-look="halloween"][data-look] .name-badge::before,
+[data-look="halloween"][data-look] .name-badge::after {
+    content: "";
+    flex: none;
+    width: 150px;
+    height: 36px;
+    margin-bottom: 8px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='34' viewBox='0 0 140 34'%3E%3Cg fill='%237a2403'%3E%3Cpath d='M4 33L24 2L44 33z'/%3E%3Cpath d='M96 33L116 2L136 33z'/%3E%3C/g%3E%3C/svg%3E") 50% 50% / contain no-repeat;
+}
+
+[data-look="halloween"][data-look] .name-badge::after {
+    width: 170px;
+    margin: 12px 0 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='34' viewBox='0 0 180 34'%3E%3Cpath fill='%237a2403' d='M2 3Q90 26 178 3Q160 33 90 33Q20 33 2 3z'/%3E%3Cpath fill='%23ffcf55' d='M48 12L66 15V24H48zM112 24H130V32L112 33z'/%3E%3C/svg%3E");
+}
+
+[data-look="halloween"][data-look] .halloween-stem {
+    position: absolute;
+    left: calc(50% - 32px);
+    top: -36px;
+    width: 62px;
+    height: 46px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30' viewBox='0 0 40 30'%3E%3Cpath d='M12 30C15 20 14 13 8 6L18 1C23 8 25 18 28 30z' fill='%235f8f3a' stroke='%232f4f22' stroke-width='2'/%3E%3Cpath d='M25 21C33 22 38 17 34 12C31 9 28 13 31 15' fill='none' stroke='%235f8f3a' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+[data-look="halloween"][data-look] .name-badge .entered-name.mud-typography { line-height: 1.04; }
+
+[data-look="halloween"][data-look] .name-long.mud-typography { font-size: min(1.9rem, 7.600vw); }

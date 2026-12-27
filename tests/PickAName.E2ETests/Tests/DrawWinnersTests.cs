@@ -112,7 +112,9 @@ public class DrawWinnersTests : PlaywrightTestBase
         await Expect(second.ShowWinner).ToBeEnabledAsync();
         await Expect(host.ShowWinner).ToBeEnabledAsync();
 
-        await Task.WhenAll(host.ShowWinner.ClickAsync(), second.ShowWinner.ClickAsync());
+        // Force: without it Playwright waits for a button the other press has disabled, and presses it after the
+        // landing, which is a second draw.
+        await Task.WhenAll(host.ShowWinner.ClickAsync(new() { Force = true }), second.ShowWinner.ClickAsync(new() { Force = true }));
 
         var name = await host.WaitForLandingAsync();
         await host.ExpectWinnerAsync(name);

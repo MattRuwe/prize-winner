@@ -34,6 +34,7 @@ window.nameboard = (function () {
      *   width, height   one name's place. In a round shape the height follows the width.
      *   narrow          the width to fall back to when too few places fit.
      *   round           a ball: the lines of a name follow its edge. Otherwise a rectangle.
+     *   wideCard        true: a round shape whose winner's card isn't a ball, so it takes a rectangle's room.
      *   band            height at the top of an item where no name goes. rise: height above an item, inside its row,
      *                   for something drawn over its top edge. Both 0 unless set.
      *   gap             between places. padX, padY: inside one, both sides together.
@@ -322,16 +323,17 @@ window.nameboard = (function () {
         const card = overlay && overlay.querySelector('.winner-card');
         if (!card) return null;
         const narrow = box.left <= 1;
+        const ball = shape.round && !shape.wideCard;
         const area = narrow ? { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight } : seenPart;
         // A tilted card is a little smaller than the room it takes.
         const tilt = Math.sin((shape.tilt || 0) * Math.PI / 180);
         // On a phone it is over the page, so it is small enough to leave the QR code clear.
-        let maxHeight = area.height * (narrow ? shape.round ? 0.32 : 0.26 : 0.42);
+        let maxHeight = area.height * (narrow ? ball ? 0.32 : 0.26 : 0.42);
         // A little smaller in a thin dome (Manage people open), so two rows of balls fit above it and below.
-        let maxWidth = area.width * (narrow ? 0.8 : shape.round && area.width < 480 ? 0.46 : 0.52);
+        let maxWidth = area.width * (narrow ? 0.8 : ball && area.width < 480 ? 0.46 : 0.52);
         maxWidth -= tilt * maxHeight;
         maxHeight -= tilt * maxWidth;
-        if (shape.round) maxWidth = maxHeight = Math.min(maxWidth, maxHeight);
+        if (ball) maxWidth = maxHeight = Math.min(maxWidth, maxHeight);
 
         const centerX = area.x + area.width / 2 + (narrow ? 0 : box.left);
         const centerY = box.top + area.y + area.height / 2;
@@ -346,7 +348,7 @@ window.nameboard = (function () {
         // The words' own box too: a long word can run into the margin beside it without widening the name.
         const words = name.firstElementChild;
         const fits = () => name.scrollWidth <= name.clientWidth + 1 && words.scrollWidth <= words.clientWidth + 1
-            && (shape.round ? roundFits(card, body, name) : card.offsetHeight <= maxHeight + 1);
+            && (ball ? roundFits(card, body, name) : card.offsetHeight <= maxHeight + 1);
         // Words stay whole when that leaves lettering big enough to read; otherwise they break.
         const largest = Math.round(Math.min(130, maxHeight * 0.36));
         sizing: for (const [wrap, smallest] of [['normal', 22], ['anywhere', 12]]) {

@@ -1,0 +1,31 @@
+@inherits LookParts
+@* Arcade (CAP-07): the names are the rows of a high-score table, in neon pixels. *@
+
+@code {
+    public override SessionLook Look => SessionLook.Arcade;
+
+    public override string Label => "Arcade";
+
+    public override string Fonts => "Chakra+Petch:wght@400;500;600;700&family=Handjet:wght@700&family=Press+Start+2P";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words">@Crown <span>NEW HIGH SCORE</span></div>;
+
+    /// <summary>What the screen says over the player's name, decoration beside the label above it.</summary>
+    public override RenderFragment Badge(bool hasWon) =>
+        @<text>@if (hasWon) { @Crown }<div class="arcade-tag" aria-hidden="true">@(hasWon ? "NEW HIGH SCORE" : "PLAYER READY")</div></text>;
+
+    public override RenderFragment StillScene =>
+        @<div class="arcade-still">
+            <div class="arcade-title">HIGH SCORES</div>
+            @foreach (var (name, i) in Rows.Select((n, i) => (n, i)))
+            {
+                <div class="@($"nb-item nb-v{i * 2 % 5}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            }
+            <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words"><span>NEW HIGH SCORE</span></div><div class="winner-name">Your name</div></div></div></div>
+        </div>;
+
+    private static readonly RenderFragment Crown =
+        @<svg class="arcade-crown" aria-hidden="true" viewBox="0 0 11 6" shape-rendering="crispEdges"><path fill="#ffe14d" d="M0 0h1v1h-1zM5 0h1v1h-1zM10 0h1v1h-1zM0 1h2v1h-2zM4 1h3v1h-3zM9 1h2v1h-2zM0 2h11v1h-11zM0 3h11v1h-11zM0 4h2v1h-2zM3 4h2v1h-2zM6 4h2v1h-2zM9 4h2v1h-2zM0 5h11v1h-11z" /></svg>;
+
+    private static readonly string[] Rows = ["Maria", "Wei", "Aisha", "James", "Priya", "Mateo", "Fatima", "Kenji", "Olga", "Amara", "Sam", "Noor", "Luis", "Mei"];
+}

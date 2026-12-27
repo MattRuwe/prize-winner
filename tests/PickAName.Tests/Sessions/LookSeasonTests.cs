@@ -62,6 +62,24 @@ public class LookSeasonTests
         Assert.HasCount(offered.Length, offered.Distinct().ToArray());
     }
 
+    // AC-07-25, AC-07-24: the same for the other two seasons, by the days in CAP-07-BR-14.
+    [TestMethod]
+    [DataRow(SessionLook.Halloween, "2026-09-30", false)]
+    [DataRow(SessionLook.Halloween, "2026-10-01", true)]
+    [DataRow(SessionLook.Halloween, "2026-10-31", true)]
+    [DataRow(SessionLook.Halloween, "2026-11-01", false)]
+    [DataRow(SessionLook.Summer, "2026-05-31", false)]
+    [DataRow(SessionLook.Summer, "2026-06-01", true)]
+    [DataRow(SessionLook.Summer, "2026-08-31", true)]
+    [DataRow(SessionLook.Summer, "2026-09-01", false)]
+    public void AC_07_25_HalloweenAndSummerAreOfferedFirstInTheirSeasonsAndNeverOutsideThem(SessionLook look, string day, bool inSeason)
+    {
+        var offered = LookCalendar.OnOfferOn(DateOnly.ParseExact(day, "yyyy-MM-dd"));
+
+        Assert.AreEqual(inSeason, offered.Contains(look));
+        Assert.AreEqual(inSeason ? look : SessionLook.NameStickers, offered[0]);
+    }
+
     // AC-07-26 with the Central calendar day each instant is on: UTC-6 in winter, UTC-5 in summer, so the first two of
     // each pair are one day in UTC and two in Central. The clocks went forward on March 8, 2026 at 08:00 UTC.
     [TestMethod]

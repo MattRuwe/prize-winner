@@ -1,0 +1,281 @@
+/* The Summer look (CAP-07): striped beach balls on the sand by the sea, with a sun, a
+   parasol and gulls. What every look shares is css/looks.css, which loads
+   first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit together:
+   docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="summer"]) {
+    --pan-paper: #fff7e3;
+    --pan-ink: #10324a;
+    --pan-ink-quiet: #405f72;
+    --pan-sky: #a4e2f5;
+    --pan-quiet: #10324a;
+    --pan-on-sky: #10324a;
+    --pan-win: #ffd23f;
+    --pan-on-win: #10324a;
+    --pan-solid: #10324a;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #b3261e;
+    --pan-box: #ffffff;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(16, 50, 74, 0.18);
+    --pan-scrim: rgba(16, 50, 74, 0.55);
+    --pan-edge: #0b7285;
+    --pan-press: #8a2219;
+    --pan-press-main: #06444f;
+    --pan-display: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+    --pan-body: "Signika Negative", "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 400;
+    --pan-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='70' viewBox='0 0 320 70'%3E%3Cpath d='M0 0H320V34Q290 58 250 40Q205 20 160 42Q115 62 75 40Q35 20 0 34z' fill='%236fd0df'/%3E%3Cpath d='M0 34Q35 20 75 40Q115 62 160 42Q205 20 250 40Q290 58 320 34' fill='none' stroke='%23ffffff' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E") 50% calc(100% - 96px) / 320px 70px repeat-x,
+        linear-gradient(to top, #f6dca0 0 150px, #6fd0df 150px 230px, transparent 230px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' viewBox='0 0 200 80'%3E%3Cg fill='%23ffffff'%3E%3Cellipse cx='100' cy='56' rx='92' ry='20'/%3E%3Ccircle cx='70' cy='42' r='26'/%3E%3Ccircle cx='112' cy='34' r='32'/%3E%3Ccircle cx='148' cy='46' r='20'/%3E%3C/g%3E%3C/svg%3E") 108% 14% / 170px auto no-repeat,
+        linear-gradient(#8edaf4, #d3f3fb 70%);
+    --pan-shade: rgba(16, 50, 74, 0.25);
+    --pan-button-radius: 999px;
+    --label-ink: #10324a;
+    --label-paper: #ffffff;
+    --label-weight: 600;
+    --label-1: #e8483a;
+    --label-2: #1c8fd0;
+    --label-3: #ffb800;
+    --label-4: #22a06b;
+    --newest-paper: #ffd23f;
+    --newest-ink: #10324a;
+    --confetti-0: #e8483a;
+    --confetti-1: #ffd23f;
+    --confetti-2: #1c8fd0;
+    --confetti-3: #22a06b;
+    --confetti-4: #ffffff;
+    --mud-default-borderradius: 16px;
+    --mud-palette-primary: #0b7285;
+    --mud-palette-primary-rgb: 11, 114, 133;
+    --mud-palette-primary-text: #ffffff;
+    --mud-palette-primary-darken: #096070;
+    --mud-palette-primary-lighten: #4895a4;
+    --mud-palette-primary-hover: rgba(11, 114, 133, 0.14);
+    --mud-palette-secondary: #405f72;
+    --mud-palette-secondary-rgb: 64, 95, 114;
+    --mud-palette-secondary-text: #ffffff;
+    --mud-palette-secondary-darken: #365060;
+    --mud-palette-secondary-lighten: #708795;
+    --mud-palette-secondary-hover: rgba(64, 95, 114, 0.14);
+    --mud-palette-warning: #c5341f;
+    --mud-palette-warning-rgb: 197, 52, 31;
+    --mud-palette-warning-text: #ffffff;
+    --mud-palette-warning-darken: #a52c1a;
+    --mud-palette-warning-lighten: #d46757;
+    --mud-palette-warning-hover: rgba(197, 52, 31, 0.14);
+    --mud-palette-error: #b3261e;
+    --mud-palette-error-rgb: 179, 38, 30;
+    --mud-palette-error-text: #ffffff;
+    --mud-palette-error-darken: #962019;
+    --mud-palette-error-lighten: #c65c56;
+    --mud-palette-error-hover: rgba(179, 38, 30, 0.14);
+    --mud-palette-info: #0b7285;
+    --mud-palette-info-rgb: 11, 114, 133;
+    --mud-palette-info-text: #ffffff;
+    --mud-palette-info-darken: #096070;
+    --mud-palette-info-lighten: #4895a4;
+    --mud-palette-info-hover: rgba(11, 114, 133, 0.14);
+    --mud-palette-text-primary: #10324a;
+    --mud-palette-text-primary-rgb: 16, 50, 74;
+    --mud-palette-text-secondary: #405f72;
+    --mud-palette-text-disabled: #76909f;
+    --mud-palette-background: #fff7e3;
+    --mud-palette-surface: #ffffff;
+    --mud-palette-appbar-text: #10324a;
+    --mud-palette-action-default: #10324a;
+    --mud-palette-action-default-hover: rgba(16, 50, 74, 0.08);
+    --mud-palette-action-disabled: #677f8c;
+    --mud-palette-action-disabled-background: #ece1c4;
+    --mud-palette-lines-inputs: #6c8796;
+    --mud-palette-lines-default: #e2d4b0;
+    --mud-palette-divider: #e2d4b0;
+    --mud-palette-overlay-dark: rgba(16, 50, 74, 0.55);
+}
+
+[data-look="summer"][data-look] .home-title.mud-typography { color: #c5341f; }
+
+/* From the top: sky with the sun, the sea, its last wave, and sand. */
+[data-look="summer"][data-look] .sky {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='280' viewBox='0 0 260 280'%3E%3Cpath d='M124 70L150 276' stroke='%23fff6df' stroke-width='9' stroke-linecap='round'/%3E%3Cg transform='rotate(-8 124 90)'%3E%3Cpath d='M4 100Q10 14 124 8Q238 14 244 100z' fill='%23e8483a'/%3E%3Cpath d='M44 100Q54 22 124 8Q94 40 90 100zM158 100Q154 40 124 8Q194 22 204 100z' fill='%23fffaf0'/%3E%3Cpath d='M4 100q20 -14 40 0q23 -14 46 0q34 -14 68 0q23 -14 46 0q20 -14 40 0' fill='none' stroke='%23c23327' stroke-width='4'/%3E%3Ccircle cx='124' cy='7' r='6' fill='%23ffd23f'/%3E%3C/g%3E%3C/svg%3E") 2% calc(100% - 13vh) / auto 38vh no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='70' viewBox='0 0 320 70'%3E%3Cpath d='M0 0H320V34Q290 58 250 40Q205 20 160 42Q115 62 75 40Q35 20 0 34z' fill='%236fd0df'/%3E%3Cpath d='M0 34Q35 20 75 40Q115 62 160 42Q205 20 250 40Q290 58 320 34' fill='none' stroke='%23ffffff' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E") 50% 63vh / 320px 70px repeat-x,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='200' viewBox='0 0 280 200'%3E%3Ccircle cx='30' cy='40' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='110' cy='20' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='200' cy='60' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='250' cy='120' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='60' cy='130' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='150' cy='110' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='90' cy='180' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='220' cy='170' r='2.500' fill='%23d9b26a'/%3E%3Ccircle cx='20' cy='170' r='2.500' fill='%23d9b26a'/%3E%3Cg transform='translate(170 160) rotate(18)' fill='%23f08a5d'%3E%3Cpath d='M0 -13L3.500 -4L13 -4L5.500 2.500L8.500 12L0 6L-8.500 12L-5.500 2.500L-13 -4L-3.500 -4z' stroke='%23f08a5d' stroke-width='4' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(45 85) rotate(-20)'%3E%3Cpath d='M0 10Q-15 2 -10 -7Q0 -14 10 -7Q15 2 0 10z' fill='%23ffc9b8'/%3E%3Cpath d='M0 9L-6 -8M0 9V-10M0 9L6 -8' stroke='%23ee9f88' stroke-width='1.500'/%3E%3C/g%3E%3C/svg%3E") 50% 100% / 280px 200px repeat-x,
+        linear-gradient(transparent 66vh, #f6dca0 66vh),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' viewBox='0 0 240 60'%3E%3Cpath d='M0 16Q30 0 60 16T120 16T180 16T240 16V60H0z' fill='%234fc0d4'/%3E%3Cpath d='M0 36Q30 22 60 36T120 36T180 36T240 36V60H0z' fill='%236fd0df'/%3E%3C/svg%3E") 50% 40vh / 240px 60px repeat-x,
+        linear-gradient(transparent 46vh, #6fd0df 46vh),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E%3Ccircle cx='150' cy='150' r='140' fill='%23fff3b0' opacity='.35'/%3E%3Cg stroke='%23ffd23f' stroke-width='11' stroke-linecap='round'%3E%3Cpath d='M150 22V56' transform='rotate(0 150 150)'/%3E%3Cpath d='M150 34V56' transform='rotate(30 150 150)'/%3E%3Cpath d='M150 22V56' transform='rotate(60 150 150)'/%3E%3Cpath d='M150 34V56' transform='rotate(90 150 150)'/%3E%3Cpath d='M150 22V56' transform='rotate(120 150 150)'/%3E%3Cpath d='M150 34V56' transform='rotate(150 150 150)'/%3E%3Cpath d='M150 22V56' transform='rotate(180 150 150)'/%3E%3Cpath d='M150 34V56' transform='rotate(210 150 150)'/%3E%3Cpath d='M150 22V56' transform='rotate(240 150 150)'/%3E%3Cpath d='M150 34V56' transform='rotate(270 150 150)'/%3E%3Cpath d='M150 22V56' transform='rotate(300 150 150)'/%3E%3Cpath d='M150 34V56' transform='rotate(330 150 150)'/%3E%3C/g%3E%3Ccircle cx='150' cy='150' r='76' fill='%23ffd23f'/%3E%3Ccircle cx='150' cy='150' r='62' fill='%23ffe06b'/%3E%3C/svg%3E") calc(100% + 46px) -56px / 280px 280px no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' viewBox='0 0 200 80'%3E%3Cg fill='%23ffffff'%3E%3Cellipse cx='100' cy='56' rx='92' ry='20'/%3E%3Ccircle cx='70' cy='42' r='26'/%3E%3Ccircle cx='112' cy='34' r='32'/%3E%3Ccircle cx='148' cy='46' r='20'/%3E%3C/g%3E%3C/svg%3E") 12% 9vh / 190px auto no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' viewBox='0 0 200 80'%3E%3Cg fill='%23ffffff'%3E%3Cellipse cx='100' cy='56' rx='92' ry='20'/%3E%3Ccircle cx='70' cy='42' r='26'/%3E%3Ccircle cx='112' cy='34' r='32'/%3E%3Ccircle cx='148' cy='46' r='20'/%3E%3C/g%3E%3C/svg%3E") 62% 23vh / 130px auto no-repeat,
+        linear-gradient(#8edaf4, #d3f3fb 45vh);
+}
+
+/* ── Gulls ─────────────────────────────────────────────────────────────────────────────────────── */
+[data-look="summer"][data-look] :is(.nb-decor-1, .nb-decor-2) {
+    left: calc(var(--seen-x) - 80px);
+    top: calc(var(--seen-y) + var(--seen-height) * var(--up));
+    width: 76px;
+    height: 33px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='26' viewBox='0 0 60 26'%3E%3Cpath d='M3 14Q16 -2 29 14Q44 -2 57 12Q44 6 30 21Q17 7 3 14z' fill='%23ffffff'/%3E%3Cpath d='M3 14Q9 8 14 9L10 12zM57 12Q51 7 46 8L50 11z' fill='%234a5b68'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+    animation: summer-glide 32s linear var(--late) infinite;
+}
+
+[data-look="summer"][data-look] .nb-decor-1 { --up: 0.07; --late: -9s; }
+
+[data-look="summer"][data-look] .nb-decor-2 { --up: 0.3; --late: -24s; }
+
+@keyframes summer-glide {
+    25% { transform: translate(25vw, 22px); }
+    50% { transform: translate(50vw, -8px); }
+    75% { transform: translate(75vw, 20px); }
+    100% { transform: translate(100vw, 0); }
+}
+
+/* ── The beach balls ───────────────────────────────────────────────────────────────────────────── */
+/* The stripes show at the rim, and faintly through the pale disc the name is on: the lettering is at least 9:1 on it. */
+[data-look="summer"][data-look] .nb-item {
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, rgba(255, 253, 246, 0.82) calc(100% - 0.95em), transparent calc(100% - 0.85em)), var(--ball);
+    color: #10324a;
+    box-shadow: inset -0.5em -0.7em 0 rgba(16, 50, 74, 0.16), 0 0.5em 0 rgba(16, 50, 74, 0.16);
+    animation: summer-roll 3.8s ease-in-out var(--beat, 0s) infinite alternate;
+}
+
+[data-look="summer"][data-look] .nb-v0 { --ball: conic-gradient(from 0deg, #e8483a 0 60deg, #ffffff 0 120deg, #ffd23f 0 180deg, #e8483a 0 240deg, #ffffff 0 300deg, #ffd23f 0); }
+
+[data-look="summer"][data-look] .nb-v1 { --ball: conic-gradient(from 23deg, #1c8fd0 0 60deg, #ffffff 0 120deg, #ff8a3c 0 180deg, #1c8fd0 0 240deg, #ffffff 0 300deg, #ff8a3c 0); }
+
+[data-look="summer"][data-look] .nb-v2 { --ball: conic-gradient(from 46deg, #22a06b 0 60deg, #ffffff 0 120deg, #ffd23f 0 180deg, #22a06b 0 240deg, #ffffff 0 300deg, #ffd23f 0); }
+
+[data-look="summer"][data-look] .nb-v3 { --ball: conic-gradient(from 69deg, #ff8a3c 0 60deg, #ffffff 0 120deg, #1bb3b0 0 180deg, #ff8a3c 0 240deg, #ffffff 0 300deg, #1bb3b0 0); }
+
+[data-look="summer"][data-look] .nb-v4 { --ball: conic-gradient(from 92deg, #e85a9b 0 60deg, #ffffff 0 120deg, #6a5bd0 0 180deg, #e85a9b 0 240deg, #ffffff 0 300deg, #6a5bd0 0); }
+
+[data-look="summer"][data-look] .nb-text {
+    font-family: Asap, var(--pan-body);
+    font-weight: 700;
+    font-stretch: 75%;
+}
+
+[data-look="summer"][data-look] .nb-in { animation: nb-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+[data-look="summer"][data-look] .nb-out { animation: nb-out 0.26s ease-in forwards; }
+
+/* The lit ball lights up and bounces once. */
+[data-look="summer"][data-look] .nb-lit {
+    scale: 1.1;
+    background: radial-gradient(circle closest-side, #ffe14d calc(100% - 0.95em), transparent calc(100% - 0.85em)), var(--ball);
+    box-shadow: 0 0 0 0.5em #ffffff, 0 0 3em 1.4em rgba(255, 225, 77, 0.95);
+}
+
+[data-look="summer"][data-look] .nb-revealing .nb-lit { animation: summer-bounce 0.38s ease-out; }
+
+@keyframes summer-bounce {
+    45% { translate: 0 -14px; }
+    80% { translate: 0 2px; }
+}
+
+@keyframes summer-roll {
+    from { rotate: -4deg; }
+    to { rotate: 4deg; }
+}
+
+/* ── The winner: a painted wooden beach sign ──────────────────────────────────────────────────────────── */
+[data-look="summer"][data-look] .winner-card {
+    position: relative;
+    padding: 1.1em;
+    border-radius: 2.4em;
+    background: repeating-linear-gradient(90deg, #dba160 0 6em, #b97a3a 6em 6.25em);
+    color: #10324a;
+    box-shadow: 0 1.2em 0 rgba(16, 50, 74, 0.3);
+}
+
+/* A starfish on the frame's corner. */
+[data-look="summer"][data-look] .winner-card::before {
+    content: "";
+    position: absolute;
+    left: -1.8em;
+    top: -1.8em;
+    width: 5em;
+    height: 5em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg transform='rotate(-14 20 20)'%3E%3Cpath d='M20 5L24.500 15L35 16L27 23.500L29.500 34L20 28.500L10.500 34L13 23.500L5 16L15.500 15z' fill='%23f0704a' stroke='%23f0704a' stroke-width='6' stroke-linejoin='round'/%3E%3Cg fill='%23ffc3a3'%3E%3Ccircle cx='20' cy='9' r='1.500'/%3E%3Ccircle cx='20' cy='14' r='1.500'/%3E%3Ccircle cx='31' cy='18' r='1.500'/%3E%3Ccircle cx='26' cy='19.500' r='1.500'/%3E%3Ccircle cx='9' cy='18' r='1.500'/%3E%3Ccircle cx='14' cy='19.500' r='1.500'/%3E%3Ccircle cx='27' cy='30.500' r='1.500'/%3E%3Ccircle cx='24' cy='26' r='1.500'/%3E%3Ccircle cx='13' cy='30.500' r='1.500'/%3E%3Ccircle cx='16' cy='26' r='1.500'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+/* Waves along the bottom of the sign; the words end above them. */
+[data-look="summer"][data-look] .winner-body {
+    padding: 1.3em 1.2em 5.2em;
+    border-radius: 1.6em;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='66' viewBox='0 0 240 66'%3E%3Cpath d='M0 16Q30 0 60 16T120 16T180 16T240 16V62H0z' fill='%231ba3bd'/%3E%3Cpath d='M0 36Q30 22 60 36T120 36T180 36T240 36V62H0z' fill='%230f8aa6'/%3E%3C/svg%3E") 50% calc(100% + 0.3em) / 14em 3.850em repeat-x,
+        #fff7e3;
+}
+
+[data-look="summer"][data-look] .winner-words {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9em;
+    color: #b32d1a;
+}
+
+[data-look="summer"][data-look] .winner-words span {
+    font-family: var(--pan-display);
+    font-size: 2.7em;
+    line-height: 1.1;
+}
+
+[data-look="summer"][data-look] .summer-sun {
+    flex: none;
+    width: 3.4em;
+    height: 3.4em;
+}
+
+[data-look="summer"][data-look] .winner-name { margin-top: 0.08em; }
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="summer"][data-look] .still-scene .nb-item {
+    width: 12.4em;
+    height: 12.4em;
+    rotate: var(--tilt, 0deg);
+    animation: none;
+}
+
+[data-look="summer"][data-look] .still-scene .nb-text { font-size: 2.6em; }
+
+[data-look="summer"][data-look] .still-star .winner-card { width: 44em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="summer"][data-look] .phone-card {
+    padding-top: 2.4rem;
+    background: repeating-linear-gradient(90deg, #e8483a 0 22px, #ffffff 22px 44px) 0 0 / 100% 14px no-repeat, #ffffff;
+}
+
+/* The entrant's name on their own beach ball. */
+[data-look="summer"][data-look] .name-badge {
+    width: min(100%, 300px, 43svh);
+    aspect-ratio: 1;
+    padding: 0 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, rgba(255, 253, 246, 0.9) calc(100% - 27px), transparent calc(100% - 26px)), conic-gradient(from 0deg, #e8483a 0 60deg, #ffffff 0 120deg, #ffd23f 0 180deg, #e8483a 0 240deg, #ffffff 0 300deg, #ffd23f 0);
+    color: #10324a;
+    box-shadow: inset -10px -14px 0 rgba(16, 50, 74, 0.16), 0 12px 0 rgba(16, 50, 74, 0.22);
+}
+
+[data-look="summer"][data-look] .phone-won .name-badge {
+    background: radial-gradient(circle closest-side, #ffe14d calc(100% - 27px), transparent calc(100% - 26px)), conic-gradient(from 0deg, #e8483a 0 60deg, #ffffff 0 120deg, #ffd23f 0 180deg, #e8483a 0 240deg, #ffffff 0 300deg, #ffd23f 0);
+    box-shadow: 0 0 0 6px #ffffff, 0 0 46px 18px rgba(255, 225, 77, 0.9);
+}
+
+[data-look="summer"][data-look] .entered-name.mud-typography { line-height: 1.04; }
+
+[data-look="summer"][data-look] .name-badge .summer-sun {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 6px;
+}
+
+[data-look="summer"][data-look] .name-long.mud-typography { font-size: min(1.75rem, 7vw); }

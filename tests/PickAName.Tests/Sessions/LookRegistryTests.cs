@@ -11,9 +11,12 @@ public class LookRegistryTests
     [DataRow(SessionLook.NameStickers, "name-stickers", "Name stickers")]
     [DataRow(SessionLook.GameShow, "game-show", "Game show")]
     [DataRow(SessionLook.PrizeBalls, "prize-balls", "Prize balls")]
+    [DataRow(SessionLook.Arcade, "arcade", "Arcade")]
     [DataRow(SessionLook.MovieNight, "movie-night", "Movie night")]
     [DataRow(SessionLook.Campfire, "campfire", "Campfire")]
+    [DataRow(SessionLook.Halloween, "halloween", "Halloween")]
     [DataRow(SessionLook.WinterHolidays, "winter-holidays", "Winter holidays")]
+    [DataRow(SessionLook.Summer, "summer", "Summer")]
     [DataRow(SessionLook.Classic, "classic", "Classic")]
     public void EachLookHasItsAttributeAndLabel(SessionLook look, string attribute, string label)
     {

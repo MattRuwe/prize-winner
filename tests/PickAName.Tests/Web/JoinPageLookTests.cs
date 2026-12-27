@@ -34,9 +34,12 @@ public class JoinPageLookTests
     [DataRow(SessionLook.NameStickers, "name-stickers")]
     [DataRow(SessionLook.GameShow, "game-show")]
     [DataRow(SessionLook.PrizeBalls, "prize-balls")]
+    [DataRow(SessionLook.Arcade, "arcade")]
     [DataRow(SessionLook.MovieNight, "movie-night")]
     [DataRow(SessionLook.Campfire, "campfire")]
+    [DataRow(SessionLook.Halloween, "halloween")]
     [DataRow(SessionLook.WinterHolidays, "winter-holidays")]
+    [DataRow(SessionLook.Summer, "summer")]
     [DataRow(SessionLook.Classic, "classic")]
     public async Task AC_07_05_PrerenderedJoinPageCarriesTheSessionsLook(SessionLook look, string expected)
     {

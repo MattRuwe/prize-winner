@@ -1,0 +1,40 @@
+@inherits LookParts
+@* Halloween (CAP-07, seasonal): jack-o'-lanterns by a crooked fence under a purple night sky. The winner is on a giant one. *@
+
+@code {
+    public override SessionLook Look => SessionLook.Halloween;
+
+    public override string Label => "Halloween";
+
+    public override string Fonts => "Boogaloo&family=Creepster&family=Grandstander:wght@400..800";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words">Boo! The winner is</div>;
+
+    /// <summary>The pumpkin's stem.</summary>
+    public override RenderFragment Badge(bool hasWon) => @<div class="halloween-stem" aria-hidden="true"></div>;
+
+    public override RenderFragment StillScene => @<text>
+        @foreach (var (name, x, y, tilt, i) in Pumpkins)
+        {
+            <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
+                <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            </div>
+        }
+        <div class="still-star"><div class="winner-card"><div class="winner-body"><div class="winner-words">Boo! The winner is</div><div class="winner-name">Your name</div></div></div></div>
+    </text>;
+
+    // Name, left %, top %, tilt in degrees, color.
+    private static readonly (string Name, int X, int Y, int Tilt, int Color)[] Pumpkins =
+    [
+        ("Maria", 15, 16, -5, 0),
+        ("Wei", 45, 12, 3, 3),
+        ("Aisha", 74, 18, -3, 1),
+        ("Priya", 11, 41, 4, 2),
+        ("Mateo", 90, 42, -4, 0),
+        ("Fatima", 13, 68, -3, 1),
+        ("James", 88, 67, 5, 3),
+        ("Kenji", 26, 88, 3, 0),
+        ("Olga", 51, 86, -4, 2),
+        ("Amara", 75, 89, 2, 1),
+    ];
+}
