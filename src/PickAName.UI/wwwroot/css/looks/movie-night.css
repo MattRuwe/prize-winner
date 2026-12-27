@@ -1,0 +1,423 @@
+/* The Movie night look (CAP-07): cinema tickets on a dark red velvet wall, between curtains. What every look shares is css/looks.css, which loads
+   first; a rule here carries [data-look] twice, as specific as the shared ones, so it wins. How the files fit
+   together: docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="movie-night"]) {
+    --pan-paper: #1d1114;
+    --pan-ink: #fff3dc;
+    --pan-ink-quiet: #e6cdb8;
+    --pan-sky: #4a0a16;
+    --pan-quiet: #fff3dc;
+    --pan-on-sky: #fff3dc;
+    --pan-win: #ffcf5a;
+    --pan-on-win: #2a0a0f;
+    --pan-solid: #3a0a13;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #ffffff;
+    --pan-box: #2c1a1e;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(255, 243, 220, 0.22);
+    --pan-scrim: rgba(12, 3, 6, 0.72);
+    --pan-edge: #ffcf5a;
+    --pan-press: #a06f0c;
+    --pan-press-main: #a06f0c;
+    --pan-display: Limelight, "Bodoni MT", Georgia, serif;
+    --pan-body: Jost, "Century Gothic", "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: var(--pan-display);
+    --pan-heading-weight: 400;
+    --pan-scene: 
+        repeating-linear-gradient(90deg, #8a1024 0 5px, #5d0917 5px 12px) 0 0 / 24px 100% no-repeat,
+        repeating-linear-gradient(90deg, #8a1024 0 5px, #5d0917 5px 12px) 100% 0 / 24px 100% no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='96' viewBox='0 0 72 96'%3E%3Cg fill='%23570d1b'%3E%3Cpath d='M36 8Q48 24 36 40Q24 24 36 8ZM36 30Q56 26 58 44Q42 46 36 30ZM36 30Q16 26 14 44Q30 46 36 30Z'/%3E%3Cpath d='M0 56Q12 72 0 88ZM0 78Q20 74 22 92Q6 94 0 78ZM72 56Q60 72 72 88ZM72 78Q52 74 50 92Q66 94 72 78Z'/%3E%3C/g%3E%3C/svg%3E"),
+        #4a0a16;
+    --pan-shade: rgba(18, 3, 8, 0.55);
+    --pan-button-radius: 8px;
+    --label-ink: #33080f;
+    --label-paper: #fff0cf;
+    --label-1: #c8203a;
+    --label-2: #c98a12;
+    --label-3: #c8203a;
+    --label-4: #c98a12;
+    --newest-paper: #ffcf5a;
+    --newest-ink: #33080f;
+    --confetti-0: #fff6dc;
+    --confetti-1: #ffe9ad;
+    --confetti-2: #fff6dc;
+    --confetti-3: #ffe9ad;
+    --confetti-4: #f2c14e;
+    --mud-default-borderradius: 8px;
+    --mud-palette-primary: #ffcf5a;
+    --mud-palette-primary-rgb: 255, 207, 90;
+    --mud-palette-primary-text: #2a0a0f;
+    --mud-palette-primary-darken: #f2b52e;
+    --mud-palette-primary-lighten: #ffdd8c;
+    --mud-palette-primary-hover: rgba(255, 207, 90, 0.16);
+    --mud-palette-secondary: #e6cdb8;
+    --mud-palette-secondary-rgb: 230, 205, 184;
+    --mud-palette-secondary-text: #2a0a0f;
+    --mud-palette-secondary-darken: #d3b296;
+    --mud-palette-secondary-lighten: #f3e4d8;
+    --mud-palette-secondary-hover: rgba(230, 205, 184, 0.14);
+    --mud-palette-warning: #ffcf5a;
+    --mud-palette-warning-rgb: 255, 207, 90;
+    --mud-palette-warning-text: #2a0a0f;
+    --mud-palette-warning-darken: #f2b52e;
+    --mud-palette-warning-lighten: #ffdd8c;
+    --mud-palette-warning-hover: rgba(255, 207, 90, 0.16);
+    --mud-palette-error: #ffb4ab;
+    --mud-palette-error-rgb: 255, 180, 171;
+    --mud-palette-error-text: #2a0a0f;
+    --mud-palette-error-darken: #ff9a8e;
+    --mud-palette-error-lighten: #ffd0ca;
+    --mud-palette-error-hover: rgba(255, 180, 171, 0.14);
+    --mud-palette-info: #ffcf5a;
+    --mud-palette-info-rgb: 255, 207, 90;
+    --mud-palette-info-text: #2a0a0f;
+    --mud-palette-info-darken: #f2b52e;
+    --mud-palette-info-lighten: #ffdd8c;
+    --mud-palette-info-hover: rgba(255, 207, 90, 0.16);
+    --mud-palette-text-primary: #fff3dc;
+    --mud-palette-text-primary-rgb: 255, 243, 220;
+    --mud-palette-text-secondary: #e6cdb8;
+    --mud-palette-text-disabled: #a8918a;
+    --mud-palette-background: #1d1114;
+    --mud-palette-surface: #2c1a1e;
+    --mud-palette-appbar-text: #fff3dc;
+    --mud-palette-action-default: #e6cdb8;
+    --mud-palette-action-default-hover: rgba(255, 243, 220, 0.12);
+    --mud-palette-action-disabled: #b39d95;
+    --mud-palette-action-disabled-background: #46302f;
+    --mud-palette-lines-inputs: #b99a88;
+    --mud-palette-lines-default: #5c4142;
+    --mud-palette-divider: #5c4142;
+    --mud-palette-overlay-dark: rgba(12, 3, 6, 0.72);
+}
+
+[data-look="movie-night"][data-look] .qr-image {
+    box-shadow: 0 0 0 4px #ffcf5a;
+}
+
+[data-look="movie-night"][data-look] .sky {
+    background: radial-gradient(ellipse at 50% 35%, transparent 30%, rgba(18, 3, 8, 0.6)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='96' viewBox='0 0 72 96'%3E%3Cg fill='%236d1023'%3E%3Cpath d='M36 8Q48 24 36 40Q24 24 36 8ZM36 30Q56 26 58 44Q42 46 36 30ZM36 30Q16 26 14 44Q30 46 36 30Z'/%3E%3Cpath d='M0 56Q12 72 0 88ZM0 78Q20 74 22 92Q6 94 0 78ZM72 56Q60 72 72 88ZM72 78Q52 74 50 92Q66 94 72 78Z'/%3E%3C/g%3E%3C/svg%3E"), #580c1b;
+}
+
+/* ── The cinema: searchlights, the house lights, the curtains and the swags ────────────────────── */
+[data-look="movie-night"][data-look] :is(.nb-decor > *, .movie-beams, .movie-curtains, .movie-swags) {
+    position: absolute;
+    left: var(--seen-x, 0);
+    top: var(--seen-y, 0);
+    width: var(--seen-width, 100%);
+    height: var(--seen-height, 100%);
+}
+
+[data-look="movie-night"][data-look] :is(.nb-decor-1, .movie-beams)::before,
+[data-look="movie-night"][data-look] :is(.nb-decor-1, .movie-beams)::after {
+    content: "";
+    position: absolute;
+    left: 2%;
+    bottom: -8%;
+    width: 44%;
+    height: 125%;
+    clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0);
+    background: linear-gradient(to top, rgba(255, 232, 180, 0.3), rgba(255, 232, 180, 0.03) 90%);
+    transform-origin: 50% 100%;
+    rotate: 14deg;
+    animation: movie-sweep 13s ease-in-out infinite alternate;
+}
+
+[data-look="movie-night"][data-look] :is(.nb-decor-1, .movie-beams)::after {
+    left: auto;
+    right: 2%;
+    rotate: -14deg;
+    animation-name: movie-sweep-back;
+    animation-duration: 17s;
+}
+
+@keyframes movie-sweep {
+    from { rotate: -8deg; }
+    to { rotate: 24deg; }
+}
+
+@keyframes movie-sweep-back {
+    from { rotate: 8deg; }
+    to { rotate: -24deg; }
+}
+
+/* The house lights go down for a reveal. */
+[data-look="movie-night"][data-look] .nb-decor-2 {
+    background: #12030a;
+    opacity: 0;
+    transition: opacity 0.5s;
+}
+
+[data-look="movie-night"][data-look] .nb-revealing .nb-decor-2 {
+    opacity: 0.6;
+}
+
+[data-look="movie-night"][data-look] :is(.nb-decor-3, .movie-curtains)::before,
+[data-look="movie-night"][data-look] :is(.nb-decor-3, .movie-curtains)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--curtain, 15%);
+    height: 100%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='600' viewBox='0 0 100 600' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100C100 190 82 330 42 384C72 430 86 520 90 600H0Z' fill='%23a5142d'/%3E%3Cg fill='%237a0c20'%3E%3Cpath d='M84 0H94C92 190 76 320 38 380H34C70 320 82 190 84 0Z'/%3E%3Cpath d='M60 0H72C70 190 58 320 30 380H26C52 310 60 190 60 0Z'/%3E%3Cpath d='M34 0H48C46 190 40 320 21 380H17C32 310 36 190 34 0Z'/%3E%3Cpath d='M10 0H22C22 190 20 320 11 380H7C12 310 12 190 10 0Z'/%3E%3Cpath d='M36 390C62 440 74 520 78 600H66C62 520 52 440 31 390Z'/%3E%3Cpath d='M26 390C46 440 52 520 54 600H42C40 520 36 440 21 390Z'/%3E%3Cpath d='M14 390C24 440 28 520 28 600H16C16 520 14 440 9 390Z'/%3E%3C/g%3E%3Cpath d='M0 370Q24 386 45 374V392Q24 404 0 388Z' fill='%23f0b93f'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+[data-look="movie-night"][data-look] :is(.nb-decor-3, .movie-curtains)::after {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+}
+
+[data-look="movie-night"][data-look] :is(.nb-decor-4, .movie-swags) {
+    height: 50px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='50' viewBox='0 0 120 50'%3E%3Cpath d='M0 0H120V16Q60 62 0 16Z' fill='%23b5172f'/%3E%3Cpath d='M22 0Q38 22 60 25Q82 22 98 0M8 8Q32 34 60 36Q88 34 112 8' fill='none' stroke='%237a0c20' stroke-width='3'/%3E%3Cpath d='M0 17Q60 63 120 17' fill='none' stroke='%23f0b93f' stroke-width='5' stroke-dasharray='3 1.500'/%3E%3Ccircle cx='0' cy='14' r='7' fill='%23f0b93f'/%3E%3Ccircle cx='120' cy='14' r='7' fill='%23f0b93f'/%3E%3C/svg%3E") 0 0 / 120px 50px round;
+}
+
+/* ── The tickets ───────────────────────────────────────────────────────────────────────────────── */
+/* The paper is its own layer, so the notches cut in it leave the lettering and the light around it alone. The stub is
+   the last 2.8em. */
+[data-look="movie-night"][data-look] .nb-item {
+    padding-right: 2.8em;
+    border-radius: 0.8em;
+    isolation: isolate;
+    color: #33080f;
+    rotate: calc(var(--tilt, 0deg) * 0.3);
+}
+
+[data-look="movie-night"][data-look] :is(.nb-item, .name-badge)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 0.5em;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3 6.700 7.200.8-5.400 4.900 1.500 7.100L12 17.900 5.700 21.500l1.500-7.100L1.800 9.500 9 8.700z' fill='%2333080f'/%3E%3C/svg%3E") calc(100% - 1.1em) 50% / 1.35em 1.35em no-repeat,
+        repeating-linear-gradient(rgba(51, 8, 15, 0.75) 0 0.3em, transparent 0.3em 0.6em) calc(100% - 2.8em) 0 / 0.16em 100% no-repeat,
+        linear-gradient(90deg, transparent calc(100% - 2.8em), rgba(51, 8, 15, 0.13) 0),
+        linear-gradient(rgba(51, 8, 15, 0.32) 0 0) 0 0.5em / 100% 0.12em no-repeat,
+        linear-gradient(rgba(51, 8, 15, 0.32) 0 0) 0 calc(100% - 0.5em) / 100% 0.12em no-repeat,
+        var(--ticket);
+    -webkit-mask:
+        radial-gradient(circle 0.85em at 0 50%, transparent 96%, #000),
+        radial-gradient(circle 0.85em at 100% 50%, transparent 96%, #000),
+        radial-gradient(circle 0.42em at calc(100% - 2.8em) 0, transparent 96%, #000),
+        radial-gradient(circle 0.42em at calc(100% - 2.8em) 100%, transparent 96%, #000);
+        radial-gradient(circle 0.85em at 0 50%, transparent 96%, #000),
+        radial-gradient(circle 0.85em at 100% 50%, transparent 96%, #000),
+        radial-gradient(circle 0.42em at calc(100% - 2.8em) 0, transparent 96%, #000),
+        radial-gradient(circle 0.42em at calc(100% - 2.8em) 100%, transparent 96%, #000);
+    mask:
+        radial-gradient(circle 0.85em at 0 50%, transparent 96%, #000),
+        radial-gradient(circle 0.85em at 100% 50%, transparent 96%, #000),
+        radial-gradient(circle 0.42em at calc(100% - 2.8em) 0, transparent 96%, #000),
+        radial-gradient(circle 0.42em at calc(100% - 2.8em) 100%, transparent 96%, #000);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+[data-look="movie-night"][data-look] .nb-v0 { --ticket: #fff0cf; }
+[data-look="movie-night"][data-look] .nb-v1 { --ticket: #ffd584; }
+[data-look="movie-night"][data-look] .nb-v2 { --ticket: #ffc6b3; }
+[data-look="movie-night"][data-look] .nb-v3 { --ticket: #cfe8dc; }
+
+[data-look="movie-night"][data-look] .nb-text {
+    font-family: Rokkitt, Rockwell, Georgia, serif;
+    font-weight: 700;
+}
+
+[data-look="movie-night"][data-look] .nb-lit {
+    --ticket: #fff6a8;
+    scale: 1.1;
+    box-shadow: 0 0 2.6em 0.7em rgba(255, 236, 160, 0.75);
+}
+
+/* The spotlight (nameboard.js, shape.pointer): a cone from above, and the pool of light it leaves around the ticket. Clear in the
+   middle, so it doesn't wash out the name. */
+[data-look="movie-night"][data-look] .nb-pointer::before {
+    content: "";
+    position: absolute;
+    left: -10%;
+    bottom: 50%;
+    width: 120%;
+    height: 120vh;
+    clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+    background: linear-gradient(rgba(255, 246, 205, 0.05), rgba(255, 246, 205, 0.2) 92%, transparent);
+}
+
+[data-look="movie-night"][data-look] .nb-pointer::after {
+    content: "";
+    position: absolute;
+    inset: -45% -16%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, transparent 55%, rgba(255, 246, 205, 0.32) 80%, transparent);
+}
+
+/* ── The winner: a cinema marquee ──────────────────────────────────────────────────────────────── */
+[data-look="movie-night"][data-look] .winner-card {
+    position: relative;
+    isolation: isolate;
+    padding: 2.5em;
+    border-radius: 1.6em;
+    background:
+        radial-gradient(circle at 16.67% 16.67%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 83.33% 50.00%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 50.00% 83.33%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 50.00% 16.67%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 16.67% 50.00%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 83.33% 83.33%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 83.33% 16.67%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 50.00% 50.00%, #b97c22 0 0.62em, transparent 0.72em),
+        radial-gradient(circle at 16.67% 83.33%, #b97c22 0 0.62em, transparent 0.72em),
+        #8f1226;
+    background-size: 7.2em 7.2em;
+    background-repeat: round;
+    color: #ffd76b;
+    box-shadow: 0 0 0 0.45em #f0b93f, 0 1.3em 0 0.3em rgba(18, 3, 8, 0.6);
+}
+
+/* The bulbs that are on now: every third one, in three layers that take turns, so the light runs along the sign. Each is
+   on once in 2.4 seconds, well under three flashes a second (BR-10). Under .winner-body, which isn't positioned. */
+[data-look="movie-night"][data-look] .movie-bulbs i {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-size: 7.2em 7.2em;
+    background-repeat: round;
+    animation: movie-chase 2.4s ease-in-out infinite;
+}
+
+[data-look="movie-night"][data-look] .movie-bulbs { border-radius: 1.6em; }
+
+[data-look="movie-night"][data-look] .movie-bulbs i:nth-child(1) {
+    background-image:
+        radial-gradient(circle at 16.67% 16.67%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em),
+        radial-gradient(circle at 83.33% 50.00%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em),
+        radial-gradient(circle at 50.00% 83.33%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em);
+    animation-delay: -2.4s;
+}
+
+[data-look="movie-night"][data-look] .movie-bulbs i:nth-child(2) {
+    background-image:
+        radial-gradient(circle at 50.00% 16.67%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em),
+        radial-gradient(circle at 16.67% 50.00%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em),
+        radial-gradient(circle at 83.33% 83.33%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em);
+    animation-delay: -1.6s;
+}
+
+[data-look="movie-night"][data-look] .movie-bulbs i:nth-child(3) {
+    background-image:
+        radial-gradient(circle at 83.33% 16.67%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em),
+        radial-gradient(circle at 50.00% 50.00%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em),
+        radial-gradient(circle at 16.67% 83.33%, #fffbe6 0 0.35em, #ffdf80 0.4em 0.62em, transparent 0.72em);
+    animation-delay: -0.8s;
+}
+
+@keyframes movie-chase {
+    0%, 60%, 100% { opacity: 0.1; }
+    20%, 35% { opacity: 1; }
+}
+
+[data-look="movie-night"][data-look] .winner-body {
+    overflow: hidden;
+    padding-bottom: 1.6em;
+    border-radius: 0.7em;
+    background: #24060d;
+    box-shadow: 0 0 0 0.25em #f0b93f;
+}
+
+/* The lit strip over the name, like the board a cinema puts its titles on. */
+[data-look="movie-night"][data-look] .winner-words {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9em;
+    padding: 0.7em 1em;
+    background: #fff3d2;
+    color: #33080f;
+}
+
+[data-look="movie-night"][data-look] .winner-words span {
+    font-family: Rokkitt, Rockwell, Georgia, serif;
+    font-size: 2.5em;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+[data-look="movie-night"][data-look] .movie-star {
+    flex: none;
+    width: 2.2em;
+    height: 2.2em;
+    color: #b5172f;
+}
+
+[data-look="movie-night"][data-look] .winner-name {
+    margin: 0.2em 0.35em 0;
+    font-family: Rokkitt, Rockwell, Georgia, serif;
+    font-weight: 700;
+    line-height: 1.08;
+    text-shadow: 0 0 0.35em rgba(255, 130, 20, 0.5);
+}
+
+/* ── Popcorn (confetti.js) ─────────────────────────────────────────────────────────────────────── */
+[data-look="movie-night"][data-look] .confetti-piece {
+    width: calc(21px * var(--size));
+    height: calc(21px * var(--size));
+    border-radius: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='%23fff6dc'%3E%3Ccircle cx='8' cy='8.500' r='6'/%3E%3Ccircle cx='16.500' cy='8' r='5.500'/%3E%3Ccircle cx='17' cy='16' r='5.500'/%3E%3Ccircle cx='8.500' cy='17' r='5.500'/%3E%3C/g%3E%3Cpath d='M9 12Q12 8 15 12Q14 16 10.500 15Z' fill='%23f2c14e'/%3E%3Cpath d='M4 8Q6 5 9 6M19 14Q21 17 18 19' fill='none' stroke='%23e6cf9a' stroke-width='1.400' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+[data-look="movie-night"][data-look] .confetti-round {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='%23ffe9ad'%3E%3Ccircle cx='12' cy='7' r='6'/%3E%3Ccircle cx='6.500' cy='15' r='5.500'/%3E%3Ccircle cx='17.500' cy='15' r='5.500'/%3E%3C/g%3E%3Ccircle cx='12' cy='13' r='3' fill='%23d9962a'/%3E%3Cpath d='M9 5Q11 3 14 4' fill='none' stroke='%23fffdf2' stroke-width='1.600' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="movie-night"][data-look] .still-scene .nb-item {
+    width: 19em;
+    height: 8em;
+    rotate: var(--tilt, 0deg);
+}
+
+[data-look="movie-night"][data-look] .still-scene .nb-text { font-size: 3.1em; }
+
+[data-look="movie-night"][data-look] .still-scene :is(.movie-beams, .movie-bulbs i)::before,
+[data-look="movie-night"][data-look] .still-scene :is(.movie-beams, .movie-bulbs i)::after,
+[data-look="movie-night"][data-look] .still-scene .movie-bulbs i { animation: none; }
+
+[data-look="movie-night"][data-look] .still-scene .movie-bulbs i:nth-child(2) { opacity: 0.1; }
+
+[data-look="movie-night"][data-look] .still-star .winner-card { width: 48em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="movie-night"][data-look] .phone-card {
+    border-radius: 14px;
+    box-shadow: 0 0 0 4px #f0b93f, 0 13px 0 rgba(18, 3, 8, 0.55);
+}
+
+/* The entrant's name on their own ticket, and on a golden one when they win. */
+[data-look="movie-night"][data-look] .name-badge {
+    --ticket: #fff0cf;
+    position: relative;
+    isolation: isolate;
+    min-height: 150px;
+    padding: 28px 54px 28px 26px;
+    font-size: 17px;
+    color: #33080f;
+    rotate: -1.5deg;
+}
+
+[data-look="movie-night"][data-look] .phone-won .name-badge {
+    --ticket: linear-gradient(115deg, #ffcf5a 20%, #fff0b0 45%, #ffcf5a 65%);
+}
+
+[data-look="movie-night"][data-look] .entered-name.mud-typography {
+    font-family: Rokkitt, Rockwell, Georgia, serif;
+    font-weight: 700;
+    line-height: 1.05;
+}

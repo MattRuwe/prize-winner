@@ -1,0 +1,48 @@
+@inherits LookParts
+@* Campfire (CAP-07): fireflies with names in a night forest, around a fire. The winner's name glows over the flames. *@
+
+@code {
+    public override SessionLook Look => SessionLook.Campfire;
+
+    public override string Label => "Campfire";
+
+    public override string Fonts => "Bree+Serif&family=Cabin:wght@400..700";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words">@Flame <span>And the winner is</span> @Flame</div>;
+
+    /// <summary>The firefly over the name, and a trophy on a win.</summary>
+    public override RenderFragment Badge(bool hasWon) =>
+        @<text><div class="camp-bug" aria-hidden="true"></div>@if (hasWon) { <Trophy /> }</text>;
+
+    public override RenderFragment StillScene => @<text>
+        <div class="camp-glow"></div>
+        <div class="camp-flames"></div>
+        <div class="camp-logs"></div>
+        <div class="camp-embers"></div>
+        @foreach (var (name, x, y, i) in Fireflies)
+        {
+            <div class="still-spot" style="--x:@x;--y:@y">
+                <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            </div>
+        }
+        <div class="still-star"><div class="winner-card"><div class="winner-body">@WinnerWords<div class="winner-name">Your name</div></div></div></div>
+    </text>;
+
+    private static readonly RenderFragment Flame =
+        @<svg class="camp-flame" aria-hidden="true" viewBox="0 0 24 24"><path fill="#ff7a1f" d="M12.500 1C14 7 20 9.500 20 15.500A8 7.500 0 0 1 4 15.500C4 11.500 7 10 7.500 6C9.500 7 10.300 8.500 10.500 10C12 7.500 12.800 4.500 12.500 1Z" /><path fill="#ffd34d" d="M12.500 11C13 14 16 14.800 16 18A4 4 0 0 1 8 18C8 15.500 10 15 10.200 13C11 13.500 11.300 14 11.500 14.700C12.200 13.600 12.600 12.500 12.500 11Z" /></svg>;
+
+    // Name, left %, top %, color.
+    private static readonly (string Name, int X, int Y, int Color)[] Fireflies =
+    [
+        ("Maria", 15, 14, 0),
+        ("Wei", 41, 10, 1),
+        ("Aisha", 66, 15, 2),
+        ("James", 87, 11, 0),
+        ("Priya", 27, 27, 2),
+        ("Mateo", 77, 28, 1),
+        ("Fatima", 11, 71, 1),
+        ("Kenji", 31, 80, 0),
+        ("Olga", 71, 78, 2),
+        ("Amara", 89, 70, 0),
+    ];
+}

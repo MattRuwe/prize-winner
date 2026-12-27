@@ -1,0 +1,47 @@
+@inherits LookParts
+@* Movie night (CAP-07): cinema tickets on a dark red wall between curtains. The winner is in lights on a marquee. *@
+
+@code {
+    public override SessionLook Look => SessionLook.MovieNight;
+
+    public override string Label => "Movie night";
+
+    public override string Fonts => "Jost:wght@400..800&family=Limelight&family=Rokkitt:wght@700";
+
+    /// <summary>The words, and the lights that run around the sign (movie-night.css).</summary>
+    public override RenderFragment WinnerWords =>
+        @<text><div class="movie-bulbs" aria-hidden="true"><i></i><i></i><i></i></div><div class="winner-words">@Star <span>Now starring our winner</span> @Star</div></text>;
+
+    public override RenderFragment? Badge(bool hasWon) => hasWon ? @<Trophy /> : null;
+
+    public override RenderFragment StillScene => @<text>
+        <div class="movie-beams"></div>
+        <div class="movie-curtains"></div>
+        <div class="movie-swags"></div>
+        @foreach (var (name, x, y, tilt, i) in Tickets)
+        {
+            <div class="still-spot" style="--x:@x;--y:@y;--tilt:@(tilt)deg">
+                <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            </div>
+        }
+        <div class="still-star"><div class="winner-card"><div class="winner-body">@WinnerWords<div class="winner-name">Your name</div></div></div></div>
+    </text>;
+
+    private static readonly RenderFragment Star =
+        @<svg class="movie-star" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6.700 7.200.8-5.400 4.900 1.500 7.100L12 17.900 5.700 21.500l1.500-7.100L1.800 9.500 9 8.700z" /></svg>;
+
+    // Name, left %, top %, tilt in degrees, color.
+    private static readonly (string Name, int X, int Y, int Tilt, int Color)[] Tickets =
+    [
+        ("Maria", 22, 17, -5, 0),
+        ("Wei", 50, 14, 3, 1),
+        ("Aisha", 78, 18, 6, 2),
+        ("James", 33, 29, 4, 3),
+        ("Priya", 67, 29, -4, 0),
+        ("Mateo", 25, 73, -4, 1),
+        ("Fatima", 52, 75, 3, 2),
+        ("Kenji", 77, 72, -6, 3),
+        ("Olga", 36, 88, 5, 0),
+        ("Amara", 66, 89, -3, 1),
+    ];
+}

@@ -20,9 +20,9 @@ public enum SessionLook
 
     // Carnival
 
-    // MovieNight
+    MovieNight,
 
-    // Campfire
+    Campfire,
 
     // Corkboard
 
