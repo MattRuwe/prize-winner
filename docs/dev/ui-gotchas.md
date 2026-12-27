@@ -134,6 +134,11 @@ A component that keeps browser state (the host screen's starfield, CAP-05 plan p
 - **The page can show new markup before the JS call that goes with it.** Blazor renders the winner's
   card, then calls `land()`. Code that measures the page on a timer sees the card in between.
 
+**Canvas text needs a small set of font sizes.** A size worked out per item per frame (`31.4159px`) makes
+the browser set up a new font for every `fillText`. The starfield did this, and 500 names drew at 4 frames
+a second; rounding the size to the half pixel gave 60 and looks the same. The sign of it in a browser test
+is a timeout on a page that looks fine: the page is too busy to answer.
+
 ## File Uploads
 
 ### Read the bytes the moment the file is picked

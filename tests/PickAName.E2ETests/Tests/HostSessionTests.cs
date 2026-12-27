@@ -512,6 +512,31 @@ public partial class HostSessionTests : PlaywrightTestBase
         Assert.IsTrue(await TestApi.KeepDisconnectedEntrantsAsync(sessionId), "The session ended.");
     }
 
+    // CAP-03-CFG-02: 500 names, the most a session takes, keep moving. With a font size of its own for each name on each frame, Classic drew
+    // about 12 frames in 3 seconds and the page stopped answering on a busy machine. 60 a second is 180.
+    [TestMethod]
+    public async Task TheStarfieldKeepsMovingWithFiveHundredNames()
+    {
+        var host = await CreateAsync(HolidayParty);
+        await TestApi.AddEntrantsAsync(host.SessionId, 500);
+        await Page.WaitForFunctionAsync("() => window.starfield.currentNames().length === 500");
+
+        var frames = await Page.EvaluateAsync<int>(
+            """
+            () => new Promise(done => {
+                const start = performance.now();
+                let count = 0;
+                const next = () => {
+                    count++;
+                    if (performance.now() - start < 3000) requestAnimationFrame(next); else done(count);
+                };
+                requestAnimationFrame(next);
+            })
+            """);
+
+        Assert.IsGreaterThanOrEqualTo(30, frames, $"{frames} frames in 3 seconds.");
+    }
+
     // Pre-build review Phase 3, M2: a .NET 10 circuit pause and resume builds a new circuit; the tab is
     // still the host screen, with one starfield loop, and live updates still arrive.
     [TestMethod]

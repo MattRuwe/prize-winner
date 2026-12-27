@@ -107,7 +107,9 @@ window.starfield = (function () {
             }
 
             const scale = 1 - star.z / MAX_Z;
-            const fontSize = Math.max(12, Math.min(44, 14 + scale * 30));
+            // To the half pixel: a size of its own for every name on every frame left the browser nothing to reuse,
+            // and 500 names drew at 4 frames a second (docs/dev/ui-gotchas.md).
+            const fontSize = Math.round(Math.max(12, Math.min(44, 14 + scale * 30)) * 2) / 2;
             const opacity = Math.max(0.15, Math.min(1, scale * 1.3));
 
             ctx.save();
