@@ -40,7 +40,7 @@ public class SessionLooksSeasonTests : SessionLooksTestBase
 
         // The one already picked is the one created.
         await form.CreateButton.ClickAsync();
-        await Expect(new HostScreenPage(Page, Looks.WinterHolidays).Root).ToBeVisibleAsync();
+        await Expect(new HostScreenPage(Page).Root).ToBeVisibleAsync();
         await Looks.ExpectAsync(Page, Looks.WinterHolidays);
     }
 
@@ -77,7 +77,7 @@ public class SessionLooksSeasonTests : SessionLooksTestBase
         await Looks.ExpectAsync(Page, Looks.WinterHolidays);
 
         await form.CreateButton.ClickAsync();
-        var host = new HostScreenPage(Page, Looks.WinterHolidays);
+        var host = new HostScreenPage(Page);
         await Expect(host.SessionName).ToHaveTextAsync(HolidayParty);
         await Looks.ExpectAsync(Page, Looks.WinterHolidays);
     }

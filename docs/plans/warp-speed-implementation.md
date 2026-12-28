@@ -1,8 +1,8 @@
 # Implementation Plan — Warp Speed (CAP-07)
 
-> **Status: Phase 1 next.**
+> **Status: Phase 1 in progress.**
 >
-> - **Phase 1**: Not started
+> - **Phase 1**: Built, waiting for the final run
 >
 > **History:** Plan written 2026-12-27. Review round 1, same day: no critical findings, six major and four minor, all
 > taken in: BR-16 kept apart from BR-06, a draw that starts mid-flight, flight times, names over moving stars, and how the tests see it.
@@ -27,7 +27,7 @@ event is running.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Warp speed in place of Classic (CAP-07-BR-16) | Yes | Yes | Not started |
+| 1 | Warp speed in place of Classic (CAP-07-BR-16) | Yes | Yes | Built, not landed |
 
 ### Waiting on
 
@@ -49,8 +49,8 @@ A1 to A10 in [session-looks-implementation.md](session-looks-implementation.md),
   other `SessionLook.Classic` branch go. `nameboard.js` names no look, so what Warp speed needs from it are two general
   settings of a look's shape, D2 and D3, and flight times in place of its two fixed ones (D4).
 - **D2 `backdrop`: a look may draw a moving background.** A shape's `backdrop(canvas)` returns an object the board calls:
-  `resize(width, height, center)`, `reveal(msLeft)`, `land()`, `stop()` and `destroy()`. The board owns the canvas, behind the names, and
-  calls `destroy` from its own, so a circuit resume leaves one loop. With reduced motion the backdrop draws one still frame.
+  `resize(width, height, center)`, `draw(ms)`, `still()`, `reveal(msLeft)`, `land()` and `stop()`. The board owns the canvas, behind the names, and
+  runs the only loop, which it stops from its own `destroy`, so a circuit resume leaves one. With reduced motion the backdrop draws one still frame.
   It stops drawing while the page is hidden or the board can't be seen (the enlarged QR view).
 - **D3 `flyBy`: names keep moving when they all fit** (CAP-07-BR-16). When nobody is waiting, no winner shows, motion is
   allowed and turns aren't paused (`setPause`: a reveal, a hidden page, the enlarged QR view), the name in its place longest flies out
@@ -78,17 +78,17 @@ A1 to A10 in [session-looks-implementation.md](session-looks-implementation.md),
 
 ### Phase 1 — Warp speed
 
-- [ ] `SessionLook.cs`: `Classic` becomes `WarpSpeed`, last in the order as before (CAP-07-BR-01)
-- [ ] `WarpSpeedLook.razor`, `css/looks/warp-speed.css`, `js/looks/warp-speed.js`, `looks/warp-speed.svg` (adding-a-look.md): label, lettering, winner's words, phone badge, still scene, confetti as stars
-- [ ] The moving stars: depth, a few colors, streaks in a reveal, a calm drift after (D2, D5)
-- [ ] Names fly in and out, and keep flying by when they all fit (CAP-07-BR-16; D3, D4)
-- [ ] The winner flies up in gold with one ring of light (UI table)
-- [ ] Reduced motion: stars, names and winner stay still (CAP-07-BR-10, BR-16)
-- [ ] Remove `starfield.js`, `ClassicLook.razor`, the old picture and every Classic branch (D1): `HostScreen.razor`, `EntrantView.razor`, `LookParts.cs`, `App.razor`, `app.css`, `looks.css` (D6)
-- [ ] The look lists and page objects in the E2E project, `LookRegistryTests`, `LookStylesGuardTests`, `JoinPageLookTests` and the load test
-- [ ] `docs/dev/adding-a-look.md`, `ui-gotchas.md` and `tools/load/README.md` no longer mention Classic or `starfield.js` as live code
-- [ ] Reset coverage: nothing new; no state is added
-- [ ] Spec, overview and this plan brought up to date
+- [x] `SessionLook.cs`: `Classic` becomes `WarpSpeed`, last in the order as before (CAP-07-BR-01)
+- [x] `WarpSpeedLook.razor`, `css/looks/warp-speed.css`, `js/looks/warp-speed.js`, `looks/warp-speed.svg` (adding-a-look.md): label, lettering, winner's words, phone badge, still scene, confetti as stars
+- [x] The moving stars: depth, a few colors, streaks in a reveal, a calm drift after (D2, D5)
+- [x] Names fly in and out, and keep flying by when they all fit (CAP-07-BR-16; D3, D4)
+- [x] The winner flies up in gold with one ring of light (UI table)
+- [x] Reduced motion: stars, names and winner stay still (CAP-07-BR-10, BR-16)
+- [x] Remove `starfield.js`, `ClassicLook.razor`, the old picture and every Classic branch (D1): `HostScreen.razor`, `EntrantView.razor`, `LookParts.cs`, `App.razor`, `app.css`, `looks.css` (D6)
+- [x] The look lists and page objects in the E2E project, `LookRegistryTests`, `LookStylesGuardTests`, `JoinPageLookTests` and the load test
+- [x] `docs/dev/adding-a-look.md`, `ui-gotchas.md` and `tools/load/README.md` no longer mention Classic or `starfield.js` as live code
+- [x] Reset coverage: nothing new; no state is added
+- [x] Spec, overview and this plan brought up to date
 
 **Unit tests:** `LookRegistryTests`, `LookStylesGuardTests`, `JoinPageLookTests`; the rest of the suite with the renamed value.
 

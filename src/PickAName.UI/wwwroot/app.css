@@ -1,16 +1,16 @@
 /* Application styles. MudBlazor's theme (Components/Layout/PickANameTheme.cs) sets the colors and type
    of its components; this file lays out the pages. Every page but the entrant's phone is split in two:
-   a paper column on the left (the "rail") for everything read or pressed, and an indigo sky on the right
-   where names drift and the winner lands. starfield.js reads its colors from the variables below.
-   This is the Classic look (CAP-07). The others are css/looks.css and css/looks/, over the same variables. */
+   a paper column on the left (the "rail") for everything read or pressed, and the look's scene on the right
+   (the "sky"), where the names show and the winner lands. The colors below are only defaults: every look sets its own
+   over them (CAP-07; css/looks.css, css/looks/). */
 :root {
     --pan-paper: #f1f2fb;     /* the rail, and the page */
     --pan-ink: #1d2050;       /* text on paper */
     --pan-ink-quiet: #4b4f86;
     --pan-sky: #1d2050;       /* the sky */
-    --pan-quiet: #aab4f0;     /* names in the sky (starfield.js) */
+    --pan-quiet: #aab4f0;     /* names in the sky */
     --pan-on-sky: #ffffff;
-    --pan-win: #ffc233;       /* drawing and winning (starfield.js) */
+    --pan-win: #ffc233;       /* drawing and winning */
     --pan-on-win: #1d2050;    /* text on it */
     /* Each a plain color, never a var() of another: a look sets these on the body, and a color worked out
        here on :root wouldn't follow (session-looks plan A2). */
@@ -22,8 +22,8 @@
     --pan-row-line: rgba(29, 32, 80, 0.15);
     --pan-scrim: rgba(29, 32, 80, 0.5); /* dims what is behind a box */
     --pan-rail: clamp(360px, 34vw, 560px);
-    --pan-display: "Young Serif", Georgia, serif;
-    --pan-body: "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
+    --pan-display: Georgia, serif;
+    --pan-body: "Helvetica Neue", Arial, sans-serif;
 }
 
 body.pan {
@@ -99,21 +99,6 @@ button:focus-visible,
 .sky-still {
     overflow: hidden;
     pointer-events: none;
-    font-size: clamp(14px, 1.3vw, 20px);
-}
-
-.still-name {
-    position: absolute;
-    left: calc(var(--x) * 1%);
-    top: calc(var(--y) * 1%);
-    transform: translate(-50%, -50%);
-    font-family: var(--pan-display);
-    white-space: nowrap;
-    color: var(--pan-quiet);
-}
-
-.still-name-won {
-    color: var(--pan-win);
 }
 
 .home .rail {
@@ -278,12 +263,6 @@ button:focus-visible,
 }
 
 /* ── Host screen ───────────────────────────────────────────────────────────────────────────────── */
-.starfield-container canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
 .host-session-name.mud-typography {
     font-size: clamp(2rem, 3vw, 3.25rem);
     line-height: 1.05;
@@ -456,9 +435,8 @@ button:focus-visible,
     color: var(--pan-ink-quiet);
 }
 
-/* CAP-05 winner overlay (plan A11): the winner's name in gold in the middle of the sky, pulsing every
-   1.5 seconds (well under three flashes a second, NF-ACC-02). It wraps, so a long name never scrolls a
-   phone sideways (PR-UI-01). Empty, it takes no room; it stays in the page as a live region (pre-build
+/* CAP-05 winner overlay (plan A11): the winner in the middle of the sky. It wraps, so a long name never scrolls a
+   phone sideways (PR-UI-01). looks.css places it, and each look draws the card in it. Empty, it takes no room; it stays in the page as a live region (pre-build
    review Phase 4, m6). */
 .starfield-winner-overlay {
     position: fixed;
@@ -473,15 +451,8 @@ button:focus-visible,
     font-size: clamp(3rem, 6vw, 7rem);
     line-height: 1.05;
     text-align: center;
-    text-shadow: 0 0 14px var(--pan-sky), 0 0 4px var(--pan-sky);
-    animation: winner-pulse 1.5s ease-in-out infinite;
     pointer-events: none;
     overflow-wrap: anywhere;
-}
-
-@keyframes winner-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.8; }
 }
 
 /* CAP-03-UC-05 step 5: Enlarge QR code, under the QR panel in the standard view. */
@@ -491,8 +462,8 @@ button:focus-visible,
 
 /* ── Enlarged QR view (CAP-03-UC-05, BR-14, DEC-20, DEC-21; big-qr plan A5) ───────────────────── */
 /* The host-screen div carries host-enlarged; the sky and the overlay come before the rail, so the layout
-   switches from the body. The rail widens, the page never scrolls, the starfield's canvas and the winner
-   overlay hide (both stay in the page: the canvas keeps its names, the overlay its live region), and the
+   switches from the body. The rail widens, the page never scrolls, the name board (looks.css) and the
+   winner overlay hide (both stay in the page: the board keeps its names, the overlay its live region), and the
    names show as a list over the sky. */
 body:has(.host-enlarged) {
     --pan-rail: clamp(360px, 52vw, calc(100vw - 220px));
@@ -508,10 +479,6 @@ body:has(.host-enlarged) .app-main {
 body:has(.host-enlarged) .app-main > .mud-container {
     padding-top: 0 !important;
     padding-bottom: 0 !important;
-}
-
-body:has(.host-enlarged) .starfield-container canvas {
-    visibility: hidden;
 }
 
 body:has(.host-enlarged) .starfield-winner-overlay {
@@ -846,7 +813,6 @@ body:has(.host-enlarged) .rail {
         position: relative;
         flex: 1;
         min-height: 38vh;
-        font-size: 13px;
     }
 
     .home .rail {
@@ -1072,12 +1038,6 @@ body[data-connection="down"] :is([data-testid="join-button"], [data-testid="join
 
 .reconnect-modal:not([data-failed="true"]) .reconnect-reload {
     display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .starfield-winner-overlay {
-        animation: none;
-    }
 }
 
 /* ── Free-to-use mentions (static words, PR-PROD-13) ───────────────────────────────────────────── */

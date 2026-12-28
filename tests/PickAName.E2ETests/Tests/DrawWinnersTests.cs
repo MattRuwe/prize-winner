@@ -75,7 +75,7 @@ public class DrawWinnersTests : PlaywrightTestBase
         // read more; the exact timing is unit-tested (RevealTests).
         Assert.IsGreaterThanOrEqualTo(2900L, sincePress.ElapsedMilliseconds, "Landed too early.");
         await host.ExpectWinnerAsync(name);
-        Assert.IsFalse(await Page.EvaluateAsync<bool>("() => window.starfield.isRevealing()"));
+        Assert.IsFalse(await Page.EvaluateAsync<bool>("() => window.nameboard.isRevealing()"));
         var landed = await TestApi.ExpectDrawAsync(host.SessionId, d => d.LandedWinnerEntrantId is not null, "a landed winner");
         Assert.AreEqual(name, await TestApi.EntrantNameAsync(host.SessionId, landed.LandedWinnerEntrantId!));
         CollectionAssert.Contains(new[] { "Ana", "Ben", "Cy" }, name);
@@ -212,15 +212,18 @@ public class DrawWinnersTests : PlaywrightTestBase
         await TestApi.AddEntrantAsync(host.SessionId, "Dee");
         Assert.AreEqual("Revealing", (await TestApi.DrawStateAsync(host.SessionId))!.State, "The reveal ended before Dee entered.");
 
-        // AC-05-21: Dee joins the starfield and the reveal still lands on the winner fixed at the press.
-        await host.WaitForStarfieldNameAsync("Dee", WithinTwoSeconds);
+        // AC-05-21: the reveal still lands on the winner fixed at the press. Ana, Ben and Cy have every place and the board
+        // holds still in a reveal, so Dee joins the starfield within 2 seconds of the landing (CAP-07-BR-07).
+        Assert.IsTrue(await Page.EvaluateAsync<bool>("() => window.nameboard.places().every(p => p.name !== null)"), "There was a free place.");
+        var shown = host.WaitForStarfieldNameAsync("Dee", 15000);
         Assert.AreEqual(fixedAtThePress, await host.WaitForLandingAsync());
+        await shown.WaitAsync(TimeSpan.FromMilliseconds(WithinTwoSeconds));
         await host.ExpectWinnerAsync(fixedAtThePress);
 
         // Pre-build review Phase 4, M2: a join after the landing leaves the winner highlighted.
         await TestApi.AddEntrantAsync(host.SessionId, "Eve");
         await host.WaitForStarfieldNameAsync("Eve", 15000);
-        Assert.AreEqual(fixedAtThePress, await Page.EvaluateAsync<string?>("() => window.starfield.currentWinner()"));
+        Assert.AreEqual(fixedAtThePress, await Page.EvaluateAsync<string?>("() => window.nameboard.currentWinner()"));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -403,7 +406,7 @@ public class DrawWinnersTests : PlaywrightTestBase
 
         Assert.AreEqual(1, await TestApi.RemoveDisconnectedAsync(host.SessionId));
 
-        await Page.WaitForFunctionAsync("() => !window.starfield.isRevealing()", null, new() { Timeout = WithinTwoSeconds });
+        await Page.WaitForFunctionAsync("() => !window.nameboard.isRevealing()", null, new() { Timeout = WithinTwoSeconds });
         await Expect(host.ShowWinner).ToBeEnabledAsync(new() { Timeout = WithinTwoSeconds });
         await Expect(host.Root).ToHaveAttributeAsync("data-draw-state", "Ready");
         await host.ExpectNoWinnerAsync();
@@ -498,7 +501,7 @@ public class DrawWinnersTests : PlaywrightTestBase
         await host.ShowWinnerAsync();
 
         await host.ExpectWinnerAsync(markup);
-        await Expect(host.WinnerOverlay).ToHaveTextAsync($"🏆 {markup} 🏆");
+        await Expect(host.WinnerName).ToHaveTextAsync(markup);
         await Expect(host.WinnerOverlay.Locator("b")).ToHaveCountAsync(0);
     }
 
@@ -512,7 +515,9 @@ public class DrawWinnersTests : PlaywrightTestBase
     {
         await Page.SetViewportSizeAsync(width, 900);
         var host = await CreateAsync(HolidayParty);
-        await SeedAsync(host, "Alexandria Montgomery-Smythe");
+        // At the narrowest the board is below the fold, and shows no name until the page is scrolled to it.
+        await TestApi.AddEntrantAsync(host.SessionId, "Alexandria Montgomery-Smythe");
+        await Page.WaitForFunctionAsync("() => window.nameboard.allNames().length === 1");
 
         await DrawAndLandAsync(host);
 

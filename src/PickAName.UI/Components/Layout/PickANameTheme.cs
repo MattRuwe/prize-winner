@@ -3,15 +3,14 @@ using MudBlazor;
 namespace PickAName.UI.Components.Layout;
 
 /// <summary>
-/// The Classic look's theme, and the one theme object MudBlazor has. Pages are split into a pale paper
-/// column, where everything is read and pressed, and an indigo sky, where the names drift and the winner
-/// lands (app.css). MudBlazor's components live on the paper, so the theme is light: indigo ink, with gold
-/// kept for drawing. The other looks (CAP-07) set the same CSS variables over it in wwwroot/css/looks.
+/// The one theme object MudBlazor has. It is the defaults under every look, in the same colors as :root in app.css: each
+/// look (CAP-07) sets the same CSS variables over it in wwwroot/css/looks, so nothing shows in these colors unless a look
+/// leaves one out (LookStylesGuardTests).
 /// </summary>
 public static class PickANameTheme
 {
-    private static readonly string[] Display = ["Young Serif", "Georgia", "serif"];
-    private static readonly string[] Body = ["Atkinson Hyperlegible", "Helvetica Neue", "Arial", "sans-serif"];
+    private static readonly string[] Display = ["Georgia", "serif"];
+    private static readonly string[] Body = ["Helvetica Neue", "Arial", "sans-serif"];
 
     public static MudTheme Theme { get; } = new()
     {

@@ -23,7 +23,7 @@ public class LookRegistryTests
     [DataRow(SessionLook.Summer, "summer", "Summer")]
     [DataRow(SessionLook.Fall, "fall", "Fall")]
     [DataRow(SessionLook.Winter, "winter", "Winter")]
-    [DataRow(SessionLook.Classic, "classic", "Classic")]
+    [DataRow(SessionLook.WarpSpeed, "warp-speed", "Warp speed")]
     public void EachLookHasItsAttributeAndLabel(SessionLook look, string attribute, string label)
     {
         Assert.AreEqual(attribute, LookRegistry.Attribute(look));

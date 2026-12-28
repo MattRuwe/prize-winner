@@ -1,4 +1,4 @@
-// Confetti when a reveal lands, in every look but Classic (CAP-07-BR-09, BR-10; session-looks plan A8). The
+// Confetti when a reveal lands (CAP-07-BR-09, BR-10; session-looks plan A8). The
 // page holds an empty layer behind the winner's name; the pieces are put in it here, fall for about 4 seconds
 // and are gone. None are made when the device asks for reduced motion. looks.css colors and moves them.
 window.confetti = (function () {

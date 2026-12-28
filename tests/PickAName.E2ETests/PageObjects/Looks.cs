@@ -2,7 +2,7 @@ namespace PickAName.E2ETests.PageObjects;
 
 /// <summary>
 /// The looks as a page names them in <c>data-look</c> and the picker in its test ids (CAP-07-BR-01), and the one list the
-/// look tests take their rows from (more-looks plan B6): <c>[DynamicData(nameof(Looks.FunRows), typeof(Looks))]</c>.
+/// look tests take their rows from (more-looks plan B6): <c>[DynamicData(nameof(Looks.AllRows), typeof(Looks))]</c>.
 /// A new look is a constant and a line in <see cref="Known"/>.
 /// </summary>
 public static class Looks
@@ -22,7 +22,7 @@ public static class Looks
     public const string Summer = "summer";
     public const string Fall = "fall";
     public const string Winter = "winter";
-    public const string Classic = "classic";
+    public const string WarpSpeed = "warp-speed";
 
     /// <summary>
     /// A look, its label in the picker, and for a seasonal one a day it is the default look. A holiday look also names the
@@ -48,17 +48,12 @@ public static class Looks
         new(Summer, "Summer", InSeason: "2026-07-15"),
         new(Fall, "Fall", InSeason: "2026-11-15"),
         new(Winter, "Winter", InSeason: "2027-02-15"),
-        new(Classic, "Classic"),
+        new(WarpSpeed, "Warp speed"),
     ];
 
     public static readonly string[] All = Known.Select(l => l.Name).ToArray();
 
-    /// <summary>Every look but Classic: the ones with a name board and confetti (CAP-07, glossary "fun look").</summary>
-    public static readonly string[] Fun = All.Where(l => l != Classic).ToArray();
-
     public static IEnumerable<object[]> AllRows => All.Select(l => new object[] { l });
-
-    public static IEnumerable<object[]> FunRows => Fun.Select(l => new object[] { l });
 
     /// <summary>Every look on a desktop screen and on a phone-sized one: look, width, height.</summary>
     public static IEnumerable<object[]> AllRowsAtBothSizes =>

@@ -80,10 +80,9 @@
 
         case EntrantScreen.Entered:
             @* CAP-04-UC-01 step 6, UC-02 step 3. No control of any kind (CAP-04-BR-08, AC-04-22). *@
-            @* The whole phone becomes a piece of the host screen's sky with the entrant's name on it; it turns
-               gold when they win. *@
+            @* The whole phone becomes a piece of the host screen's scene with the entrant's name on it. *@
             <div class="@(_state.HasWon ? "entered-view phone-sky phone-won" : "entered-view phone-sky")" data-testid="entered-view">
-                @if (_state.HasWon && Look != SessionLook.Classic)
+                @if (_state.HasWon)
                 {
                     @* CAP-07-BR-09: empty until confetti.js fills it, behind everything on the page. *@
                     <div id="@ConfettiId" class="confetti-layer" aria-hidden="true" data-testid="confetti"></div>
@@ -167,7 +166,7 @@
     /// </summary>
     private async Task AskForConfettiAsync()
     {
-        if (_disposed || Look == SessionLook.Classic || _state is not { Screen: EntrantScreen.Entered, HasWon: true }
+        if (_disposed || _state is not { Screen: EntrantScreen.Entered, HasWon: true }
             || _entrantId is not { } entrantId || _confettiAskedFor == entrantId)
         {
             return;

@@ -1,6 +1,5 @@
-// The host screen's name display in every look but Classic (CAP-07; session-looks plan A4 to A8). It answers the
-// same calls as starfield.js, which Classic keeps. Names are page elements filled with textContent, never markup
-// (PR-SEC-08); looks.css and css/looks/<look>.css draw them. What differs by look is its shape, which
+// The host screen's name display in every look (CAP-07; session-looks plan A4 to A8), which the specs call the
+// starfield. Names are page elements filled with textContent, never markup (PR-SEC-08); looks.css and css/looks/<look>.css draw them. What differs by look is its shape, which
 // js/looks/<look>.js puts in nameboard.shapes (more-looks plan B1); no code here names a look.
 //
 // - The board has places, all one size and big enough for every name at a readable size (CAP-07-BR-06), in the
@@ -8,9 +7,9 @@
 // - When there are more names than places they take turns. nextTurn decides who is next, as a pure function;
 //   the rest of this file measures and draws (plan A5).
 // - Turns pause during a reveal, and the reveal lights only names already on the board, so nothing hints at
-//   the winner (BR-07, BR-08). The board learns the winner from land(), like the starfield.
+//   the winner (BR-07, BR-08). The board learns the winner from land().
 window.nameboard = (function () {
-    // The starfield's rule over every highlight change: at most one per 400 ms (CAP-05-BR-07, NF-ACC-02), and
+    // One rule over every highlight change: at most one per 400 ms (CAP-05-BR-07, NF-ACC-02), and
     // a reveal that hears nothing stops highlighting after this grace.
     const SPACING_MS = 400;
     const LANDING_GRACE_MS = 1500;
@@ -27,7 +26,10 @@ window.nameboard = (function () {
     const SLOWEST_TURN_MS = 2500;
     // After the winner clears, wait for the next reveal's start before filling the room it leaves.
     const CLEAR_HOLD_MS = 600;
+    // How long a name takes to come in and to go, unless the look's shape says otherwise.
+    const ENTER_MS = 500;
     const LEAVE_MS = 260;
+    const FLIGHT_LOG_SIZE = 200;
 
     /*
      * Each look's shape, by its data-look value. Sizes are at scale 1, in CSS pixels:
@@ -51,6 +53,17 @@ window.nameboard = (function () {
      *                   top and bottom corners. The board with a small margin unless set. winner is the room the
      *                   winner's card takes, or null.
      *   scene(area, winner)  more sizes for the look's styles: { '--name': pixels }, set on the board.
+     *   enterMs, leaveMs  how long the look's nb-in and nb-out animations last; 500 and 260 unless set. With enterMs a
+     *                   reveal lights no name that is still on its way in. A place has --away-x and --away-y, the
+     *                   direction from the middle of the board to it (a length of 1, or 0 in the middle), and --far, how
+     *                   far away it is, so a name can come from there.
+     *   flyBy           true: names keep going out and coming in again when they all fit too (CAP-07-BR-16).
+     *   backdrop(canvas)  draws a moving background on a canvas behind the names (warp-speed plan D2). Returns
+     *                     resize(width, height, center)  the board's size in CSS pixels, and the middle of what can be seen;
+     *                     draw(ms)   one frame, ms after the last (0: the same moment again);
+     *                     still()    the one frame for reduced motion, whatever was going on;
+     *                     reveal(msLeft), land(), stop()  a reveal began, landed, or stopped with no winner.
+     *                   The board runs the only loop, and none while nobody can see it or with reduced motion.
      */
     const shapes = {};
     const plainRegion = area => ({ x: area.x + 12, y: area.y + 12, width: area.width - 24, height: area.height - 26, top: 0, bottom: 0 });
@@ -149,10 +162,14 @@ window.nameboard = (function () {
     let board = null, overlay = null, shape = null;
     let blanks, holder, probe;
     let pointer = null, countdown = null;
+    let backdrop = null, backdropSize = '', frameRequest = null, drawnAt = 0, framesDrawn = 0;
     let fullTurnMs = 60000;
     let names = [];
     let seen = new Map();        // nextTurn's shownAt
-    let slots = [];              // { name, changedAt, x, y, el, item, lines }
+    let slots = [];              // { name, changedAt, x, y, el, item, lines, color, flownAt, inPlaceAt }
+    let flights = [];            // { name, startedAt, inPlaceAt }: the last names to come in, for tests
+    let flewAt = -Infinity;      // when a name last flew by
+    let middle = { x: 0, y: 0 }; // of the part of the board that can be seen
     let plan = null;             // the places as laid out: { places, width, height, scale, minFont }
     let geometryKey = '';
     let turnedAt = 0;
@@ -160,7 +177,7 @@ window.nameboard = (function () {
     let holdUntil = -Infinity;
     let hadWinner = false;
     let timer = null;
-    let liveLoops = 0;
+    let liveLoops = 0, liveBackdrops = 0;
     let watchers = [];
     let widths = new Map();      // a piece of a name -> its width in ems
 
@@ -530,8 +547,8 @@ window.nameboard = (function () {
         return free[Math.floor(Math.random() * free.length)];
     }
 
-    function newItem(name) {
-        const item = make('nb-item nb-v' + nextColor());
+    function newItem(name, color) {
+        const item = make('nb-item nb-v' + color);
         if (shape.adorn) shape.adorn(item, make);
         make('nb-text', make('nb-box', item)).textContent = name;
         return item;
@@ -579,12 +596,22 @@ window.nameboard = (function () {
         pointer.classList.add('nb-pointing');
     }
 
-    function put(slot, name) {
+    // color: the one it had, when the same name comes in again.
+    function put(slot, name, color) {
         take(slot);
         slot.name = name;
-        const item = slot.item = newItem(name);
+        slot.color = color === undefined ? nextColor() : color;
+        slot.flownAt = now();
+        slot.inPlaceAt = shape.enterMs && !calm() ? slot.flownAt + shape.enterMs : slot.flownAt;
+        const flight = { name: name, startedAt: slot.flownAt, inPlaceAt: null };
+        flights.push(flight);
+        if (flights.length > FLIGHT_LOG_SIZE) flights.shift();
+        const item = slot.item = newItem(name, slot.color);
         item.classList.add('nb-in');
-        setTimeout(() => item.classList.remove('nb-in'), 500);
+        setTimeout(function () {
+            item.classList.remove('nb-in');
+            if (slot.item === item) flight.inPlaceAt = now();
+        }, shape.enterMs || ENTER_MS);
         slot.el.appendChild(slot.item);
         dress(slot);
     }
@@ -600,25 +627,31 @@ window.nameboard = (function () {
             return;
         }
         item.classList.add('nb-out');
-        setTimeout(() => item.remove(), LEAVE_MS);
+        setTimeout(() => item.remove(), shape.leaveMs || LEAVE_MS);
     }
 
     function moveTo(slot, place, index) {
         slot.x = place.x;
         slot.y = place.y;
         slot.el.style.transform = 'translate(' + place.x.toFixed(1) + 'px,' + place.y.toFixed(1) + 'px)';
+        const across = place.x + plan.width / 2 - middle.x, down = place.y + plan.height / 2 - middle.y;
+        const far = Math.hypot(across, down);
+        slot.el.style.setProperty('--away-x', far < 1 ? 0 : (across / far).toFixed(3));
+        slot.el.style.setProperty('--away-y', far < 1 ? 0 : (down / far).toFixed(3));
+        slot.el.style.setProperty('--far', far.toFixed(1) + 'px');
         slot.el.style.setProperty('--tilt', ((index * 7) % 9) - 4 + 'deg');
         slot.el.style.setProperty('--beat', -((index * 0.61) % 3.2).toFixed(2) + 's');
     }
 
     function newSlot() {
-        return { name: null, changedAt: -Infinity, x: 0, y: 0, el: make('nb-place', holder), item: null };
+        return { name: null, changedAt: -Infinity, x: 0, y: 0, el: make('nb-place', holder), item: null, color: 0, flownAt: -Infinity, inPlaceAt: -Infinity };
     }
 
     // Lays the board out again and moves the names showing to their new places. When there are fewer places,
     // the names shown longest give theirs up and wait for their next turn.
     function layout(area, winner) {
         plan = planPlaces(area, winner);
+        middle = middleOf(area);
         const at = now();
         const count = plan.places.length;
         const staying = slots.filter(s => s.name !== null).sort((a, b) => b.changedAt - a.changedAt);
@@ -654,7 +687,7 @@ window.nameboard = (function () {
         // Before anyone has entered, a few items wait with no name on them.
         const waiting = shape.blanks || names.length === 0 ? plan.places : [];
         for (const [i, place] of waiting.entries()) {
-            const blank = shape.blanks ? make('nb-blank') : newItem('');
+            const blank = shape.blanks ? make('nb-blank') : newItem('', nextColor());
             blanks.appendChild(blank);
             blank.classList.add('nb-waiting');
             blank.style.fontSize = 10 * plan.scale + 'px';
@@ -673,6 +706,7 @@ window.nameboard = (function () {
         if (!board || !board.isConnected) return;
         const box = board.getBoundingClientRect();
         const area = visiblePart(box);
+        sizeBackdrop(box, area);
         const card = overlay ? overlay.querySelector('.winner-card') : null;
         // CAP-07-BR-07: the board holds still in a reveal, whatever moves on the page. The page can show the winner's
         // card a moment before land() is called: the card takes its place, and the names make room at the landing.
@@ -689,12 +723,73 @@ window.nameboard = (function () {
         layout(area, placeWinner(box, area));
     }
 
+    // ── The moving background (warp-speed plan D2) ──────────────────────────────────────────────────
+
+    const middleOf = area => ({ x: area.x + area.width / 2, y: area.y + area.height / 2 });
+    const canBeSeen = () => !document.hidden && getComputedStyle(board).visibility !== 'hidden';
+
+    // A new size empties the canvas, so it is drawn again at once.
+    function redraw() {
+        if (calm()) backdrop.still();
+        else backdrop.draw(0);
+    }
+
+    function sizeBackdrop(box, area) {
+        if (!backdrop) return;
+        const center = middleOf(area);
+        const size = [box.width, box.height, center.x, center.y].map(Math.round).join();
+        if (size === backdropSize) return;
+        backdropSize = size;
+        backdrop.resize(box.width, box.height, center);
+        redraw();
+    }
+
+    function drawFrame(at) {
+        frameRequest = requestAnimationFrame(drawFrame);
+        backdrop.draw(Math.max(0, at - drawnAt));
+        drawnAt = at;
+        framesDrawn++;
+    }
+
+    function stopBackdrop() {
+        if (frameRequest === null) return;
+        cancelAnimationFrame(frameRequest);
+        frameRequest = null;
+        liveBackdrops--;
+    }
+
+    // Starts or stops the one loop: none while nobody can see it, or with reduced motion (CAP-07-BR-10).
+    function runBackdrop() {
+        if (!backdrop) return;
+        const moving = !calm() && canBeSeen();
+        if (!moving) {
+            stopBackdrop();
+        } else if (frameRequest === null) {
+            drawnAt = now();
+            liveBackdrops++;
+            frameRequest = requestAnimationFrame(drawFrame);
+        }
+    }
+
+    // With reduced motion a reveal lights names and nothing else.
+    function tellBackdrop(what, value) {
+        if (backdrop && !calm()) backdrop[what](value);
+    }
+
+    // The device's setting changed while the page is open.
+    function motionChanged() {
+        if (!backdrop) return;
+        runBackdrop();
+        if (calm()) backdrop.still();
+    }
+
     // ── Taking turns ────────────────────────────────────────────────────────────────────────────────
 
     // Turns pause during a reveal (CAP-07-BR-07) and while nobody can see the board.
     function setPause() {
         if (!board) return;
-        const pause = revealing || document.hidden || getComputedStyle(board).visibility === 'hidden';
+        runBackdrop();
+        const pause = revealing || !canBeSeen();
         const at = now();
         if (pause && pausedAt === null) {
             pausedAt = at;
@@ -730,9 +825,28 @@ window.nameboard = (function () {
             slot.changedAt = at;
             seen.get(change.name).shownAt = at;
         }
+        flyBy(at);
     }
 
-    // ── The highlight, as in starfield.js ───────────────────────────────────────────────────────────
+    // CAP-07-BR-16: when everyone fits, the name in its place longest goes by and at the same moment comes in again from
+    // far off, to the same place. As far as the turns are concerned it never left. Not in a reveal, nor around a winner.
+    function flyBy(at) {
+        const on = slots.filter(s => s.name !== null);
+        if (!shape.flyBy || on.length === 0 || on.length < names.length || pausedAt !== null || calm()
+            || hadWinner || (desired !== null && desired.kind === 'winner')) {
+            flewAt = at;
+            return;
+        }
+        // Everyone goes around within CAP-07-CFG-01.
+        if (at - flewAt < Math.min(SLOWEST_TURN_MS, fullTurnMs * PACE / on.length)) return;
+        flewAt = at;
+        const slot = on.reduce((first, s) => s.flownAt < first.flownAt ? s : first);
+        put(slot, slot.name, slot.color);
+        // It has just come in, so its place rests like any other (PLACE_REST_MS).
+        slot.changedAt = at;
+    }
+
+    // ── The highlight ───────────────────────────────────────────────────────────────────────────────
 
     function sameHighlight(a, b) {
         return a === b || (a !== null && b !== null && a.name === b.name && a.kind === b.kind);
@@ -775,16 +889,18 @@ window.nameboard = (function () {
         setPause();
     }
 
-    // CAP-07-BR-08: only names already on the board, chosen at random, never the one already lit.
+    // CAP-07-BR-08: only names already on the board, chosen at random, never the one already lit. In a look with a flight in,
+    // only names that have arrived (CAP-07-BR-16).
     function step() {
-        const on = slots.filter(s => s.name !== null).map(s => s.name);
+        const at = now();
+        const on = slots.filter(s => s.name !== null && s.inPlaceAt <= at).map(s => s.name);
         if (!revealing || on.length === 0) return;
         let pick = on[Math.floor(Math.random() * on.length)];
         if (on.length > 1 && desired !== null && pick === desired.name) pick = on[(on.indexOf(pick) + 1) % on.length];
         highlight({ name: pick, kind: 'cycle' });
     }
 
-    // Steps counted back from the end, as in starfield.js: the last is at least 400 ms before the landing.
+    // Steps counted back from the end: the last is at least 400 ms before the landing.
     function scheduleReveal(durationMs) {
         cancelRevealTimers();
         const start = now();
@@ -802,8 +918,10 @@ window.nameboard = (function () {
         }
         revealTimers.push(setTimeout(function () {
             endReveal();
+            tellBackdrop('stop');
             highlight(null);
         }, end - start + LANDING_GRACE_MS));
+        tellBackdrop('reveal', durationMs);
     }
 
     function listen(target, type, handler, options) {
@@ -818,7 +936,7 @@ window.nameboard = (function () {
         // options: { look, overlayId, fullTurnSeconds }: the page's data-look value, the winner overlay's id
         // and CAP-07-CFG-01.
         init: function (boardId, options) {
-            // Whatever ran before (an earlier circuit's board) stops first, as in the starfield.
+            // Whatever ran before (an earlier circuit's board) stops first, so a circuit resume leaves one loop.
             api.destroy();
             const el = document.getElementById(boardId);
             if (!el || !shapes[options.look]) return;
@@ -830,6 +948,12 @@ window.nameboard = (function () {
             board.textContent = '';
             const decor = make('nb-decor', board);
             for (let i = 1; i <= 4; i++) make('nb-decor-' + i, decor);
+            if (shape.backdrop) {
+                const canvas = document.createElement('canvas');
+                canvas.className = 'nb-backdrop';
+                board.appendChild(canvas);
+                backdrop = shape.backdrop(canvas);
+            }
             blanks = make('nb-blanks', board);
             holder = make('nb-places', board);
             pointer = shape.pointer ? make('nb-pointer', board) : null;
@@ -849,6 +973,7 @@ window.nameboard = (function () {
             }
             listen(window, 'scroll', () => refresh(false), { passive: true });
             listen(document, 'visibilitychange', setPause);
+            listen(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', motionChanged);
             // The lettering may arrive after the names, and it decides what fits.
             listen(document.fonts, 'loadingdone', function () {
                 widths.clear();
@@ -857,6 +982,8 @@ window.nameboard = (function () {
             });
             measureNames([]);
             refresh(true);
+            // A board that opens out of sight (the enlarged QR view) is paused before its names come, so they get their places.
+            setPause();
         },
 
         // Every current name, in join order. A removed name goes at once, in a reveal too (CAP-07-BR-07).
@@ -899,12 +1026,14 @@ window.nameboard = (function () {
         // CAP-05-UC-01 step 6. The overlay shows the winner; here its name lights up if it is on the board.
         land: function (winnerName) {
             endReveal();
+            tellBackdrop('land');
             highlight({ name: winnerName, kind: 'winner' });
         },
 
         // CAP-05-UC-01 5.exc.2: a reveal the server stopped.
         stopReveal: function () {
             endReveal();
+            tellBackdrop('stop');
             highlight(null);
         },
 
@@ -921,6 +1050,10 @@ window.nameboard = (function () {
             }
             watchers.forEach(stop => stop());
             watchers = [];
+            stopBackdrop();
+            backdrop = null;
+            backdropSize = '';
+            framesDrawn = 0;
             if (board) {
                 board.textContent = '';
                 board.classList.remove('nb-revealing');
@@ -941,6 +1074,8 @@ window.nameboard = (function () {
             names = [];
             seen = new Map();
             slots = [];
+            flights = [];
+            flewAt = -Infinity;
             plan = null;
             widths = new Map();
             geometryKey = '';
@@ -978,11 +1113,16 @@ window.nameboard = (function () {
         }),
 
         isRunning: () => timer !== null && board !== null && board.isConnected,
-        loopCount: () => liveLoops,
+        loopCount: () => Math.max(liveLoops, liveBackdrops),
         currentWinner: () => shown !== null && shown.kind === 'winner' ? shown.name : null,
         isRevealing: () => revealing,
         // performance.now() of the last 50 highlight changes (NF-ACC-02).
         highlightChanges: () => changes.slice(),
+
+        // The last names to come in, each with when it set off and when it was in its place (null: not yet), on
+        // performance.now()'s clock; and how many moving frames of the backdrop have been drawn (warp-speed plan D8).
+        flights: () => flights.map(f => ({ ...f })),
+        backdropFrames: () => framesDrawn,
     };
 
     return api;

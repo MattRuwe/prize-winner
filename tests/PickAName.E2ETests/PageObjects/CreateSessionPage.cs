@@ -52,11 +52,10 @@ public sealed partial class CreateSessionPage(IPage page)
     }
 
     /// <summary>
-    /// Types the name, sets the switch and picks the look, without creating. Classic unless the test names
-    /// another, so the tests of the starfield and the draw keep checking what they were written for
-    /// (session-looks plan A9).
+    /// Types the name, sets the switch and picks the look, without creating. Warp speed unless the test names
+    /// another, so the tests of the host screen and the draw run over its moving stars (warp-speed plan).
     /// </summary>
-    public async Task FillAsync(string? name, bool keepDisconnectedEntrants = true, string look = Looks.Classic)
+    public async Task FillAsync(string? name, bool keepDisconnectedEntrants = true, string look = Looks.WarpSpeed)
     {
         await PickLookAsync(look);
         await NameInput.FillAsync(name ?? "");
@@ -68,19 +67,19 @@ public sealed partial class CreateSessionPage(IPage page)
         }
     }
 
-    /// <summary>Creates a session, in Classic unless told otherwise, and returns once this tab shows its host screen.</summary>
-    public async Task<HostScreenPage> CreateAsync(string? name, bool keepDisconnectedEntrants = true, string look = Looks.Classic)
+    /// <summary>Creates a session, in Warp speed unless told otherwise, and returns once this tab shows its host screen.</summary>
+    public async Task<HostScreenPage> CreateAsync(string? name, bool keepDisconnectedEntrants = true, string look = Looks.WarpSpeed)
     {
         await FillAsync(name, keepDisconnectedEntrants, look);
         await CreateButton.ClickAsync();
         await Assertions.Expect(page).ToHaveURLAsync(HostScreenUrl());
-        var host = new HostScreenPage(page, look);
+        var host = new HostScreenPage(page);
         await Assertions.Expect(host.Root).ToBeVisibleAsync();
         return host;
     }
 
     /// <summary>Presses Create Session expecting a refusal: the page stays on the form.</summary>
-    public async Task SubmitExpectingRefusalAsync(string? name, string look = Looks.Classic)
+    public async Task SubmitExpectingRefusalAsync(string? name, string look = Looks.WarpSpeed)
     {
         await FillAsync(name, look: look);
         await CreateButton.ClickAsync();

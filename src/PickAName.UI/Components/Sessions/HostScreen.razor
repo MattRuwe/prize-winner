@@ -11,44 +11,29 @@
 @inject ILogger<HostScreen> Logger
 
 @* The host screen (CAP-03-UC-01 step 5, UC-02; the UI table's Host screen row): a paper column
-   with the QR code beside an indigo sky of drifting entrant names (plan A13). Rendered only for the browser that
-   created the session (CAP-03-BR-03, Join.razor), and only once interactive. The canvas is in the markup
-   at all times, so the starfield never waits for a render that shows it (pre-build review Phase 3, M4).
+   with the QR code beside the names in the session's look (plan A13). Rendered only for the browser that
+   created the session (CAP-03-BR-03, Join.razor), and only once interactive. The name board is in
+   the markup at all times, so it never waits for a render that shows it (pre-build review Phase 3, M4). The specs and
+   the calls below say "the starfield" for the names display, whatever the look (CAP-07 UI table).
    There is no control for the keep-disconnected setting (CAP-03-BR-02, AC-03-05). CAP-05 adds Show Winner,
-   the reveal in the starfield, the winner overlay and CAP-05-WARN-01 (CAP-03 UI table, Host screen row).
+   the reveal on the board, the winner overlay and CAP-05-WARN-01 (CAP-03 UI table, Host screen row).
    CAP-03-UC-05: two layouts from the session's view (snapshot.QrEnlarged, CAP-03-BR-13), switched by the
    class on the host-screen div through body:has() in app.css (big-qr plan A5). The enlarged QR view hides
-   the sky's canvas and the overlay with CSS and leaves both in the page.
-   CAP-07-BR-03: Classic is the canvas (starfield.js); the other looks are the name board (nameboard.js), which
-   answers the same calls (session-looks plan A4). *@
+   the board and the overlay with CSS and leaves both in the page.
+   CAP-07-BR-03: every look is the name board (nameboard.js), with the look's own shape (warp-speed plan D1). *@
 <div class="starfield-container sky" aria-hidden="true">
-    @if (Look == SessionLook.Classic)
-    {
-        <canvas id="@CanvasId"></canvas>
-    }
-    else
-    {
-        <div id="@BoardId" class="name-board" data-testid="name-board"></div>
-    }
+    <div id="@BoardId" class="name-board" data-testid="name-board"></div>
 </div>
 
-@if (Look != SessionLook.Classic)
-{
-    @* CAP-07-BR-09: empty until a reveal lands (confetti.js); behind the winner's name and every control. *@
-    <div id="@ConfettiId" class="confetti-layer" aria-hidden="true" data-testid="confetti"></div>
-}
+@* CAP-07-BR-09: empty until a reveal lands (confetti.js); behind the winner's name and every control. *@
+<div id="@ConfettiId" class="confetti-layer" aria-hidden="true" data-testid="confetti"></div>
 
-@* CAP-05-BR-07, UC-01 step 6: the overlay "🏆 <name> 🏆", centered in the sky in every host tab (plan A11).
-   Razor text, so a name is never markup (CAP-04-BR-12, PR-SEC-08). The live region stays in the page at
-   all times and only its text changes, so a screen reader announces each winner (pre-build review
-   Phase 4, m6). In the other looks it holds the look's own words and the name (CAP-07-BR-08; session-looks
-   plan A7), a new card for each draw. *@
+@* CAP-05-BR-07, UC-01 step 6: the winner overlay, in the middle of the board in every host tab (plan A11). It holds
+   the look's own words and the name (CAP-07-BR-08; session-looks plan A7), a new card for each draw. The live region
+   stays in the page at all times and only what is in it changes, so a screen reader announces each winner (pre-build
+   review Phase 4, m6). *@
 <div id="@OverlayId" class="starfield-winner-overlay" role="status" data-testid="winner-overlay">
-    @if (Look == SessionLook.Classic)
-    {
-        @OverlayText
-    }
-    else if (_snapshot?.Draw is { ShownWinnerName: { } winner } landed)
+    @if (_snapshot?.Draw is { ShownWinnerName: { } winner } landed)
     {
         <WinnerCard @key="landed.DrawNumber" Look="Look" Name="@winner" />
     }
@@ -169,7 +154,6 @@
 }
 
 @code {
-    private const string CanvasId = "starfieldCanvas";
     private const string BoardId = "nameBoard";
     private const string OverlayId = "winnerOverlay";
     private const string ConfettiId = "hostConfetti";
@@ -181,9 +165,6 @@
 
     /// <summary>The session's look (CAP-07-BR-03). Known before the first snapshot, and never changes (BR-04).</summary>
     [Parameter, EditorRequired] public SessionLook Look { get; set; }
-
-    /// <summary>The browser code that shows this look's names; both answer the same calls (session-looks plan A4).</summary>
-    private string Display => Look == SessionLook.Classic ? "starfield" : "nameboard";
 
     private readonly SnapshotSequencer _sequencer = new();
     private UpdateCoalescer<IReadOnlyList<string>>? _coalescer;
@@ -212,8 +193,6 @@
     // CAP-07-BR-09, session-looks plan A8: the draw whose reveal this tab last started showing. Its landing has
     // confetti; any other landing (this tab opened, refreshed or reconnected after it) doesn't.
     private int? _revealShown;
-
-    private string OverlayText => _snapshot?.Draw.ShownWinnerName is { } name ? $"🏆 {name} 🏆" : "";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -258,16 +237,9 @@
         {
             // Plan A10: remember which session this browser hosts, for the home page's CAP-03-WARN-04.
             await JS.InvokeVoidAsync("pickaname.hostedSession.set", SessionId);
-            if (Look == SessionLook.Classic)
-            {
-                await JS.InvokeVoidAsync("starfield.init", CanvasId);
-            }
-            else
-            {
-                // CAP-07-CFG-01 comes from the server (session-looks plan A5).
-                await JS.InvokeVoidAsync("nameboard.init", BoardId,
-                    new { look = LookRegistry.Attribute(Look), overlayId = OverlayId, fullTurnSeconds = Options.Value.NamesFullTurnSeconds });
-            }
+            // CAP-07-CFG-01 comes from the server (session-looks plan A5).
+            await JS.InvokeVoidAsync("nameboard.init", BoardId,
+                new { look = LookRegistry.Attribute(Look), overlayId = OverlayId, fullTurnSeconds = Options.Value.NamesFullTurnSeconds });
 
             // M1: a fresh starfield has nothing applied; the draw is replayed from the current snapshot.
             _starfieldGeneration++;
@@ -394,7 +366,7 @@
                 case StarfieldCallKind.StartReveal:
                     // CAP-05-DEC-12, AC-05-12: the remainder on the server's clock, so every tab lands together.
                     var remaining = RevealRemaining.Milliseconds(Time.GetTimestamp(), draw.RevealEndsAt, Time.TimestampFrequency);
-                    await JS.InvokeVoidAsync($"{Display}.startReveal", remaining, call.DrawNumber);
+                    await JS.InvokeVoidAsync("nameboard.startReveal", remaining, call.DrawNumber);
                     if (generation == _starfieldGeneration)
                     {
                         _revealShown = call.DrawNumber;
@@ -403,8 +375,8 @@
                     await ClearConfettiAsync();
                     break;
                 case StarfieldCallKind.Land:
-                    await JS.InvokeVoidAsync($"{Display}.land", call.WinnerName);
-                    if (Look != SessionLook.Classic && generation == _starfieldGeneration && _revealShown == call.DrawNumber)
+                    await JS.InvokeVoidAsync("nameboard.land", call.WinnerName);
+                    if (generation == _starfieldGeneration && _revealShown == call.DrawNumber)
                     {
                         // CAP-07-BR-09: once per landing.
                         _revealShown = null;
@@ -413,11 +385,11 @@
 
                     break;
                 case StarfieldCallKind.StopReveal:
-                    await JS.InvokeVoidAsync($"{Display}.stopReveal");
+                    await JS.InvokeVoidAsync("nameboard.stopReveal");
                     await ClearConfettiAsync();
                     break;
                 case StarfieldCallKind.ClearWinner:
-                    await JS.InvokeVoidAsync($"{Display}.clearWinner");
+                    await JS.InvokeVoidAsync("nameboard.clearWinner");
                     await ClearConfettiAsync();
                     break;
             }
@@ -433,13 +405,7 @@
     }
 
     /// <summary>CAP-07-BR-09, AC-07-16: confetti goes with the winner it fell for.</summary>
-    private async Task ClearConfettiAsync()
-    {
-        if (Look != SessionLook.Classic)
-        {
-            await JS.InvokeVoidAsync("confetti.clear", ConfettiId);
-        }
-    }
+    private async Task ClearConfettiAsync() => await JS.InvokeVoidAsync("confetti.clear", ConfettiId);
 
     /// <summary>
     /// CAP-05-UC-01 steps 1 to 4: Show Winner, with this browser's credential (BR-01) and no confirmation
@@ -571,7 +537,7 @@
         try
         {
             // Names only: the reveal and the landing are the draw calls' (pre-build review Phase 4, M2).
-            await JS.InvokeVoidAsync($"{Display}.updateNames", names);
+            await JS.InvokeVoidAsync("nameboard.updateNames", names);
         }
         catch (JSDisconnectedException)
         {
@@ -634,7 +600,7 @@
         {
             try
             {
-                await JS.InvokeVoidAsync($"{Display}.destroy");
+                await JS.InvokeVoidAsync("nameboard.destroy");
             }
             catch (JSDisconnectedException)
             {

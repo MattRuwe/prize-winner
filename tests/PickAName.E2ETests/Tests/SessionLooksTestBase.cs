@@ -11,8 +11,7 @@ namespace PickAName.E2ETests.Tests;
 /// another tab of it is another host tab; each phone is its own browser. Names shown, confetti and the reveal are
 /// read from the name board's and confetti's read-only test hooks (plan A5, A8), and contrast, movement and the QR
 /// code from the painted page (LookChecks). A session opens in the enlarged QR view, so a test that needs the
-/// board shrinks the QR code first. What the look must not change is proved for Classic by the other classes
-/// (plan A9).
+/// board shrinks the QR code first. What a look must not change is proved in Warp speed by the other classes.
 /// </summary>
 public abstract class SessionLooksTestBase : PlaywrightTestBase
 {
@@ -121,15 +120,7 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
 
         // The host screen with a winner, then Manage people over it, asking about a winner.
         await Expect(host.ShowWinner).ToBeEnabledAsync();
-        if (look == Looks.Classic)
-        {
-            // Classic keeps its drifting names and gold winner as they were, over the page on a phone-sized screen
-            // (CAP-07-DEC-07). Everything else is checked without them.
-            await Page.AddStyleTagAsync(new() { Content = ".starfield-container canvas, .starfield-winner-overlay { visibility: hidden !important; }" });
-        }
-
-        string[] shown = look == Looks.Classic ? ["Show Winner", "Entrants:"] : [second, "Show Winner", "Entrants:"];
-        await CheckAsync(Page, "standard view with a winner", 6, shown);
+        await CheckAsync(Page, "standard view with a winner", 6, second, "Show Winner", "Entrants:");
         var panel = new ManagePeoplePanel(Page);
         await panel.OpenAsync();
         await CheckAsync(Page, "Manage people", 11, "Winner", "Close", "Remove");
@@ -191,7 +182,7 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
     }
 
     /// <summary>
-    /// A session in this look, in its season if it has one, on the board (or the starfield) unless asked to stay in the
+    /// A session in this look, in its season if it has one, on the board unless asked to stay in the
     /// enlarged QR view.
     /// </summary>
     protected async Task<HostScreenPage> CreateAsync(string look, bool shrink = true, bool keepDisconnectedEntrants = true)
@@ -221,11 +212,11 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
     }
 
     /// <summary>Another host tab, as soon as it shows the host screen.</summary>
-    protected async Task<HostScreenPage> OpenHostTabAsync(string sessionId, string look)
+    protected async Task<HostScreenPage> OpenHostTabAsync(string sessionId)
     {
         var tab = await NewTabAsync();
         await new JoinPage(tab).OpenAsync(sessionId);
-        var host = new HostScreenPage(tab, look);
+        var host = new HostScreenPage(tab);
         await Expect(host.Root).ToBeVisibleAsync();
         return host;
     }
@@ -315,7 +306,7 @@ public abstract class SessionLooksTestBase : PlaywrightTestBase
     }
 
     /// <summary>
-    /// Enters someone and waits until the board or the starfield shows them. Calls to a page arrive in order, so
+    /// Enters someone and waits until the board shows them. Calls to a page arrive in order, so
     /// anything sent before, confetti included, has arrived.
     /// </summary>
     protected static async Task ExpectCaughtUpAsync(HostScreenPage host, string name)

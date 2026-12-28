@@ -25,7 +25,7 @@ public abstract partial class LookParts : ComponentBase
     /// <summary>What is inside the still picture on the home and create pages (StillSky.razor), with these names in its places. Decoration only.</summary>
     public abstract RenderFragment StillScene(IReadOnlyList<string> names);
 
-    /// <summary>What the winner's card says before the name (WinnerCard.razor). Classic has no card.</summary>
+    /// <summary>What the winner's card says before the name (WinnerCard.razor).</summary>
     public virtual RenderFragment? WinnerWords => null;
 
     /// <summary>What the entrant's phone shows above their name, on the sticker, tile or ball (EntrantView.razor).</summary>
@@ -37,11 +37,11 @@ public abstract partial class LookParts : ComponentBase
     /// <summary>The small picture in the picker, under <c>wwwroot</c> (CAP-07-UC-01 step 1).</summary>
     public string Picture => $"looks/{Attribute}.svg";
 
-    /// <summary>The look's stylesheet, under <c>wwwroot</c>; Classic's is app.css (null).</summary>
-    public string? Styles => Look == SessionLook.Classic ? null : $"css/looks/{Attribute}.css";
+    /// <summary>The look's stylesheet, under <c>wwwroot</c>.</summary>
+    public string Styles => $"css/looks/{Attribute}.css";
 
-    /// <summary>The look's shape for nameboard.js, under <c>wwwroot</c>; Classic uses starfield.js (null).</summary>
-    public string? Script => Look == SessionLook.Classic ? null : $"js/looks/{Attribute}.js";
+    /// <summary>The look's shape for nameboard.js, under <c>wwwroot</c>.</summary>
+    public string Script => $"js/looks/{Attribute}.js";
 
     [GeneratedRegex("(?<!^)[A-Z]")]
     private static partial Regex WordStart();

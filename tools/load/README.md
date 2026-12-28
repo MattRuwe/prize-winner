@@ -1,15 +1,13 @@
 # Load test: a full session (CAP-04 plan A18)
 
 `PickAName.LoadTest` fills one session with N phones (500 by default, CAP-03-CFG-02) and times how
-long each entry takes to reach the names on the host's screen (the starfield in Classic, the name board
-in the other looks). It runs everything in one process on one
+long each entry takes to reach the names on the host's screen (the name board). It runs everything in one process on one
 machine, so every time it reports is on one clock:
 
 1. One Chromium browser holds the host: it opens `/new`, picks the look (`--look`), creates a session
-   that keeps disconnected entrants, and keeps the host screen open. In every look but Classic it
-   shrinks the QR code first, so the name board is showing. The host page reports each name the first
-   time it appears in `currentNames()` of the look's own module (`starfield` in Classic, `nameboard` in
-   the others), through an exposed function.
+   that keeps disconnected entrants, and keeps the host screen open. It shrinks the QR
+   code first, so the name board is showing. The host page reports each name the first time it appears in
+   `nameboard.currentNames()`, through an exposed function.
 2. Phones are pages spread over a few more Chromium browsers (`--browsers`, 4 by default), each
    limited to a few renderer processes (`--renderers`). Every phone browser has one context for all
    its pages; after each page's circuit has started the tool clears that context's cookies, so the
@@ -49,7 +47,7 @@ dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure addre
 | Option | Default | |
 |---|---|---|
 | `--phones <n>` | 500 | Phones to enter |
-| `--look <look>` | `classic` | The session's look: `classic`, `name-stickers`, `game-show` or `prize-balls` (CAP-07) |
+| `--look <look>` | `warp-speed` | The session's look, as in `data-look`: `name-stickers`, `game-show` and so on (CAP-07) |
 | `--min-free-mb <n>` | 2048 | Stop adding phones when this machine has less free memory (Linux and WSL; elsewhere it can't tell) |
 | `--browsers <n>` | 4 | Chromium browsers the phones are spread over |
 | `--renderers <n>` | 4 | Renderer processes per phone browser |
@@ -67,7 +65,8 @@ entry to host was p50 221 ms, p95 360 ms, max 446 ms. So a machine with 16 GB of
 should reach 500. The plan's earlier estimate (about 32 GB) assumed a browser context per phone.
 
 Measured per look on 2026-12-26 (the same kind of run, a local Development stack, 500 phones, `--draw`).
-All 500 entries arrived in every run. "Draw" is the press to the winner, with a limit of 5,000 ms:
+Classic was the look Warp speed replaced, which drew every name on a canvas on every frame; its rows are kept as
+history. All 500 entries arrived in every run. "Draw" is the press to the winner, with a limit of 5,000 ms:
 
 | Look | Entry p50 | p95 | Max | Draw | Memory a phone |
 |---|---|---|---|---|---|
@@ -77,10 +76,10 @@ All 500 entries arrived in every run. "Draw" is the press to the winner, with a 
 | Game show, run 1 | 924 ms | 1,659 ms | 2,000 ms | 3,886 ms | about 30 MB |
 | Game show, run 2 | 941 ms | 1,571 ms | 2,065 ms | 3,893 ms | about 28 MB |
 
-A phone in a look other than Classic takes about twice the memory, so allow about 15 GB for 500.
+A phone in Game show takes about 30 MB, so allow about 15 GB for 500. Warp speed hasn't been measured here yet.
 
 The host must have a browser to itself: on an earlier run with the host and the phones in one
-browser, the host's starfield (500 names on every frame) and some phones shared a renderer process,
+browser, the host's old canvas (500 names on every frame) and some phones shared a renderer process,
 it ran at 100% of a core, and entries stalled after about 100 phones.
 
 If the operator's machine can't reach 500, the fallback is `.github/workflows/load-test.yml`, run by

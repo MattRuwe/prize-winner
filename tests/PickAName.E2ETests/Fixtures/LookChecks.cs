@@ -146,9 +146,24 @@ public static class LookChecks
 
     /// <summary>
     /// The contrast of all the text on the page, a window's height at a time. The text's color is the computed
-    /// one; what is behind it is read from the painted page, so gradients, scenes and layers count.
+    /// one; what is behind it is read from the painted page, so gradients, scenes and layers count. It is measured with
+    /// reduced motion, so both pictures have the same still stars behind the names (warp-speed plan D7).
     /// </summary>
     public static async Task<IReadOnlyList<TextContrast>> ContrastAsync(IPage page)
+    {
+        var alreadyReduced = await page.EvaluateAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches");
+        await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        try
+        {
+            return await ContrastStandingStillAsync(page);
+        }
+        finally
+        {
+            await page.EmulateMediaAsync(new() { ReducedMotion = alreadyReduced ? ReducedMotion.Reduce : ReducedMotion.NoPreference });
+        }
+    }
+
+    private static async Task<IReadOnlyList<TextContrast>> ContrastStandingStillAsync(IPage page)
     {
         var all = new List<TextContrast>();
         var height = await page.EvaluateAsync<int>("() => Math.max(document.documentElement.scrollHeight, innerHeight)");

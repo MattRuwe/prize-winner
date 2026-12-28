@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using PickAName.E2ETests.Fixtures;
 using PickAName.E2ETests.PageObjects;
@@ -15,11 +16,11 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     // ---------------------------------------------------------------------------------------------
 
     [TestMethod]
-    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
+    [DynamicData(nameof(Looks.AllRows), typeof(Looks))]
     public async Task AC_07_14_ConfettiFallsOnceOnHostAndPhone(string look)
     {
         var host = await CreateAsync(look);
-        var second = await OpenHostTabAsync(host.SessionId, look);
+        var second = await OpenHostTabAsync(host.SessionId);
         await second.WaitForStarfieldRunningAsync();
         var phone = await EnterOnPhoneAsync(host.SessionId, "Ana", watchConfetti: true);
         await host.WaitForStarfieldNameAsync("Ana", 15000);
@@ -51,27 +52,6 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     }
 
     [TestMethod]
-    public async Task AC_07_15_ClassicHasTrophiesAndNoConfetti()
-    {
-        var host = await CreateAsync(Looks.Classic);
-        var phone = await EnterOnPhoneAsync(host.SessionId, "Ana", watchConfetti: true);
-        await host.WaitForStarfieldNameAsync("Ana", 15000);
-
-        await host.ShowWinnerAsync();
-
-        await Expect(host.WinnerOverlay).ToHaveTextAsync("🏆 Ana 🏆");
-        await host.ExpectWinnerAsync("Ana");
-        await Expect(phone.WinnerMessage).ToHaveTextAsync(YouWon);
-        await ExpectCaughtUpAsync(host, "Ben");
-        foreach (var page in new[] { Page, phone.Page })
-        {
-            Assert.AreEqual(0, await ConfettiWatch.FallsAsync(page));
-            Assert.AreEqual(0, await ConfettiWatch.PiecesAsync(page));
-            await Expect(page.GetByTestId("confetti")).ToHaveCountAsync(0);
-        }
-    }
-
-    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public async Task AC_07_16_RemovalOrNextDrawClearsWinnerAndConfetti(bool byRemoval)
@@ -80,7 +60,7 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
         await EnterOnPhoneAsync(host.SessionId, "Sam");
         await host.WaitForStarfieldNameAsync("Sam", 15000);
         // The removal box is open in another tab before the draw, so the removal comes while confetti falls.
-        var other = await OpenHostTabAsync(host.SessionId, Looks.PrizeBalls);
+        var other = await OpenHostTabAsync(host.SessionId);
         var panel = new ManagePeoplePanel(other.Page);
         await panel.OpenAsync();
         await panel.PickAsync("Sam");
@@ -112,7 +92,7 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     {
         var hostConnection = await CircuitConnection.InterceptAsync(Page);
         var host = await CreateAsync(Looks.GameShow);
-        var second = await OpenHostTabAsync(host.SessionId, Looks.GameShow);
+        var second = await OpenHostTabAsync(host.SessionId);
         await second.WaitForStarfieldRunningAsync();
         var phonePage = await NewPhoneAsync();
         await ConfettiWatch.InstallAsync(phonePage.Context);
@@ -145,6 +125,105 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
         await ConfettiWatch.ExpectAskedAsync(newTab.Page);
         Assert.AreEqual(0, await ConfettiWatch.FallsAsync(newTab.Page), "Confetti fell again in a new tab.");
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Warp speed's names flying by (CAP-07-BR-16)
+    // ---------------------------------------------------------------------------------------------
+
+    // Every name goes around within 60 seconds. One goes every 2.5 seconds (warp-speed plan D3), so three take under 10.
+    [TestMethod]
+    public async Task AC_07_15_ThreeNamesKeepFlyingBy()
+    {
+        var host = await CreateWithNamesAsync(3);
+        var from = await Page.EvaluateAsync<double>("() => performance.now()");
+
+        await Page.WaitForFunctionAsync(
+            "from => new Set(window.nameboard.flights().filter(f => f.startedAt > from && f.inPlaceAt !== null).map(f => f.name)).size === 3",
+            from, new() { Timeout = 15000 });
+
+        // A name goes out as it starts to come in again, so its flight is all the time it is away.
+        var longest = await Page.EvaluateAsync<double>(
+            "from => Math.max(...window.nameboard.flights().filter(f => f.startedAt > from && f.inPlaceAt !== null).map(f => f.inPlaceAt - f.startedAt))", from);
+        Assert.IsLessThanOrEqualTo(2000.0, longest, "A name was away too long.");
+        Assert.IsGreaterThan(0, await Page.EvaluateAsync<int>("() => window.nameboard.backdropFrames()"), "The stars don't move.");
+        await Expect(host.NameBoard).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task AC_07_15_NoNameFliesDuringARevealOrAroundAWinner()
+    {
+        var host = await CreateWithNamesAsync(3);
+        await Page.WaitForFunctionAsync("() => window.nameboard.flights().length > 3");
+
+        await host.ShowWinnerAsync();
+        var from = await Page.EvaluateAsync<double>("() => performance.now()");
+        await host.ExpectWinnerAsync(await host.WaitForLandingAsync());
+
+        // Two turns' worth of time with the winner showing (a name flies every 2.5 seconds otherwise).
+        await Page.WaitForTimeoutAsync(5000);
+        Assert.AreEqual(0, await FlightsSinceAsync(from), "A name flew.");
+    }
+
+    // The board is told of the draw here, where the moment can be picked: as soon as a name has set off. A reveal of 3,250 ms
+    // lights a name every 400 ms counted back from its end, so first after 450 ms, when a flight of 600 ms isn't over. With one
+    // name on the board, that light can only be for the one still flying.
+    [TestMethod]
+    public async Task AC_07_15_ANameFlyingAtThePressIsInItsPlaceBeforeItLights()
+    {
+        await CreateWithNamesAsync(1);
+
+        var json = await Page.EvaluateAsync<string>("""
+        () => new Promise(done => {
+          const board = window.nameboard;
+          const wait = () => {
+            const flight = board.flights().at(-1);
+            if (!flight || flight.inPlaceAt !== null) return requestAnimationFrame(wait);
+            const pressedAt = performance.now();
+            const lit = [];
+            board.startReveal(3250, 1);
+            const look = () => {
+              const name = document.querySelector('.nb-places .nb-lit .nb-text')?.textContent;
+              if (name === flight.name) lit.push(performance.now());
+              if (board.isRevealing()) return requestAnimationFrame(look);
+              const landed = board.flights().find(f => f.name === flight.name && f.startedAt === flight.startedAt);
+              done(JSON.stringify({ inPlaceAfter: landed.inPlaceAt - pressedAt, litAfter: lit[0] - landed.inPlaceAt }));
+            };
+            look();
+          };
+          wait();
+        })
+        """);
+
+        using var seen = JsonDocument.Parse(json);
+        Assert.IsLessThanOrEqualTo(1000.0, seen.RootElement.GetProperty("inPlaceAfter").GetDouble(), $"It arrived late: {json}");
+        Assert.IsGreaterThanOrEqualTo(0.0, seen.RootElement.GetProperty("litAfter").GetDouble(), $"It lit up on its way: {json}");
+    }
+
+    [TestMethod]
+    public async Task AC_07_15_NamesAndStarsStayStillWithReducedMotion()
+    {
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        var host = await CreateWithNamesAsync(3);
+        var from = await Page.EvaluateAsync<double>("() => performance.now()");
+
+        // Two turns' worth of time, then a whole draw.
+        await Page.WaitForTimeoutAsync(5000);
+        await DrawAndLandAsync(host);
+
+        Assert.AreEqual(0, await FlightsSinceAsync(from), "A name flew.");
+        Assert.AreEqual(0, await Page.EvaluateAsync<int>("() => window.nameboard.backdropFrames()"), "The stars moved.");
+    }
+
+    private async Task<HostScreenPage> CreateWithNamesAsync(int count)
+    {
+        var host = await CreateAsync(Looks.WarpSpeed);
+        await TestApi.AddNamesAsync(host.SessionId, People(count));
+        await Page.WaitForFunctionAsync("count => window.nameboard.currentNames().length === count", count);
+        return host;
+    }
+
+    private Task<int> FlightsSinceAsync(double from) =>
+        Page.EvaluateAsync<int>("from => window.nameboard.flights().filter(f => f.startedAt > from).length", from);
 
     // ---------------------------------------------------------------------------------------------
     // The pointer and the countdown (CAP-07 UI table, CAP-07-BR-08, BR-10; more-looks plan B5)
@@ -264,7 +343,7 @@ public class SessionLooksEffectsTests : SessionLooksTestBase
     // ---------------------------------------------------------------------------------------------
 
     [TestMethod]
-    [DynamicData(nameof(Looks.FunRows), typeof(Looks))]
+    [DynamicData(nameof(Looks.AllRows), typeof(Looks))]
     public async Task AC_07_17_ReducedMotionStaysStill(string look)
     {
         var phonePage = await NewPhoneAsync();

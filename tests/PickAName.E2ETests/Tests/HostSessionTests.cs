@@ -512,39 +512,44 @@ public partial class HostSessionTests : PlaywrightTestBase
         Assert.IsTrue(await TestApi.KeepDisconnectedEntrantsAsync(sessionId), "The session ended.");
     }
 
-    // CAP-03-CFG-02: 500 names, the most a session takes, keep moving. With a font size of its own for each name on each frame, Classic drew
-    // about 12 frames in 3 seconds and the page stopped answering on a busy machine. 60 a second is 180.
+    // CAP-03-CFG-02: 500 names, the most a session takes, keep moving, over the moving stars and through a draw's jump to light
+    // speed (warp-speed plan D2). 60 a second is 180 in 3 seconds; a busy machine draws fewer.
     [TestMethod]
     public async Task TheStarfieldKeepsMovingWithFiveHundredNames()
     {
         var host = await CreateAsync(HolidayParty);
         await TestApi.AddEntrantsAsync(host.SessionId, 500);
-        await Page.WaitForFunctionAsync("() => window.starfield.currentNames().length === 500");
+        await host.ShrinkQrAsync();
+        await Page.WaitForFunctionAsync("() => window.nameboard.allNames().length === 500");
 
-        var frames = await Page.EvaluateAsync<int>(
-            """
-            () => new Promise(done => {
-                const start = performance.now();
-                let count = 0;
-                const next = () => {
-                    count++;
-                    if (performance.now() - start < 3000) requestAnimationFrame(next); else done(count);
-                };
-                requestAnimationFrame(next);
-            })
-            """);
+        var cruising = await FramesInThreeSecondsAsync();
+        Assert.IsGreaterThanOrEqualTo(30, cruising, $"{cruising} frames in 3 seconds.");
 
-        Assert.IsGreaterThanOrEqualTo(30, frames, $"{frames} frames in 3 seconds.");
+        // CAP-05-CFG-01: the reveal is 3 seconds, so this is the jump and the landing.
+        await host.ShowWinnerAsync();
+        var jumping = await FramesInThreeSecondsAsync();
+        Assert.IsGreaterThanOrEqualTo(30, jumping, $"{jumping} frames in the 3 seconds of a reveal.");
     }
 
+    /// <summary>The frames the moving stars drew in 3 seconds.</summary>
+    private Task<int> FramesInThreeSecondsAsync() => Page.EvaluateAsync<int>("""
+        () => new Promise(done => {
+          const before = window.nameboard.backdropFrames();
+          setTimeout(() => done(window.nameboard.backdropFrames() - before), 3000);
+        })
+        """);
+
     // Pre-build review Phase 3, M2: a .NET 10 circuit pause and resume builds a new circuit; the tab is
-    // still the host screen, with one starfield loop, and live updates still arrive.
+    // still the host screen, with one name board, and live updates still arrive.
     [TestMethod]
     public async Task ACircuitResumeKeepsTheHostScreenWithOneStarfieldLoop()
     {
         var host = await CreateAsync(HolidayParty);
         await host.WaitForStarfieldRunningAsync();
         await TestApi.ExpectHostPresentAsync(host.SessionId, true);
+        // The stars move only in the standard view, so there are two loops that could be left running.
+        await host.ShrinkQrAsync();
+        await Page.WaitForFunctionAsync("() => window.nameboard.backdropFrames() > 0");
 
         await Page.EvaluateAsync("() => Blazor.pauseCircuit()");
         var resumed = await Page.EvaluateAsync<bool>("() => Blazor.resumeCircuit()");
@@ -553,12 +558,13 @@ public partial class HostSessionTests : PlaywrightTestBase
         await Expect(host.Root).ToBeVisibleAsync();
         await Expect(host.SessionName).ToHaveTextAsync(HolidayParty);
         await host.WaitForStarfieldRunningAsync();
+        await Page.WaitForFunctionAsync("() => window.nameboard.backdropFrames() > 0");
         // CAP-03-BR-05: the new circuit holds the session open again.
         await TestApi.ExpectHostPresentAsync(host.SessionId, true);
         await TestApi.AddEntrantAsync(host.SessionId, "Ana");
         await Expect(host.EntrantCount).ToHaveTextAsync("1");
         await host.WaitForStarfieldNameAsync("Ana", 15000);
-        Assert.AreEqual(1, await Page.EvaluateAsync<int>("() => window.starfield.loopCount()"));
+        Assert.AreEqual(1, await Page.EvaluateAsync<int>("() => window.nameboard.loopCount()"));
     }
 
     // ---------------------------------------------------------------------------------------------

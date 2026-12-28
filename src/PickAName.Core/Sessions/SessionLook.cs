@@ -46,5 +46,5 @@ public enum SessionLook
     [Season(12, 1, 2, 29)]
     Winter,
 
-    Classic,
+    WarpSpeed,
 }

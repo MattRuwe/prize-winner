@@ -8,9 +8,9 @@ namespace PickAName.Tests.Architecture;
 /// <summary>
 /// CAP-07-BR-01, BR-03: every look a host can pick has all its parts (more-looks plan B1; docs/dev/adding-a-look.md): a
 /// <see cref="LookParts"/> with a label and winner's words, a picture, a stylesheet, a shape for the name board, and a
-/// line in the browser tests' and the load test's lists. Classic's styles are the variables on <c>:root</c> in
-/// <c>app.css</c>, and it has no board. Every other look's block sets each of those colors and fonts itself, and the ones
-/// <c>looks.css</c> uses; one left out would show in Classic's navy, or not at all (session-looks plan A2).
+/// line in the browser tests' and the load test's lists. The variables on <c>:root</c>
+/// in <c>app.css</c> are defaults. Every look's block sets each of those colors and fonts itself, and the ones
+/// <c>looks.css</c> uses; one left out would show in the default navy, or not at all (session-looks plan A2).
 /// <c>--pan-rail</c> belongs to the enlarged QR view (CAP-03-BR-14), so no look sets it. The files every look shares name
 /// no look, so a new one changes none of them.
 /// </summary>
@@ -21,7 +21,7 @@ public partial class LookStylesGuardTests
 
     private const string WebRoot = "src/PickAName.UI/wwwroot/";
 
-    /// <summary>What every look shares. "classic" is in both: it is the look they leave alone.</summary>
+    /// <summary>What every look shares.</summary>
     private static readonly string[] Shared = ["css/looks.css", "js/nameboard.js", "js/confetti.js"];
 
     /// <summary>Lists in projects that can't see <see cref="SessionLook"/>.</summary>
@@ -45,12 +45,12 @@ public partial class LookStylesGuardTests
     public void EveryLookHasAllItsParts()
     {
         var looks = Enum.GetValues<SessionLook>();
-        var classics = VariablesIn(Block(ReadWeb("app.css")!, ":root")!);
+        var defaults = VariablesIn(Block(ReadWeb("app.css")!, ":root")!);
         var shared = Needed().Matches(WithoutComments(ReadWeb("css/looks.css")!)).Select(m => m.Groups[1].Value).ToArray();
-        string[] required = [.. classics.Concat(shared).Concat(MudBlazor).Distinct()];
+        string[] required = [.. defaults.Concat(shared).Concat(MudBlazor).Distinct()];
 
         Assert.IsGreaterThanOrEqualTo(5, looks.Length, "Too few looks checked; has SessionLook moved?");
-        Assert.IsGreaterThanOrEqualTo(15, classics.Length, "Too few variables on :root in app.css; has Classic moved?");
+        Assert.IsGreaterThanOrEqualTo(15, defaults.Length, "Too few variables on :root in app.css; have the defaults moved?");
         Assert.IsGreaterThanOrEqualTo(20, shared.Distinct().Count(), "Too few variables used in looks.css.");
 
         var problems = new List<string>();
@@ -65,10 +65,10 @@ public partial class LookStylesGuardTests
 
             if (string.IsNullOrWhiteSpace(parts.Label)) problems.Add($"{look}: no label");
             if (parts.StillScene(SampleNames.Draw()) is null) problems.Add($"{look}: no still scene");
-            if (look != SessionLook.Classic && parts.WinnerWords is null) problems.Add($"{look}: no words for the winner's card");
+            if (parts.WinnerWords is null) problems.Add($"{look}: no words for the winner's card");
             if (ReadWeb(parts.Picture) is null) problems.Add($"{look}: no picture at wwwroot/{parts.Picture}");
             problems.AddRange(Lists.Where(l => !Read(l)!.Contains($"\"{parts.Attribute}\"")).Select(l => $"{look}: not in {l}"));
-            if (look != SessionLook.Classic) problems.AddRange(Problems(parts.Attribute, ReadWeb, required));
+            problems.AddRange(Problems(parts.Attribute, ReadWeb, required));
         }
 
         Assert.IsEmpty(problems, "See docs/dev/adding-a-look.md:\n" + string.Join("\n", problems));

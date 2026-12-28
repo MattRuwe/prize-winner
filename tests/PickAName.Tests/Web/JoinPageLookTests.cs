@@ -46,7 +46,7 @@ public class JoinPageLookTests
     [DataRow(SessionLook.Summer, "summer")]
     [DataRow(SessionLook.Fall, "fall")]
     [DataRow(SessionLook.Winter, "winter")]
-    [DataRow(SessionLook.Classic, "classic")]
+    [DataRow(SessionLook.WarpSpeed, "warp-speed")]
     public async Task AC_07_05_PrerenderedJoinPageCarriesTheSessionsLook(SessionLook look, string expected)
     {
         foreach (var app in new[] { _march15, _december26 })
@@ -84,7 +84,7 @@ public class JoinPageLookTests
         var december = OptionsIn(await ReadAsync(_december26, "/new"));
 
         CollectionAssert.AreEqual(new[] { "spring", "name-stickers", "game-show" }, march.Looks.Take(3).ToArray());
-        Assert.AreEqual("classic", march.Looks[^1]);
+        Assert.AreEqual("warp-speed", march.Looks[^1]);
         CollectionAssert.DoesNotContain(march.Looks, "winter-holidays");
         Assert.AreEqual("spring", march.Picked);
         CollectionAssert.AreEqual(march.Looks.Skip(1).Prepend("winter").Prepend("winter-holidays").ToArray(), december.Looks);

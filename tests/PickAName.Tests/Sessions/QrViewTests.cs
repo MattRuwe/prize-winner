@@ -136,7 +136,7 @@ public class QrViewTests
     }
 
     // AC-03-33, CAP-03-BR-14: the shown winner stays the session's through Enlarge and Shrink, so the
-    // overlay "🏆 Ana 🏆" shows again after shrinking (the host screen hides it while enlarged).
+    // winner overlay, with Ana in it, shows again after shrinking (the host screen hides it while enlarged).
     [TestMethod]
     public void AC_03_33_TheShownWinnerSurvivesEnlargeAndShrink()
     {

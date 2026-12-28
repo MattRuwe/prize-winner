@@ -1,15 +1,15 @@
-/* What the looks other than Classic share (CAP-07; session-looks plan A2, more-looks plan B1). Each look's own colors,
-   scene and shapes are css/looks/<look>.css, which load after this one. Classic is app.css: its values are the
-   ones on :root there, and nothing here applies to it.
+/* What the looks share (CAP-07; session-looks plan A2, more-looks plan B1). Each look's own colors, scene and shapes are
+   css/looks/<look>.css, which load after this one. A rule here that has to win over app.css or MudBlazor carries
+   [data-look] twice; a look's own file does too, and wins by coming later (warp-speed plan D6).
 
    A page's root element says its look with data-look. A look's first block sets, on the body, the variables app.css,
    this file and MudBlazor use, so the pages, the top bar and the dialogs follow with no second theme. No rule here
-   names a look other than Classic: what differs is a variable, or a rule in the look's own file. No look sets
+   names a look: what differs is a variable, or a rule in the look's own file. No look sets
    --pan-rail, which body:has(.host-enlarged) owns. */
 
 /* ── Lettering ─────────────────────────────────────────────────────────────────────────────────── */
 /* --pan-body for reading, --pan-heading for headings, --pan-display for names and the winner. */
-body:has([data-look]:not([data-look="classic"])) {
+body:has([data-look][data-look]) {
     --mud-typography-default-family: var(--pan-body);
     --mud-typography-body1-family: var(--pan-body);
     --mud-typography-body2-family: var(--pan-body);
@@ -32,129 +32,130 @@ body:has([data-look]:not([data-look="classic"])) {
     --mud-typography-h6-weight: var(--pan-heading-weight);
 }
 
-body:has([data-look]:not([data-look="classic"])) .wordmark {
+body:has([data-look][data-look]) .wordmark {
     font-size: 1.5rem;
 }
 
-/* Chunky buttons that press down. The outline is drawn inside, so a button takes no more room than in
-   Classic, and the enlarged QR view still fits exactly (CAP-03-BR-14). */
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button {
+/* Chunky buttons that press down. The outline is drawn inside, so a button takes no more room than
+   MudBlazor gives it, and the enlarged QR view still fits exactly (CAP-03-BR-14). */
+body:has([data-look][data-look]) .mud-button-root.mud-button {
     border-radius: var(--pan-button-radius, 14px);
     font-weight: 700;
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-filled {
+body:has([data-look][data-look]) .mud-button-root.mud-button-filled {
     box-shadow: 0 5px 0 var(--pan-press-main);
     transition: transform 0.08s, box-shadow 0.08s, background-color 0.2s;
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-filled-warning {
+body:has([data-look][data-look]) .mud-button-root.mud-button-filled-warning {
     box-shadow: 0 6px 0 var(--pan-press);
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-filled-error {
+body:has([data-look][data-look]) .mud-button-root.mud-button-filled-error {
     box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-filled:active {
+body:has([data-look][data-look]) .mud-button-root.mud-button-filled:active {
     transform: translateY(4px);
     box-shadow: 0 1px 0 var(--pan-press-main);
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-filled:disabled {
+body:has([data-look][data-look]) .mud-button-root.mud-button-filled:disabled {
     transform: none;
     box-shadow: none;
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-outlined {
+body:has([data-look][data-look]) .mud-button-root.mud-button-outlined {
     border-color: transparent;
     box-shadow: inset 0 0 0 2px currentColor;
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-outlined-primary {
+body:has([data-look][data-look]) .mud-button-root.mud-button-outlined-primary {
     color: var(--pan-ink);
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-outlined:disabled {
+body:has([data-look][data-look]) .mud-button-root.mud-button-outlined:disabled {
     color: var(--mud-palette-action-disabled);
 }
 
-body:has([data-look]:not([data-look="classic"])) .draw-controls .mud-button-root {
+body:has([data-look][data-look]) .draw-controls .mud-button-root {
     font-size: 1.25rem;
 }
 
 /* The site's name scrolls away with the page, so it never sits on the QR code or a heading. */
-body:has([data-look]:not([data-look="classic"])) .top-bar.mud-appbar {
+body:has([data-look][data-look]) .top-bar.mud-appbar {
     position: absolute;
 }
 
 /* A notice sits on the page's own color and on the bright backgrounds alike, so it is a solid box. */
-body:has([data-look]:not([data-look="classic"])) .mud-alert {
+body:has([data-look][data-look]) .mud-alert {
     background: var(--pan-box);
     color: var(--pan-ink);
     box-shadow: inset 0 0 0 2px var(--mud-palette-info);
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-dialog {
+body:has([data-look][data-look]) .mud-dialog {
     border-radius: 22px;
 }
 
-body:has([data-look]:not([data-look="classic"])) .mud-dialog .mud-dialog-actions {
+body:has([data-look][data-look]) .mud-dialog .mud-dialog-actions {
     padding: 8px 16px 18px;
     gap: 0.5rem;
 }
 
-body:has([data-look]:not([data-look="classic"])) .manage-box,
-body:has([data-look]:not([data-look="classic"])) .reconnect-modal {
+body:has([data-look][data-look]) .manage-box,
+body:has([data-look][data-look]) .reconnect-modal {
     border-radius: 18px;
 }
 
-body:has([data-look]:not([data-look="classic"])) #components-reconnect-modal .reconnect-reload {
+body:has([data-look][data-look]) #components-reconnect-modal .reconnect-reload {
     border-radius: 999px;
 }
 
-body:has([data-look]:not([data-look="classic"])) .copy-failed button:focus-visible {
+body:has([data-look][data-look]) .copy-failed button:focus-visible {
     outline-color: var(--pan-on-solid);
 }
 
 /* The big lettering is for names and headings; numbers stay in the plain one, which is narrower. */
-[data-look]:not([data-look="classic"]) .join-code,
-[data-look]:not([data-look="classic"]) .entrant-count-number {
+[data-look][data-look] .join-code,
+[data-look][data-look] .entrant-count-number {
     font-family: var(--pan-body);
     font-weight: 800;
 }
 
-[data-look]:not([data-look="classic"]) .entrant-count-number {
+[data-look][data-look] .entrant-count-number {
     color: var(--mud-palette-warning);
 }
 
 /* CAP-07-BR-11: the picture already holds the code's own white margin, four modules wide. The ring goes
    around it, and the rounding stays inside the margin. */
-[data-look]:not([data-look="classic"]) .qr-image {
+[data-look][data-look] .qr-image {
     border-radius: 12px;
     box-shadow: 0 0 0 3px var(--pan-edge);
 }
 
-[data-look]:not([data-look="classic"]) .manage-people {
+[data-look][data-look] .manage-people {
     border-left: none;
 }
 
-[data-look]:not([data-look="classic"]) .manage-title {
+[data-look][data-look] .manage-title {
     font-size: 1.6rem;
 }
 
-[data-look]:not([data-look="classic"]) .free-for-your-event {
+[data-look][data-look] .free-for-your-event {
     opacity: 1;
 }
 
 /* ── The scene behind the names ────────────────────────────────────────────────────────────────── */
-[data-look]:not([data-look="classic"]) .sky {
+[data-look][data-look] .sky {
     overflow: hidden;
     background: var(--pan-scene);
 }
 
 /* ── The name board (nameboard.js) ─────────────────────────────────────────────────────────────── */
 .name-board,
+.nb-backdrop,
 .nb-decor,
 .nb-blanks,
 .nb-places {
@@ -162,7 +163,7 @@ body:has([data-look]:not([data-look="classic"])) .copy-failed button:focus-visib
     inset: 0;
 }
 
-/* CAP-03-BR-14: the enlarged QR view shows its list instead. The board stays in the page, as the canvas does. */
+/* CAP-03-BR-14: the enlarged QR view shows its list instead. The board stays in the page and keeps its names. */
 body:has(.host-enlarged) .name-board,
 body:has(.host-enlarged) .confetti-layer {
     visibility: hidden;
@@ -281,14 +282,14 @@ body:has(.host-enlarged) .confetti-layer {
 
 /* Once it has landed the big display has the name, so its own place only lights up: grown, it could run off the board
    or touch the winner. */
-[data-look]:not([data-look="classic"]) .name-board:not(.nb-revealing) .nb-lit {
+[data-look][data-look] .name-board:not(.nb-revealing) .nb-lit {
     scale: 1;
 }
 
 /* ── The winner (WinnerCard.razor) ─────────────────────────────────────────────────────────────── */
 /* nameboard.js puts it in the middle of the part of the board that can be seen and sizes the name (CAP-07-BR-08,
    BR-12). Its font-size is the unit everything in it is drawn by. */
-[data-look]:not([data-look="classic"]) .starfield-winner-overlay {
+[data-look][data-look] .starfield-winner-overlay {
     left: var(--winner-x, calc((100vw + var(--pan-rail)) / 2));
     top: var(--winner-y, 50%);
     right: auto;
@@ -297,8 +298,6 @@ body:has(.host-enlarged) .confetti-layer {
     color: inherit;
     font-size: var(--winner-unit, 10px);
     line-height: 1.1;
-    text-shadow: none;
-    animation: none;
 }
 
 .winner-card {
@@ -379,13 +378,13 @@ body:has(.host-enlarged) .confetti-layer {
 
 /* ── The enlarged QR view's names (CAP-03-BR-14) ───────────────────────────────────────────────── */
 /* Each name on its own label. Colored from the oldest up, so a join never recolors the ones already there. */
-[data-look]:not([data-look="classic"]) .entrant-list {
+[data-look][data-look] .entrant-list {
     color: var(--label-ink);
     font-family: var(--label-font, var(--pan-body));
     font-weight: var(--label-weight, 700);
 }
 
-[data-look]:not([data-look="classic"]) .entrant-list-name {
+[data-look][data-look] .entrant-list-name {
     margin-bottom: 0.45rem;
     padding: 0.3rem 0.8rem;
     border-radius: 0.6rem;
@@ -393,13 +392,13 @@ body:has(.host-enlarged) .confetti-layer {
     background: var(--label-paper);
 }
 
-[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n + 1) { --label: var(--label-1); }
-[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n + 2) { --label: var(--label-2); }
-[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n + 3) { --label: var(--label-3); }
-[data-look]:not([data-look="classic"]) .entrant-list-name:nth-last-child(4n) { --label: var(--label-4); }
+[data-look][data-look] .entrant-list-name:nth-last-child(4n + 1) { --label: var(--label-1); }
+[data-look][data-look] .entrant-list-name:nth-last-child(4n + 2) { --label: var(--label-2); }
+[data-look][data-look] .entrant-list-name:nth-last-child(4n + 3) { --label: var(--label-3); }
+[data-look][data-look] .entrant-list-name:nth-last-child(4n) { --label: var(--label-4); }
 
 /* The newest name, first in the list. */
-[data-look]:not([data-look="classic"]) .entrant-list-name:first-child {
+[data-look][data-look] .entrant-list-name:first-child {
     background: var(--newest-paper);
     color: var(--newest-ink);
     border-color: var(--newest-paper);
@@ -441,7 +440,7 @@ body:has(.host-enlarged) .confetti-layer {
     font-size: 7em;
 }
 
-[data-look]:not([data-look="classic"]) .page-title.mud-typography {
+[data-look][data-look] .page-title.mud-typography {
     line-height: 1.05;
 }
 
@@ -459,8 +458,8 @@ body:has(.host-enlarged) .confetti-layer {
     box-shadow: 0 8px 0 var(--pan-shade);
 }
 
-[data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message)::before,
-[data-look]:not([data-look="classic"]).message-page::before {
+[data-look][data-look] :is(.entrant-view, .join-message)::before,
+[data-look][data-look].message-page::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -468,19 +467,19 @@ body:has(.host-enlarged) .confetti-layer {
     background: var(--pan-scene);
 }
 
-[data-look]:not([data-look="classic"]) .phone-sky::before {
+[data-look][data-look] .phone-sky::before {
     content: none;
 }
 
-body:has([data-look]:not([data-look="classic"]).message-page) .top-bar.mud-appbar,
-body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message)) .top-bar.mud-appbar,
-[data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message),
-[data-look]:not([data-look="classic"]) .phone-sky,
-[data-look]:not([data-look="classic"]) .phone-sky :is(.entrant-session-name, .entered-label).mud-typography {
+body:has([data-look][data-look].message-page) .top-bar.mud-appbar,
+body:has([data-look][data-look] :is(.entrant-view, .join-message)) .top-bar.mud-appbar,
+[data-look][data-look] :is(.entrant-view, .join-message),
+[data-look][data-look] .phone-sky,
+[data-look][data-look] .phone-sky :is(.entrant-session-name, .entered-label).mud-typography {
     color: var(--pan-on-sky);
 }
 
-[data-look]:not([data-look="classic"]) .phone-card {
+[data-look][data-look] .phone-card {
     padding: 1.5rem 1.25rem 1.75rem;
     border-radius: 24px;
     background: var(--pan-box);
@@ -488,19 +487,19 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
     box-shadow: 0 9px 0 rgba(0, 0, 0, 0.26);
 }
 
-[data-look]:not([data-look="classic"]) .phone-sky .entrant-session-name.mud-typography {
+[data-look][data-look] .phone-sky .entrant-session-name.mud-typography {
     font-family: var(--pan-body);
     font-size: 1.15rem;
     font-weight: 700;
 }
 
-[data-look]:not([data-look="classic"]) .entered-label.mud-typography {
+[data-look][data-look] .entered-label.mud-typography {
     font-weight: 600;
     margin-bottom: 1.25rem;
 }
 
 /* The entrant's name on their own sticker, tile or ball. */
-[data-look]:not([data-look="classic"]) .name-badge {
+[data-look][data-look] .name-badge {
     box-sizing: border-box;
     width: min(100%, 340px);
     margin: 0 auto;
@@ -510,29 +509,29 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
     justify-content: center;
 }
 
-[data-look]:not([data-look="classic"]) .name-badge .trophy {
+[data-look][data-look] .name-badge .trophy {
     width: 52px;
     height: 52px;
     margin-bottom: 8px;
 }
 
-[data-look]:not([data-look="classic"]) .entered-name.mud-typography {
+[data-look][data-look] .entered-name.mud-typography {
     max-width: 100%;
     font-family: var(--pan-display);
     text-wrap: balance;
 }
 
-[data-look]:not([data-look="classic"]) .name-short.mud-typography { font-size: min(3.75rem, 15vw); }
+[data-look][data-look] .name-short.mud-typography { font-size: min(3.75rem, 15vw); }
 
-[data-look]:not([data-look="classic"]) .name-medium.mud-typography { font-size: min(2.6rem, 10.5vw); }
+[data-look][data-look] .name-medium.mud-typography { font-size: min(2.6rem, 10.5vw); }
 
-[data-look]:not([data-look="classic"]) .name-long.mud-typography { font-size: min(2rem, 8vw); }
+[data-look][data-look] .name-long.mud-typography { font-size: min(2rem, 8vw); }
 
-[data-look]:not([data-look="classic"]) .phone-won .name-badge {
+[data-look][data-look] .phone-won .name-badge {
     animation: winner-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
-[data-look]:not([data-look="classic"]) .winner-message.mud-typography {
+[data-look][data-look] .winner-message.mud-typography {
     margin-top: 2.75rem;
     color: var(--pan-on-sky);
 }
@@ -546,17 +545,17 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
 /* ── Narrow screens ────────────────────────────────────────────────────────────────────────────── */
 @media (max-width: 760px) {
     /* Manage people covers the page under the top bar here, so the bar stays (CAP-06-BR-11). */
-    body:has([data-look]:not([data-look="classic"])):has(.manage-people) .top-bar.mud-appbar {
+    body:has([data-look][data-look]):has(.manage-people) .top-bar.mud-appbar {
         position: fixed;
     }
 
     /* The board is behind the rail here, so the page goes on below it and the names have somewhere to show. */
-    [data-look]:not([data-look="classic"]) .rail:has(.host-standard) {
+    [data-look][data-look] .rail:has(.host-standard) {
         margin-bottom: 78svh;
         border-radius: 0 0 26px 26px;
     }
 
-    [data-look]:not([data-look="classic"]) .starfield-winner-overlay {
+    [data-look][data-look] .starfield-winner-overlay {
         top: auto;
         bottom: 1.5rem;
         transform: translateX(-50%);
@@ -573,16 +572,16 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
         font-size: 6.6px;
     }
 
-    [data-look]:not([data-look="classic"]) .entrant-list {
+    [data-look][data-look] .entrant-list {
         background: none;
     }
 
     /* The enlarged QR view shows the scene behind the site's name here. */
-    body:has([data-look]:not([data-look="classic"]) .host-enlarged) .top-bar.mud-appbar {
+    body:has([data-look][data-look] .host-enlarged) .top-bar.mud-appbar {
         color: var(--pan-on-sky);
     }
 
-    body:has([data-look]:not([data-look="classic"]) .host-enlarged) .sky {
+    body:has([data-look][data-look] .host-enlarged) .sky {
         visibility: visible;
     }
 }
@@ -596,20 +595,20 @@ body:has([data-look]:not([data-look="classic"]) :is(.entrant-view, .join-message
         display: none;
     }
 
-    [data-look]:not([data-look="classic"]) :is(.sky, .phone-sky, .entrant-view, .join-message, .starfield-winner-overlay, .name-badge),
-    [data-look]:not([data-look="classic"]) :is(.sky, .phone-sky, .starfield-winner-overlay, .name-badge) *,
-    [data-look]:not([data-look="classic"]).message-page::before,
-    [data-look]:not([data-look="classic"]) :is(.sky, .sky *, .entrant-view, .join-message, .starfield-winner-overlay *, .name-badge, .name-badge *)::before,
-    [data-look]:not([data-look="classic"]) :is(.sky, .sky *, .entrant-view, .join-message, .starfield-winner-overlay *, .name-badge, .name-badge *)::after {
+    [data-look][data-look] :is(.sky, .phone-sky, .entrant-view, .join-message, .starfield-winner-overlay, .name-badge),
+    [data-look][data-look] :is(.sky, .phone-sky, .starfield-winner-overlay, .name-badge) *,
+    [data-look][data-look].message-page::before,
+    [data-look][data-look] :is(.sky, .sky *, .entrant-view, .join-message, .starfield-winner-overlay *, .name-badge, .name-badge *)::before,
+    [data-look][data-look] :is(.sky, .sky *, .entrant-view, .join-message, .starfield-winner-overlay *, .name-badge, .name-badge *)::after {
         animation: none !important;
         transition: none !important;
     }
 
-    [data-look]:not([data-look="classic"]) .nb-lit {
+    [data-look][data-look] .nb-lit {
         scale: none !important;
     }
 
-    body:has([data-look]:not([data-look="classic"])) .mud-button-root.mud-button-filled:active {
+    body:has([data-look][data-look]) .mud-button-root.mud-button-filled:active {
         transform: none;
     }
 

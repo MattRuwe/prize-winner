@@ -48,7 +48,7 @@ public class SessionLooksTests : SessionLooksTestBase
 
         // Typed and switched over the circuit too: the session is created with them.
         await form.CreateButton.ClickAsync();
-        var host = new HostScreenPage(Page, Looks.GameShow);
+        var host = new HostScreenPage(Page);
         await Expect(host.SessionName).ToHaveTextAsync("Holiday Party");
         Assert.IsFalse(await TestApi.KeepDisconnectedEntrantsAsync(host.SessionId));
         await Looks.ExpectAsync(Page, Looks.GameShow);
@@ -90,8 +90,7 @@ public class SessionLooksTests : SessionLooksTestBase
         await Looks.ExpectAsync(Page, look);
         await host.WaitForStarfieldRunningAsync();
         await Expect(Page.GetByRole(AriaRole.Radio)).ToHaveCountAsync(0);
-        await Expect(host.Starfield).ToHaveCountAsync(look == Looks.Classic ? 1 : 0);
-        await Expect(host.NameBoard).ToHaveCountAsync(look == Looks.Classic ? 0 : 1);
+        await Expect(host.NameBoard).ToHaveCountAsync(1);
     }
 
     [TestMethod]
@@ -103,7 +102,7 @@ public class SessionLooksTests : SessionLooksTestBase
         await host.ExpectStandardAsync();
         await Looks.ExpectAsync(Page, Looks.PrizeBalls);
 
-        var second = await OpenHostTabAsync(host.SessionId, Looks.PrizeBalls);
+        var second = await OpenHostTabAsync(host.SessionId);
         await second.ExpectStandardAsync();
         await Looks.ExpectAsync(second.Page, Looks.PrizeBalls);
     }

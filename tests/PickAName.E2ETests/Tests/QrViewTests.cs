@@ -46,7 +46,7 @@ public class QrViewTests : PlaywrightTestBase
         await Expect(host.ManagePeople).ToHaveTextAsync("Manage people");
         await Expect(host.EndSession).ToBeVisibleAsync();
         await Expect(host.ShowWinner).ToHaveCountAsync(0);
-        await Expect(host.Starfield).ToBeHiddenAsync();
+        await Expect(host.NameBoard).ToBeHiddenAsync();
         Assert.IsTrue(await TestApi.QrEnlargedAsync(host.SessionId), "The session isn't enlarged.");
 
         var enlarged = await host.QrWidthAsync();
@@ -97,9 +97,9 @@ public class QrViewTests : PlaywrightTestBase
 
     // Also in Game show, which has the widest lettering (session-looks plan Phase 2).
     [TestMethod]
-    [DataRow(1366, 768, Looks.Classic)]
-    [DataRow(1024, 768, Looks.Classic)]
-    [DataRow(375, 667, Looks.Classic)]
+    [DataRow(1366, 768, Looks.WarpSpeed)]
+    [DataRow(1024, 768, Looks.WarpSpeed)]
+    [DataRow(375, 667, Looks.WarpSpeed)]
     [DataRow(1366, 768, Looks.GameShow)]
     [DataRow(1024, 768, Looks.GameShow)]
     [DataRow(375, 667, Looks.GameShow)]
@@ -147,8 +147,8 @@ public class QrViewTests : PlaywrightTestBase
     // CAP-03-BR-14: on the smallest screen, before anyone joins, the empty-state line still fits under the
     // controls in a view that can't scroll (manage-entrants plan A9).
     [TestMethod]
-    [DataRow(SixtyCharacters, Looks.Classic)]
-    [DataRow(null, Looks.Classic)]
+    [DataRow(SixtyCharacters, Looks.WarpSpeed)]
+    [DataRow(null, Looks.WarpSpeed)]
     [DataRow(SixtyCharacters, Looks.GameShow)]
     [DataRow(null, Looks.GameShow)]
     public async Task AC_03_30_EverythingFitsOnAPhoneBeforeAnyoneJoins(string? name, string look)
@@ -232,7 +232,7 @@ public class QrViewTests : PlaywrightTestBase
 
         await host.ShrinkQrAsync();
         await Expect(host.WinnerOverlay).ToBeVisibleAsync();
-        await Expect(host.WinnerOverlay).ToHaveTextAsync(HostScreenPage.OverlayText("Ana"));
+        await Expect(host.WinnerName).ToHaveTextAsync("Ana");
     }
 
     [TestMethod]
@@ -275,7 +275,7 @@ public class QrViewTests : PlaywrightTestBase
 
     // ---------------------------------------------------------------------------------------------
 
-    private async Task<HostScreenPage> CreateAsync(string? name, bool keepDisconnectedEntrants = true, string look = Looks.Classic)
+    private async Task<HostScreenPage> CreateAsync(string? name, bool keepDisconnectedEntrants = true, string look = Looks.WarpSpeed)
     {
         var form = new CreateSessionPage(Page);
         await form.OpenAsync();

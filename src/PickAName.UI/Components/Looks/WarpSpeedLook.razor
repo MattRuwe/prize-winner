@@ -1,0 +1,56 @@
+@inherits LookParts
+@* Warp speed (CAP-07-DEC-24): a calm flight through a deep field of stars that jumps to light speed on a draw. The stars are
+   js/looks/warp-speed.js on the host screen, and a still picture of them, looks/warp-speed-stars.svg, everywhere else. *@
+
+@code {
+    public override SessionLook Look => SessionLook.WarpSpeed;
+
+    public override string Label => "Warp speed";
+
+    /// <summary>Orbitron for headings and the winner; Titillium Web, plain and open, for names and everything read.</summary>
+    public override string Fonts => "Orbitron:wght@600..900&family=Titillium+Web:wght@400;600;700";
+
+    public override RenderFragment WinnerWords => @<div class="winner-words"><span>Light speed winner!</span></div>;
+
+    /// <summary>A star with the streaks of the jump behind it.</summary>
+    public override RenderFragment Badge(bool hasWon) => Star;
+
+    // A still frame of the flight: the farther a name is from the middle, the nearer it is, and the bigger.
+    public override RenderFragment StillScene(IReadOnlyList<string> names) => @<text>
+        <div class="warp-stars"></div>
+        @foreach (var ((x, y, size, i), name) in Places.Zip(names))
+        {
+            <div class="still-spot" style="--x:@x;--y:@y;font-size:@(size)em">
+                <div class="@($"nb-item nb-v{i}")"><div class="nb-box"><span class="nb-text">@name</span></div></div>
+            </div>
+        }
+        <div class="still-star"><div class="winner-card"><div class="winner-body">@WinnerWords<div class="winner-name">Your name</div></div></div></div>
+    </text>;
+
+    private static readonly RenderFragment Star =
+        @<svg class="warp-star" aria-hidden="true" viewBox="0 0 120 60">
+            <g fill="currentColor">
+                <path d="M4 58 46 36 47.500 39z" opacity=".55" />
+                <path d="M22 60 50 42 51.500 44z" opacity=".8" />
+                <path d="M0 42 42 31 42.500 33.500z" opacity=".35" />
+            </g>
+            <path fill="currentColor" d="M72 2q3 21 28 26-25 5-28 26-3-21-28-26 25-5 28-26z" />
+        </svg>;
+
+    // Left %, top %, size, color.
+    private static readonly (int X, int Y, double Size, int Color)[] Places =
+    [
+        (17, 14, 1.35, 1),
+        (50, 9, 1.1, 0),
+        (83, 16, 1.4, 2),
+        (30, 29, 0.85, 3),
+        (68, 28, 0.8, 4),
+        (10, 47, 1.25, 0),
+        (90, 50, 1.3, 3),
+        (31, 71, 0.85, 4),
+        (69, 72, 0.9, 1),
+        (16, 86, 1.45, 2),
+        (52, 91, 1.15, 0),
+        (84, 87, 1.4, 1),
+    ];
+}

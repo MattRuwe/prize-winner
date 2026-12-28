@@ -11,7 +11,7 @@ using PickAName.LoadTest;
 //   dotnet run --project tools/load/PickAName.LoadTest -- --url https://<azure address> --phones 500 --draw
 //
 // --draw (CAP-05 plan Phase 4) then presses Show Winner and times the landing with every name in the
-// starfield. --look (CAP-07) runs it in another look, whose names are on the name board instead.
+// starfield. --look (CAP-07) runs it in another look than Warp speed.
 //
 // tools/load/README.md says what it needs, how to read the result, and how to read the server's CPU
 // and memory for the run's window.
@@ -40,13 +40,11 @@ namespace PickAName.LoadTest
 {
     internal sealed record LoadOptions(Uri Url, int Phones, int MinFreeMegabytes, int Browsers, int Renderers, int HoldSeconds, bool Headed, bool Draw, string Look)
     {
-        public const string Classic = "classic";
-
         /// <summary>The looks as the create form's test ids and the page's data-look name them (CAP-07-BR-01).</summary>
-        private static readonly string[] Looks = [Classic, "name-stickers", "game-show", "prize-balls", "arcade", "space-launch", "carnival", "movie-night", "campfire", "corkboard", "halloween", "winter-holidays", "spring", "summer", "fall", "winter"];
+        private static readonly string[] Looks = ["name-stickers", "game-show", "prize-balls", "arcade", "space-launch", "carnival", "movie-night", "campfire", "corkboard", "halloween", "winter-holidays", "spring", "summer", "fall", "winter", DefaultLook];
 
-        /// <summary>The browser code that shows this look's names; both answer the same calls (session-looks plan A4).</summary>
-        public string Display => Look == Classic ? "window.starfield" : "window.nameboard";
+        /// <summary>The heaviest on the host's browser: its stars move on every frame, a reveal included.</summary>
+        private const string DefaultLook = "warp-speed";
 
         public const string Usage = """
             Usage: dotnet run --project tools/load/PickAName.LoadTest -- --url <base address> [options]
@@ -58,7 +56,7 @@ namespace PickAName.LoadTest
               --hold-seconds <n>  keep every phone open this long after the entries (default 60)
               --headed            show the browser windows
               --draw              after the entries, press Show Winner and time the landing (CAP-05)
-              --look <look>       classic (default), name-stickers, game-show or prize-balls (CAP-07)
+              --look <look>       warp-speed (default) or any other look, as in data-look (CAP-07)
             """;
 
         public static LoadOptions Parse(string[] args)
@@ -67,7 +65,7 @@ namespace PickAName.LoadTest
             int phones = 500, minFree = 2048, browsers = 4, renderers = 4, hold = 60;
             var headed = false;
             var draw = false;
-            var look = Classic;
+            var look = DefaultLook;
             for (var i = 0; i < args.Length; i++)
             {
                 string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
@@ -140,8 +138,8 @@ namespace PickAName.LoadTest
 
             using var playwright = await Playwright.CreateAsync();
 
-            // The host gets a browser of its own: its starfield animates every name on every frame, as on
-            // the projector laptop, and must not share a renderer process with phones.
+            // The host gets a browser of its own: its names and stars move on every frame, as on
+            // the projector laptop, and it must not share a renderer process with phones.
             await using var hostBrowser = await playwright.Chromium.LaunchAsync(new() { Headless = !options.Headed });
             var hostContext = await hostBrowser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
             hostContext.SetDefaultTimeout((float)PageTimeout.TotalMilliseconds);
@@ -248,22 +246,19 @@ namespace PickAName.LoadTest
             await hostPage.GetByTestId("create-button").ClickAsync();
             await Assertions.Expect(hostPage).ToHaveURLAsync(HostScreenUrl(), new() { Timeout = (float)PageTimeout.TotalMilliseconds });
             await hostPage.GetByTestId("host-screen").WaitForAsync();
-            await hostPage.WaitForFunctionAsync($"() => {options.Display} && {options.Display}.isRunning()");
-            if (options.Look != LoadOptions.Classic)
-            {
-                // The name board shows only in the standard view, so the entries are timed against it (CAP-07-BR-07).
-                await hostPage.GetByTestId("shrink-qr").ClickAsync();
-                await hostPage.GetByTestId("show-winner").WaitForAsync();
-            }
+            await hostPage.WaitForFunctionAsync("() => window.nameboard && window.nameboard.isRunning()");
+            // The name board shows only in the standard view, so the entries are timed against it (CAP-07-BR-07).
+            await hostPage.GetByTestId("shrink-qr").ClickAsync();
+            await hostPage.GetByTestId("show-winner").WaitForAsync();
 
             return HostScreenUrl().Match(hostPage.Url).Groups[1].Value;
         }
 
         /// <summary>
-        /// Plan A18: the host page reports each name the first time it appears in the starfield or on the name board, through an
+        /// Plan A18: the host page reports each name the first time it appears on the name board, through an
         /// exposed function, so the time is taken on this process's clock. It polls every 50 ms. While the
         /// session is in the enlarged QR view (where a new session opens, CAP-03-BR-13) the names are read
-        /// from its list, which the room sees, not from the hidden starfield (big-qr plan A7).
+        /// from its list, which the room sees, not from the hidden board (big-qr plan A7).
         /// </summary>
         private async Task WatchNamesAsync(IPage hostPage)
         {
@@ -284,7 +279,7 @@ namespace PickAName.LoadTest
                     const list = document.querySelector('[data-testid=entrant-list]');
                     const names = list
                       ? Array.from(list.querySelectorAll('[data-testid=entrant-list-name]'), e => e.textContent)
-                      : {{options.Display}}.currentNames();
+                      : window.nameboard.currentNames();
                     for (const name of names) {
                       if (!seen.has(name)) { seen.add(name); window.__loadSeen(name); }
                     }
@@ -298,7 +293,7 @@ namespace PickAName.LoadTest
 
         /// <summary>
         /// CAP-05 plan Phase 4: presses Show Winner on the host and times the press to the overlay, then checks
-        /// the starfield or the name board has the overlay's name as the winner, with every name in hand.
+        /// the name board has the overlay's name as the winner, with every name in hand.
         /// </summary>
         private async Task<DrawRun> DrawAsync(IPage hostPage)
         {
@@ -317,17 +312,14 @@ namespace PickAName.LoadTest
                 var pressed = _clock.Elapsed;
                 await button.ClickAsync();
                 var overlay = hostPage.GetByTestId("winner-overlay");
-                // Classic's overlay is "🏆 <name> 🏆"; the other looks have the name in a display of their own (CAP-07-BR-08).
-                var classic = options.Look == LoadOptions.Classic;
-                var shown = classic ? overlay : overlay.GetByTestId("winner-name");
-                await Assertions.Expect(shown).ToHaveTextAsync(new Regex(classic ? "^🏆 .+ 🏆$" : ".+"), new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+                var shown = overlay.GetByTestId("winner-name");
+                await Assertions.Expect(shown).ToHaveTextAsync(new Regex(".+"), new() { Timeout = (float)PageTimeout.TotalMilliseconds });
                 var landedMs = (_clock.Elapsed - pressed).TotalMilliseconds;
-                var text = (await shown.TextContentAsync())!.Trim();
-                var winner = classic ? text["🏆 ".Length..^" 🏆".Length] : text;
-                await hostPage.WaitForFunctionAsync($"name => {options.Display}.currentWinner() === name", winner,
+                var winner = (await shown.TextContentAsync())!.Trim();
+                await hostPage.WaitForFunctionAsync("name => window.nameboard.currentWinner() === name", winner,
                     new() { Timeout = (float)PageTimeout.TotalMilliseconds });
                 // The board shows only the names that fit; allNames is everyone it takes turns with.
-                var names = await hostPage.EvaluateAsync<int>($"() => {options.Display}.{(classic ? "currentNames" : "allNames")}().length");
+                var names = await hostPage.EvaluateAsync<int>("() => window.nameboard.allNames().length");
                 return new DrawRun(landedMs, winner, names, null);
             }
             catch (Exception ex) when (ex is PlaywrightException or TimeoutException)

@@ -11,7 +11,7 @@ public sealed record StarfieldDrawState(DrawState State, int DrawNumber, string?
     public static StarfieldDrawState From(DrawView draw) => new(draw.State, draw.DrawNumber, draw.ShownWinnerName);
 }
 
-/// <summary>The starfield's draw calls (plan A11; starfield.js).</summary>
+/// <summary>The starfield's draw calls (plan A11; nameboard.js).</summary>
 public enum StarfieldCallKind
 {
     /// <summary>Cycle the names until the reveal's remainder runs out (CAP-05-UC-01 step 5, 4.alt.1).</summary>

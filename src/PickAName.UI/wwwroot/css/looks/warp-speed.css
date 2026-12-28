@@ -1,0 +1,408 @@
+/* The Warp speed look (CAP-07-DEC-24): names flying by through a deep field of stars, and a jump to light speed for a draw. The moving stars
+   are js/looks/warp-speed.js. What every look shares is css/looks.css, which loads first; a rule here carries [data-look]
+   twice, as specific as the shared ones, so it wins. How the files fit together: docs/dev/adding-a-look.md.
+
+   Contrast (NF-ACC-02): text is at least 4.5:1 and large text, controls and focus at least 3:1 on everything they
+   sit on. Work the ratio out again when you change a color. */
+
+body:has([data-look="warp-speed"]) {
+    --pan-paper: #110d2e;
+    --pan-ink: #f6f4ff;
+    --pan-ink-quiet: #c6c0ec;
+    --pan-sky: #07061a;
+    --pan-quiet: #cfdcff;
+    --pan-on-sky: #ffffff;
+    --pan-win: #ffd36b;
+    --pan-on-win: #1a1238;
+    --pan-solid: #060417;
+    --pan-on-solid: #ffffff;
+    --pan-focus: #ffb3d1;
+    --pan-box: #1e1847;
+    --pan-field: #ffffff;
+    --pan-row-line: rgba(255, 255, 255, 0.22);
+    --pan-scrim: rgba(4, 2, 18, 0.76);
+    --pan-edge: #a99bff;
+    --pan-press: #9c6a08;
+    --pan-press-main: #5b4bb8;
+    --pan-display: "Titillium Web", "Trebuchet MS", Arial, sans-serif;
+    --pan-body: "Titillium Web", "Trebuchet MS", Arial, sans-serif;
+    --pan-heading: Orbitron, "Trebuchet MS", Arial, sans-serif;
+    --pan-heading-weight: 800;
+    --pan-scene: url("../../looks/warp-speed-nebula.webp") center / cover, #07061a;
+    --pan-shade: rgba(2, 1, 14, 0.7);
+    --pan-button-radius: 10px;
+    --label-ink: #f6f4ff;
+    --label-paper: #1a153f;
+    --label-weight: 700;
+    --label-1: #8fb4ff;
+    --label-2: #ff9cc0;
+    --label-3: #b7a4ff;
+    --label-4: #ffd98a;
+    --newest-paper: #ffd36b;
+    --newest-ink: #1a1238;
+    --confetti-0: #ffd36b;
+    --confetti-1: #ffffff;
+    --confetti-2: #a9c6ff;
+    --confetti-3: #ffe9b0;
+    --confetti-4: #ffb3d1;
+    --mud-default-borderradius: 10px;
+    --mud-palette-primary: #b3a6ff;
+    --mud-palette-primary-rgb: 179, 166, 255;
+    --mud-palette-primary-text: #150f33;
+    --mud-palette-primary-darken: #988dd9;
+    --mud-palette-primary-lighten: #c4baff;
+    --mud-palette-primary-hover: rgba(179, 166, 255, 0.1);
+    --mud-palette-secondary: #c6c0ec;
+    --mud-palette-secondary-rgb: 198, 192, 236;
+    --mud-palette-secondary-text: #150f33;
+    --mud-palette-secondary-darken: #a8a3c9;
+    --mud-palette-secondary-lighten: #d3cef0;
+    --mud-palette-secondary-hover: rgba(198, 192, 236, 0.1);
+    --mud-palette-warning: #ffc94f;
+    --mud-palette-warning-rgb: 255, 201, 79;
+    --mud-palette-warning-text: #1a1238;
+    --mud-palette-warning-darken: #d9ab43;
+    --mud-palette-warning-lighten: #ffd576;
+    --mud-palette-warning-hover: rgba(255, 201, 79, 0.1);
+    --mud-palette-error: #ffb1b6;
+    --mud-palette-error-rgb: 255, 177, 182;
+    --mud-palette-error-text: #1a1238;
+    --mud-palette-error-darken: #d9969b;
+    --mud-palette-error-lighten: #ffc2c6;
+    --mud-palette-error-hover: rgba(255, 177, 182, 0.1);
+    --mud-palette-info: #a9c6ff;
+    --mud-palette-info-rgb: 169, 198, 255;
+    --mud-palette-info-text: #150f33;
+    --mud-palette-info-darken: #90a8d9;
+    --mud-palette-info-lighten: #bcd3ff;
+    --mud-palette-info-hover: rgba(169, 198, 255, 0.1);
+    --mud-palette-text-primary: #f6f4ff;
+    --mud-palette-text-primary-rgb: 246, 244, 255;
+    --mud-palette-text-secondary: #c6c0ec;
+    --mud-palette-text-disabled: #948dbd;
+    --mud-palette-background: #110d2e;
+    --mud-palette-surface: #1e1847;
+    --mud-palette-appbar-text: #f6f4ff;
+    --mud-palette-action-default: #f6f4ff;
+    --mud-palette-action-default-hover: rgba(255, 255, 255, 0.08);
+    --mud-palette-action-disabled: #aaa3d4;
+    --mud-palette-action-disabled-background: #342c66;
+    --mud-palette-lines-inputs: #9d93d8;
+    --mud-palette-lines-default: #4b4288;
+    --mud-palette-divider: #4b4288;
+    --mud-palette-overlay-dark: rgba(4, 2, 18, 0.76);
+}
+
+/* ── The stars where they are a picture: the create page, the enlarged QR view and the phone ───────── */
+/* Behind the page's own text they stay this faint, so white on the brightest one, or on two that cross, is at least 4.5:1. */
+[data-look="warp-speed"][data-look] .warp-stars,
+body:has([data-look="warp-speed"] .host-enlarged) .sky::before,
+[data-look="warp-speed"][data-look] :is(.entrant-view, .join-message)::after,
+[data-look="warp-speed"][data-look] .phone-sky::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("../../looks/warp-speed-stars.svg") center / cover no-repeat;
+}
+
+[data-look="warp-speed"][data-look] :is(.entrant-view, .join-message)::after,
+[data-look="warp-speed"][data-look] .phone-sky::before {
+    position: fixed;
+    z-index: -1;
+    opacity: 0.32;
+    animation: warp-drift-by 22s linear infinite;
+}
+
+/* The second one is half a round behind, so one fades out as the other comes in. */
+[data-look="warp-speed"][data-look] .phone-sky::before {
+    opacity: 0;
+    animation-delay: -11s;
+}
+
+body:has([data-look="warp-speed"] .host-enlarged) .sky::before {
+    opacity: 0.32;
+    animation: warp-drift-by 22s linear infinite;
+}
+
+@keyframes warp-drift-by {
+    from { scale: 1; opacity: 0; }
+    30%, 70% { opacity: 0.32; }
+    to { scale: 1.7; opacity: 0; }
+}
+
+/* ── The names ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="warp-speed"][data-look] .nb-backdrop {
+    width: 100%;
+    height: 100%;
+}
+
+[data-look="warp-speed"][data-look] .nb-place {
+    transition: transform 0.55s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/* The flight is the item's translate and scale, and the drift while it is read is its transform, so one goes on through
+   the other. */
+[data-look="warp-speed"][data-look] .nb-item {
+    color: var(--star, #fff);
+}
+
+[data-look="warp-speed"][data-look] .nb-item:not(.nb-waiting) {
+    animation: warp-drift 16s cubic-bezier(0.2, 0.4, 0.5, 1) 0.4s both;
+}
+
+/* The dark around each name is part of it (warp-speed plan D7): over the biggest star, the brightest streak or the ring at a landing, large text still has 3:1. The names
+   line the tunnel: each turns toward the middle about its inner edge, so its outer end is nearer, and no letter is
+   smaller than it was set (CAP-07-BR-06). */
+[data-look="warp-speed"][data-look] .nb-box {
+    transform-origin: calc(50% - var(--away-x, 0) * 50%) 50%;
+    transform: perspective(760px) rotateY(calc(var(--away-x, 0) * -20deg));
+}
+
+/* Close around the name, so it never dims the next one, and there is room between names for the streaks. */
+[data-look="warp-speed"][data-look] .nb-box::before {
+    content: "";
+    position: absolute;
+    inset: 0 -4px;
+    z-index: -1;
+    border-radius: 24px;
+    background: rgba(7, 6, 26, 0.66);
+    filter: blur(9px);
+}
+
+/* Out of line with each other, by less than the gap between places. */
+[data-look="warp-speed"][data-look] .nb-place:nth-child(3n + 1) .nb-box { translate: 0 -5px; }
+[data-look="warp-speed"][data-look] .nb-place:nth-child(3n + 2) .nb-box { translate: 0 4px; }
+
+[data-look="warp-speed"][data-look] .nb-text {
+    font-family: var(--pan-display);
+    font-weight: 700;
+    text-shadow: 0 0 0.06em #07061a, 0 0 0.1em #07061a, 0 0 0.16em #07061a, 0 0 0.3em #07061a, 0 0 0.5em #07061a;
+}
+
+[data-look="warp-speed"][data-look] .nb-v0 { --star: #ffffff; }
+[data-look="warp-speed"][data-look] .nb-v1 { --star: #bcd2ff; }
+[data-look="warp-speed"][data-look] .nb-v2 { --star: #ffd3e3; }
+[data-look="warp-speed"][data-look] .nb-v3 { --star: #d9ceff; }
+[data-look="warp-speed"][data-look] .nb-v4 { --star: #dbeeff; }
+
+/* CAP-07-BR-16, warp-speed plan D4: from far off, in the middle, growing as it comes, as a thing flying at the viewer
+   does; and out past the edge, still growing. */
+[data-look="warp-speed"][data-look] .nb-item.nb-in {
+    animation: warp-in 0.6s cubic-bezier(0.14, 0.86, 0.3, 1), warp-drift 16s cubic-bezier(0.2, 0.4, 0.5, 1) 0.4s both;
+}
+
+[data-look="warp-speed"][data-look] .nb-item.nb-out {
+    animation: warp-out 0.45s cubic-bezier(0.5, 0, 0.9, 0.6) forwards, warp-drift 16s cubic-bezier(0.2, 0.4, 0.5, 1) 0.4s both;
+}
+
+@keyframes warp-in {
+    from {
+        scale: 0.04;
+        translate: calc(var(--away-x) * var(--far) * -0.96) calc(var(--away-y) * var(--far) * -0.96);
+        opacity: 0;
+    }
+    30% { opacity: 1; }
+}
+
+@keyframes warp-out {
+    45% { opacity: 0.8; }
+    to {
+        scale: 2.4;
+        translate: calc(var(--away-x) * (var(--far) * 0.9 + 140px)) calc(var(--away-y) * (var(--far) * 0.9 + 140px));
+        opacity: 0;
+    }
+}
+
+@keyframes warp-drift {
+    from { transform: none; }
+    to { transform: translate(calc(var(--away-x) * 9px), calc(var(--away-y) * 9px)) scale(1.03); }
+}
+
+/* The lit name: gold, with a flare through it. */
+[data-look="warp-speed"][data-look] .nb-lit {
+    --star: #ffd36b;
+    scale: 1.14;
+}
+
+[data-look="warp-speed"][data-look] .nb-box::after {
+    content: "";
+    position: absolute;
+    left: -4%;
+    right: -4%;
+    bottom: -0.15em;
+    height: 0.25em;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #fff6da, #ffc94f 30%, rgba(255, 201, 79, 0));
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+[data-look="warp-speed"][data-look] .nb-lit .nb-box::after {
+    opacity: 1;
+}
+
+/* ── The winner: the name flies up in gold. The ring of light is in js/looks/warp-speed.js. ─────── */
+[data-look="warp-speed"][data-look] .winner-card {
+    position: relative;
+    color: #ffd36b;
+    animation: warp-winner 0.95s cubic-bezier(0.12, 0.8, 0.22, 1);
+}
+
+@keyframes warp-winner {
+    from { scale: 0.02; opacity: 0; }
+    25% { opacity: 1; }
+}
+
+[data-look="warp-speed"][data-look] .winner-body {
+    position: relative;
+    padding: 2.4em 2.4em 2.6em;
+    /* Dark right to the ends of a wide name: an oval left its first and last letters over bare stars. */
+    border-radius: 3em;
+    background: rgba(7, 6, 26, 0.9);
+    box-shadow: 0 0 1.8em 0.6em rgba(7, 6, 26, 0.9);
+}
+
+[data-look="warp-speed"][data-look] .winner-words {
+    color: #ffffff;
+    font-family: var(--pan-heading);
+    font-weight: 700;
+    text-shadow: 0 0 0.1em #07061a, 0 0 0.2em #07061a, 0 0 0.4em #07061a, 0 0 0.8em #07061a;
+}
+
+[data-look="warp-speed"][data-look] .winner-words span {
+    font-size: 2em;
+    letter-spacing: 0.06em;
+}
+
+[data-look="warp-speed"][data-look] .winner-name {
+    margin-top: 0.12em;
+    font-family: var(--pan-heading);
+    font-weight: 900;
+    text-shadow: 0 0 0.45em rgba(255, 150, 30, 0.45);
+}
+
+/* A flare of light over the words and under the name. */
+[data-look="warp-speed"][data-look] .winner-body::before,
+[data-look="warp-speed"][data-look] .winner-body::after {
+    content: "";
+    position: absolute;
+    left: -6%;
+    right: -6%;
+    height: 0.9em;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #fffbe9, #ffd36b 22%, rgba(255, 190, 60, 0.35) 55%, rgba(255, 190, 60, 0));
+}
+
+[data-look="warp-speed"][data-look] .winner-body::before { top: 0.6em; }
+[data-look="warp-speed"][data-look] .winner-body::after { bottom: 0.6em; }
+
+/* On a phone it is over the page, so it is a solid box. */
+@media (max-width: 760px) {
+    [data-look="warp-speed"][data-look] .starfield-winner-overlay .winner-body {
+        border-radius: 1.6em;
+        background: #0d0a28;
+        box-shadow: 0 0 0 0.25em #ffd36b;
+    }
+
+    [data-look="warp-speed"][data-look] .starfield-winner-overlay :is(.winner-body::before, .winner-body::after) {
+        content: none;
+    }
+}
+
+/* Confetti: stars that burst out of the middle, past the viewer. Each one's turn is its direction, and its size how far
+   it gets (confetti.js). */
+[data-look="warp-speed"][data-look] .confetti-piece {
+    left: 50% !important;
+    top: 50%;
+    width: calc(22px * var(--size));
+    height: calc(22px * var(--size));
+    margin: calc(-11px * var(--size)) 0 0 calc(-11px * var(--size));
+    border-radius: 0;
+    clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
+    animation-name: warp-burst;
+    animation-timing-function: cubic-bezier(0.3, 0.3, 0.7, 0.7);
+}
+
+@keyframes warp-burst {
+    from { transform: rotate(var(--turn)) translateX(0) scale(0.1); opacity: 0; }
+    12% { opacity: 1; }
+    80% { opacity: 1; }
+    to { transform: rotate(var(--turn)) translateX(calc(48vmax * var(--size))) scale(1.6); opacity: 0; }
+}
+
+/* ── Home and create: a still frame ────────────────────────────────────────────────────────────── */
+[data-look="warp-speed"][data-look] .still-scene .nb-item.nb-item {
+    width: auto;
+    height: auto;
+    animation: none;
+}
+
+[data-look="warp-speed"][data-look] .still-scene .nb-box {
+    padding: 0.6em 2.6em;
+}
+
+[data-look="warp-speed"][data-look] .still-scene .nb-text {
+    white-space: nowrap;
+}
+
+[data-look="warp-speed"][data-look] .still-star .winner-card { width: 50em; animation: none; }
+
+[data-look="warp-speed"][data-look] .still-star .winner-name { font-size: 6em; }
+
+/* ── The phone ─────────────────────────────────────────────────────────────────────────────────── */
+[data-look="warp-speed"][data-look] .phone-card {
+    border: 2px solid #a99bff;
+}
+
+/* The entrant's name on a dark window with the light of the jump around it. */
+[data-look="warp-speed"][data-look] .name-badge {
+    position: relative;
+    padding: 1.5rem 1.25rem 1.75rem;
+    border: 2px solid #a9c6ff;
+    border-radius: 26px;
+    background: radial-gradient(circle at 50% 0, #2c2470, #0b0924 72%);
+    color: #fff;
+    box-shadow: 0 0 44px rgba(130, 130, 255, 0.45);
+}
+
+[data-look="warp-speed"][data-look] .warp-star {
+    width: 104px;
+    height: 52px;
+    margin-bottom: 0.6rem;
+    color: #a9c6ff;
+}
+
+[data-look="warp-speed"][data-look] .phone-won .name-badge {
+    border-color: #ffd36b;
+    background: radial-gradient(circle at 50% 0, #5a4212, #140d26 75%);
+    color: #ffd36b;
+    box-shadow: 0 0 0 5px rgba(255, 211, 107, 0.25), 0 0 64px 12px rgba(255, 201, 79, 0.45);
+    animation: warp-winner 0.95s cubic-bezier(0.12, 0.8, 0.22, 1);
+}
+
+[data-look="warp-speed"][data-look] .phone-won .warp-star {
+    color: #ffd36b;
+}
+
+[data-look="warp-speed"][data-look] .entered-name.mud-typography {
+    font-weight: 700;
+    line-height: 1.08;
+}
+
+[data-look="warp-speed"][data-look] .winner-message.mud-typography {
+    font-size: clamp(1.7rem, 8.2vw, 2.5rem);
+}
+
+/* ── Reduced motion (CAP-07-BR-10) ─────────────────────────────────────────────────────────────── */
+/* looks.css stops what is on its list; these two it doesn't know. */
+@media (prefers-reduced-motion: reduce) {
+    [data-look="warp-speed"][data-look] .phone-sky::before,
+    body:has([data-look="warp-speed"] .host-enlarged) .sky::before {
+        animation: none;
+    }
+
+    /* One still layer of stars is enough. */
+    [data-look="warp-speed"][data-look] .phone-sky::before {
+        content: none;
+    }
+}
