@@ -1,8 +1,8 @@
 # Implementation Plan — Warp Speed (CAP-07)
 
-> **Status: Phase 1 in progress.**
+> **Status: Done** (2026-12-27).
 >
-> - **Phase 1**: Built, waiting for the final run
+> - **Phase 1**: Done, verified in production (2026-12-27, `9599833`)
 >
 > **History:** Plan written 2026-12-27. Review round 1, same day: no critical findings, six major and four minor, all
 > taken in: BR-16 kept apart from BR-06, a draw that starts mid-flight, flight times, names over moving stars, and how the tests see it.
@@ -27,7 +27,7 @@ event is running.
 
 | Phase | What it covers | Ships alone | Users see a change | Status |
 |---|---|---|---|---|
-| 1 | Warp speed in place of Classic (CAP-07-BR-16) | Yes | Yes | Built, not landed |
+| 1 | Warp speed in place of Classic (CAP-07-BR-16) | Yes | Yes | Done |
 
 ### Waiting on
 
